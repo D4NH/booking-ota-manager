@@ -3,7 +3,6 @@ import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
-import { CHANNEL_WARNINGS } from '@/config/constants';
 import { BOOKING_STATUS } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
@@ -122,9 +121,6 @@ const validationError = computed<string | null>(() => {
 
     return null;
 });
-const channelWarning = computed<string | undefined>(() =>
-    form.value.listing ? CHANNEL_WARNINGS[form.value.listing] : undefined
-);
 const checkInMinDate = computed<string>(() => (bookingToEdit ? '' : getCurrentDate()));
 const propertyType = computed<ListingOption[]>(() =>
     sortedProperties.value.map((property) => ({
@@ -191,14 +187,6 @@ function handleSubmit(): void {
                             <fa-icon icon="xmark" />
                         </template>
                     </AppButton>
-                </div>
-
-                <div
-                    v-if="channelWarning"
-                    class="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-4 text-xs text-amber-300">
-                    <ul class="ml-4 list-disc">
-                        <li>{{ channelWarning }}</li>
-                    </ul>
                 </div>
 
                 <div
