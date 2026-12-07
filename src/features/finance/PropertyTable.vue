@@ -4,9 +4,10 @@ import { storeToRefs } from 'pinia';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getPropertyStyle } from '@/config/properties';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { PropertyFinance } from '@/types/finance';
+import type { OwnerTransfer, PropertyFinance } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatDate } from '@/utils/date';
+import { calculateOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -20,7 +21,7 @@ interface Props {
     propertyId?: PropertyId | 'all';
 }
 
-const categoryOptions = [
+const CATEGORY_OPTIONS: readonly string[] = [
     'All categories',
     'Cleaning',
     'Guest Amenities & Toiletries',
@@ -45,6 +46,7 @@ const isModalOpen = ref<boolean>(false);
 const isTransferModalOpen = ref<boolean>(false);
 const filterCategory = ref<string>('All categories');
 const editingItem = ref<PropertyFinance | null>(null);
+const transferPrefill = ref<Partial<Omit<OwnerTransfer, 'id'>> | null>(null);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(10);
 
@@ -93,10 +95,25 @@ function openEditModal(item: PropertyFinance): void {
     isModalOpen.value = true;
 }
 function openTransferModal(): void {
+    transferPrefill.value = propertyId !== 'all' ? { sourcePropertyId: propertyId } : null;
+    isTransferModalOpen.value = true;
+}
+function openDexieTransferModal(item: PropertyFinance): void {
+    const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
+
+    transferPrefill.value = {
+        sourcePropertyId: item.propertyId,
+        amount: ownerCut,
+        date: item.date,
+        notes: item.notes.trim(),
+    };
     isTransferModalOpen.value = true;
 }
 function handleCloseModal(): void {
     editingItem.value = null;
+}
+function handleCloseTransferModal(): void {
+    transferPrefill.value = null;
 }
 </script>
 
@@ -114,7 +131,7 @@ function handleCloseModal(): void {
                     v-model="filterCategory"
                     input-label=""
                     class="w-60"
-                    :options="categoryOptions" />
+                    :options="CATEGORY_OPTIONS" />
                 <AppButton
                     label="Add Entry"
                     @click="openAddModal">
@@ -222,7 +239,7 @@ function handleCloseModal(): void {
                                                 Payout 15%
                                             </span>
                                             <span class="font-semibold text-mist-200">
-                                                {{ formatIDR(item.amount * 0.15) }}
+                                                {{ formatIDR(calculateOwnerPayout(item.amount)) }}
                                             </span>
                                         </div>
                                     </div>
@@ -231,7 +248,7 @@ function handleCloseModal(): void {
                         </td>
                         <td class="h-7 px-2 py-0">
                             <div
-                                v-if="!item.id.startsWith('dexie')"
+                                v-if="!item.id.startsWith('dexie-')"
                                 class="flex items-center justify-end">
                                 <AppButton
                                     variant="icon"
@@ -247,6 +264,19 @@ function handleCloseModal(): void {
                                     @click="removePropertyTransaction(item.id, item.category)">
                                     <template #icon>
                                         <fa-icon icon="trash-can" />
+                                    </template>
+                                </AppButton>
+                            </div>
+                            <div
+                                v-else
+                                class="flex items-center justify-end">
+                                <AppButton
+                                    variant="icon"
+                                    color="lime"
+                                    title="Transfer 15% Owner Payout"
+                                    @click="openDexieTransferModal(item)">
+                                    <template #icon>
+                                        <fa-icon icon="arrow-right-arrow-left" />
                                     </template>
                                 </AppButton>
                             </div>
@@ -322,6 +352,9 @@ function handleCloseModal(): void {
             :item-to-edit="editingItem"
             @closed="handleCloseModal" />
 
-        <TransferModal v-model="isTransferModalOpen" />
+        <TransferModal
+            v-model="isTransferModalOpen"
+            :initial-transfer="transferPrefill"
+            @closed="handleCloseTransferModal" />
     </div>
 </template>
