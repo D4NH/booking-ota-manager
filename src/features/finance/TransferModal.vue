@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
+import { PROPERTY_LIST } from '@/config/properties';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { TransferTargetAccount } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
-
+import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
@@ -17,10 +17,14 @@ interface DropdownOption<T = string> {
     value: T;
 }
 
-const SOURCE_OPTIONS: readonly DropdownOption<string>[] = [
-    { label: 'Mai House Jogja', value: 'piyungan' },
-];
+interface Props {
+    initialTransfer?: Partial<Omit<OwnerTransfer, 'id'>> | null;
+}
 
+const SOURCE_OPTIONS: readonly DropdownOption<string>[] = PROPERTY_LIST.map((p) => ({
+    label: p.name,
+    value: p.id,
+}));
 const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
     { label: 'Shared Household', value: 'Shared' },
     { label: 'Citra / Danh', value: 'Split' },
@@ -28,15 +32,19 @@ const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
 ];
 
+const { initialTransfer = null } = defineProps<Props>();
+const emit = defineEmits<{
+    closed: [];
+}>();
 const isOpen = defineModel<boolean>({ default: false });
 
+const financeStore = useFinanceStore();
+const { isLoading } = storeToRefs(financeStore);
+const { executeOwnerTransfer } = useFinanceSync();
 useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isLoading.value || isSubmitting.value,
 });
-const financeStore = useFinanceStore();
-const { executeOwnerTransfer } = useFinanceSync();
-const { isLoading } = storeToRefs(financeStore);
 
 const sourcePropertyId = ref<string>('piyungan');
 const targetAccount = ref<TransferTargetAccount>('Split');
@@ -47,8 +55,23 @@ const isSubmitting = ref<boolean>(false);
 
 const isBothMode = computed<boolean>(() => targetAccount.value === 'Split');
 
+watch(
+    () => [isOpen.value, initialTransfer] as const,
+    ([open, prefill]) => {
+        if (!open) return;
+
+        sourcePropertyId.value = prefill?.sourcePropertyId || 'piyungan';
+        targetAccount.value = prefill?.targetAccount || 'Split';
+        amount.value = prefill?.amount ?? null;
+        date.value = prefill?.date || getCurrentDate();
+        notes.value = prefill?.notes || '';
+    },
+    { immediate: true }
+);
+
 function closeModal(): void {
     isOpen.value = false;
+    emit('closed');
 }
 async function handleTransfer(): Promise<void> {
     if (isSubmitting.value || !amount.value || !date.value) return;
@@ -62,7 +85,7 @@ async function handleTransfer(): Promise<void> {
             targetAccount: targetAccount.value,
             amount: Number(amount.value),
             date: targetDate,
-            notes: notes.value,
+            notes: notes.value.trim(),
         });
 
         if (success) {
