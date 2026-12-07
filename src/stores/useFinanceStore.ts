@@ -684,54 +684,37 @@ export const useFinanceStore = defineStore('finance', () => {
         const lastSync = Number(localStorage.getItem(GOLD_PRICE_TIME_KEY)) || 0;
         const oneHourMs = 60 * 60 * 1000;
 
-        // Use cache if fetched less than 1 hour ago
         if (!force && Date.now() - lastSync < oneHourMs && currentGoldPricePerGram.value > 0) {
+            return currentGoldPricePerGram.value;
+        }
+
+        const workerUrl = import.meta.env.VITE_GOLD_PRICE_API_URL as string | undefined;
+        if (!workerUrl) {
+            console.warn('[Gold Price Sync] Missing VITE_GOLD_PRICE_API_URL configuration.');
             return currentGoldPricePerGram.value;
         }
 
         isFetchingGoldPrice.value = true;
         try {
-            const workerUrl = import.meta.env.VITE_GOLD_PRICE_API_URL;
+            const separator = workerUrl.includes('?') ? '&' : '?';
+            const requestUrl = force ? `${workerUrl}${separator}refresh=true` : workerUrl;
 
-            let res = await fetch(workerUrl).catch(() => null);
-
-            if (!res || !res.ok) {
-                res = await fetch(
-                    'https://logam-mulia-api.iamutaki.workers.dev/api/prices/logammulia'
-                );
-            }
-
+            const res = await fetch(requestUrl);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
             const json = (await res.json()) as {
                 success?: boolean;
                 price?: number;
-                data?: Array<{
-                    material?: string;
-                    materialType?: string;
-                    weight?: number;
-                    sellPrice?: number;
-                }>;
+                error?: string;
             };
 
-            let livePrice = 0;
-
-            if (json.price && typeof json.price === 'number') {
-                livePrice = json.price;
-            } else if (Array.isArray(json.data)) {
-                const standardOneGram = json.data.find(
-                    (item) =>
-                        item.material === 'gold' &&
-                        item.materialType === 'Emas Batangan' &&
-                        Number(item.weight) === 1
-                );
-                const fallbackOneGram = json.data.find(
-                    (item) => item.material === 'gold' && Number(item.weight) === 1
-                );
-                livePrice = Number(standardOneGram?.sellPrice ?? fallbackOneGram?.sellPrice ?? 0);
+            if (json.success === false) {
+                throw new Error(json.error || 'Worker failed to resolve gold price.');
             }
 
-            if (livePrice >= 1_500_000 && livePrice <= 5_000_000) {
+            const livePrice = Number(json.price) || 0;
+
+            if (livePrice >= 1_500_000 && livePrice <= 10_000_000) {
                 currentGoldPricePerGram.value = livePrice;
                 const recordedAt = new Date().toISOString();
                 lastGoldPriceSync.value = recordedAt;
@@ -741,9 +724,9 @@ export const useFinanceStore = defineStore('finance', () => {
             }
 
             return currentGoldPricePerGram.value;
-        } catch (err) {
+        } catch (err: unknown) {
             console.warn(
-                '[Gold Price Sync] Failed to fetch live Antam price, using cached fallback:',
+                '[Gold Price Sync] Failed to fetch live Antam price from worker, using cached fallback:',
                 err
             );
             return currentGoldPricePerGram.value;
