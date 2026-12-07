@@ -426,6 +426,10 @@ export const useFinanceStore = defineStore('finance', () => {
         const cleanDate = normalizeDate(payload.date);
         const sourceProperty = capitalize(payload.sourcePropertyId);
         const amount = Number(payload.amount);
+        const trimmedNotes = payload.notes?.trim() || '';
+        const targetNote = [`Payout from ${sourceProperty}`, trimmedNotes]
+            .filter(Boolean)
+            .join(' | ');
 
         if (payload.targetAccount === 'Split') {
             const owners: PersonalFinance['owner'][] = ['Danh Nguyen', 'Citra Ayu Wardani'];
@@ -435,7 +439,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 const outflowId = crypto.randomUUID();
                 const transferId = crypto.randomUUID();
                 const entryId = crypto.randomUUID();
-                const noteText = [`Payout to ${owner}`, payload.notes].filter(Boolean).join(' | ');
+                const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' | ');
 
                 tasks.push(
                     appendSheetRow(
@@ -465,7 +469,7 @@ export const useFinanceStore = defineStore('finance', () => {
                             'Owner Payout',
                             amount,
                             cleanDate,
-                            `Payout from ${sourceProperty}`,
+                            targetNote,
                             '',
                             '',
                         ],
@@ -482,66 +486,61 @@ export const useFinanceStore = defineStore('finance', () => {
         const transferId = crypto.randomUUID();
         const outflowId = crypto.randomUUID();
         const entryId = crypto.randomUUID();
-        const noteText = [`Payout to ${payload.targetAccount}`, payload.notes]
+        const noteText = [`Payout to ${payload.targetAccount}`, trimmedNotes]
             .filter(Boolean)
             .join(' | ');
 
-        await appendSheetRow(
-            SPREADSHEET_ID,
-            [
-                transferId,
-                payload.sourcePropertyId,
-                payload.targetAccount,
-                amount,
-                cleanDate,
-                payload.notes,
-            ],
-            "'Transfers'!A1"
-        );
-        await appendSheetRow(
-            SPREADSHEET_ID,
-            [
-                outflowId,
-                payload.sourcePropertyId,
-                'expense',
-                'Owner Payout Outflow',
-                amount,
-                cleanDate,
-                noteText,
-            ],
-            "'Property_Finances'!A1"
-        );
+        const targetTask =
+            payload.targetAccount === 'Shared'
+                ? appendSheetRow(
+                      SPREADSHEET_ID,
+                      [entryId, 'income', 'Mai House Jogja Share', amount, cleanDate, targetNote],
+                      "'Shared_Transactions'!A1"
+                  )
+                : appendSheetRow(
+                      SPREADSHEET_ID,
+                      [
+                          entryId,
+                          payload.targetAccount,
+                          'income',
+                          'Owner Payout',
+                          amount,
+                          cleanDate,
+                          targetNote,
+                          '',
+                          '',
+                      ],
+                      "'Personal_Transactions'!A1"
+                  );
 
-        if (payload.targetAccount === 'Shared') {
-            await appendSheetRow(
+        await Promise.all([
+            appendSheetRow(
                 SPREADSHEET_ID,
                 [
-                    entryId,
-                    'income',
-                    'Mai House Jogja Share',
-                    amount,
-                    cleanDate,
-                    `Payout from ${sourceProperty}`,
-                ],
-                "'Shared_Transactions'!A1"
-            );
-        } else {
-            await appendSheetRow(
-                SPREADSHEET_ID,
-                [
-                    entryId,
+                    transferId,
+                    payload.sourcePropertyId,
                     payload.targetAccount,
-                    'income',
-                    'Owner Payout',
                     amount,
                     cleanDate,
-                    `Payout from ${sourceProperty}`,
-                    '',
-                    '',
+                    trimmedNotes,
                 ],
-                "'Personal_Transactions'!A1"
-            );
-        }
+                "'Transfers'!A1"
+            ),
+            appendSheetRow(
+                SPREADSHEET_ID,
+                [
+                    outflowId,
+                    payload.sourcePropertyId,
+                    'expense',
+                    'Owner Payout Outflow',
+                    amount,
+                    cleanDate,
+                    noteText,
+                ],
+                "'Property_Finances'!A1"
+            ),
+            targetTask,
+        ]);
 
         await fetchFinancialData();
     }
