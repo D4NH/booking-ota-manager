@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { TrendingDown, TrendingUp } from '@lucide/vue';
 import type { Property } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 import { getCurrentDate, getDaysInMonth, parseISODate } from '@/utils/date';
@@ -76,11 +77,9 @@ const projectedRevenue = computed(() => {
                     </div>
                     <p class="flex items-center gap-1 text-xs">
                         <span
-                            class="font-medium"
+                            class="inline-flex items-center gap-1 font-medium"
                             :class="isAheadOfPace ? 'text-lime-400' : 'text-rose-400'">
-                            <fa-icon
-                                class="text-[10px]"
-                                :icon="isAheadOfPace ? 'arrow-trend-up' : 'arrow-trend-down'" />
+                            <component :is="isAheadOfPace ? TrendingUp : TrendingDown" />
                             {{ Math.abs(pacingDiff) }}%
                         </span>
                         <span class="text-mist-500">

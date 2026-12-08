@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Download, RefreshCw, Upload } from '@lucide/vue';
 import { db } from '@/db';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Property } from '@/types/property';
@@ -159,9 +160,7 @@ async function handleFileChange(event: Event): Promise<void> {
                 type="button"
                 class="flex cursor-pointer items-center gap-2 rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs font-semibold text-mist-200 transition hover:border-mist-600 hover:text-white"
                 @click="exportProperties">
-                <fa-icon
-                    icon="download"
-                    class="text-xs" />
+                <Download />
                 <span>Export JSON</span>
             </button>
             <button
@@ -169,8 +168,8 @@ async function handleFileChange(event: Event): Promise<void> {
                 :disabled="isImporting"
                 class="flex cursor-pointer items-center gap-2 rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs font-semibold text-mist-200 transition hover:border-mist-600 hover:text-white disabled:opacity-50"
                 @click="triggerFileInput">
-                <fa-icon
-                    :icon="isImporting ? 'spinner' : 'upload'"
+                <component
+                    :is="isImporting ? RefreshCw : Upload"
                     :class="isImporting ? 'animate-spin text-lime-400' : 'text-xs'" />
                 <span>{{ isImporting ? 'Importing...' : 'Import JSON' }}</span>
             </button>

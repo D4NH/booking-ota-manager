@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { BanknoteArrowDown, PenSquare, Plus, RefreshCw, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalFinance, SharedFinance, PersonalOwner } from '@/types/finance';
 import { formatDate, getCurrentDate } from '@/utils/date';
 import { sortNewestFirst } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import TransactionNote from '@/components/TransactionNote.vue';
@@ -136,15 +138,13 @@ async function handleConfirmSharedTransfer(): Promise<void> {
             <div class="flex items-center gap-2">
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md border border-mist-800 px-3 py-1.5 text-xs text-mist-300 shadow-sm transition hover:bg-mist-800"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 px-3 py-1.5 text-xs text-mist-300 shadow-sm transition hover:bg-mist-800"
                     :class="[
                         showRecurring ? 'border-mist-700 bg-mist-800 text-lime-400' : 'bg-mist-900',
                     ]"
                     title="Toggle recurring commitments"
                     @click="showRecurring = !showRecurring">
-                    <fa-icon
-                        class="mr-1 text-xs"
-                        icon="arrows-rotate" />
+                    <RefreshCw />
                     <span>Recurring ({{ totalRecurringCount }})</span>
                 </button>
 
@@ -152,7 +152,7 @@ async function handleConfirmSharedTransfer(): Promise<void> {
                     label="Add Record"
                     @click="openAddModal">
                     <template #icon>
-                        <fa-icon icon="plus" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>
@@ -200,7 +200,7 @@ async function handleConfirmSharedTransfer(): Promise<void> {
                         color="amber"
                         @click="openSharedTransferModal">
                         <template #icon>
-                            <fa-icon icon="money-bill-transfer" />
+                            <BanknoteArrowDown />
                         </template>
                     </AppButton>
                 </div>
@@ -278,7 +278,7 @@ async function handleConfirmSharedTransfer(): Promise<void> {
                                     variant="icon"
                                     @click="openEditModal(item)">
                                     <template #icon>
-                                        <fa-icon icon="pen-to-square" />
+                                        <PenSquare />
                                     </template>
                                 </AppButton>
                                 <span class="text-mist-700">|</span>
@@ -287,7 +287,7 @@ async function handleConfirmSharedTransfer(): Promise<void> {
                                     color="rose"
                                     @click="handleDelete(item)">
                                     <template #icon>
-                                        <fa-icon icon="trash-can" />
+                                        <Trash />
                                     </template>
                                 </AppButton>
                             </div>

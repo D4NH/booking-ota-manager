@@ -9,6 +9,7 @@ import {
     normalizeDate,
     parseISODate,
 } from '@/utils/date';
+import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
 
 export type DatePickerMode = 'single' | 'range' | 'month';
 export type DatePickerValue =
@@ -396,10 +397,9 @@ function handleClickOutside(event: MouseEvent): void {
             <span :class="{ 'text-mist-500': !singleDate && !rangeStart }">
                 {{ displayValue }}
             </span>
-            <fa-icon
+            <CalendarDays
                 v-if="mode !== 'month'"
-                class="-mr-1 text-mist-500"
-                icon="calendar-days" />
+                class="-mr-1 text-mist-500" />
         </button>
 
         <Teleport to="body">
@@ -427,9 +427,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 type="button"
                                 class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
                                 @click="prevYear">
-                                <fa-icon
-                                    class="text-xs"
-                                    icon="chevron-left" />
+                                <ChevronLeft />
                             </button>
 
                             <span class="font-mono text-sm font-bold">
@@ -440,9 +438,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 type="button"
                                 class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
                                 @click="nextYear">
-                                <fa-icon
-                                    class="text-xs"
-                                    icon="chevron-right" />
+                                <ChevronRight />
                             </button>
                         </div>
 
@@ -478,9 +474,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 type="button"
                                 class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
                                 @click="prevMonth">
-                                <fa-icon
-                                    class="text-xs"
-                                    icon="chevron-left" />
+                                <ChevronLeft />
                             </button>
 
                             <span class="text-sm font-medium text-mist-200">
@@ -491,9 +485,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 type="button"
                                 class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
                                 @click="nextMonth">
-                                <fa-icon
-                                    class="text-xs"
-                                    icon="chevron-right" />
+                                <ChevronRight />
                             </button>
                         </div>
 

@@ -2,6 +2,19 @@
 import { ref, computed, watch, watchEffect } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import {
+    CalendarCheck,
+    CalendarDays,
+    Table,
+    Houses,
+    ChevronDown,
+    HandCoins,
+    Settings,
+    Users,
+    Landmark,
+    Copyright,
+    ChevronRight,
+} from '@lucide/vue';
 import { useStorage, useWindowSize } from '@vueuse/core';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { PROPERTY_CONFIGS, getPropertyStyle } from '@/config/properties';
@@ -17,9 +30,9 @@ import NotificationsDrawer from '@/components/NotificationsDrawer.vue';
 import ReviewBookingModal from '@/features/bookings/ReviewBookingModal.vue';
 
 const navLinks: readonly NavItem[] = [
-    { name: 'Dashboard', path: '/', icon: 'table-cells-large' },
-    { name: 'Bookings', path: '/bookings', icon: 'calendar-check' },
-    { name: 'Calendar', path: '/calendar', icon: 'calendar-days' },
+    { name: 'Dashboard', path: '/', icon: Table },
+    { name: 'Bookings', path: '/bookings', icon: CalendarCheck },
+    { name: 'Calendar', path: '/calendar', icon: CalendarDays },
 ] as const;
 
 const currentYear = new Date().getFullYear();
@@ -150,20 +163,21 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             </div>
         </div>
 
-        <nav class="flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto p-3">
+        <nav class="flex-1 space-y-2 overflow-x-hidden overflow-y-auto p-3">
             <RouterLink
                 v-for="link in navLinks"
                 :key="link.name"
                 :to="link.path"
-                class="flex items-center gap-3 rounded-md px-3 py-1 text-sm font-medium transition"
+                class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
                 :class="[
                     isLinkActive(link.path)
                         ? 'bg-mist-800 font-semibold text-lime-400 shadow-sm'
                         : 'text-mist-400 hover:bg-mist-800/60 hover:text-mist-200',
                 ]">
-                <fa-icon
-                    :icon="link.icon"
-                    class="shrink-0 py-2 text-center" />
+                <component
+                    :is="link.icon"
+                    class="shrink-0 text-center"
+                    size="20" />
                 <span
                     class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                     :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -171,10 +185,10 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 </span>
             </RouterLink>
             <!-- Properties -->
-            <div class="space-y-1 pt-0.5">
+            <div>
                 <div
                     :class="[
-                        'group flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium transition',
+                        'group flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition',
                         isLinkActive('/properties')
                             ? 'bg-mist-800/80'
                             : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
@@ -183,16 +197,15 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         to="/properties"
                         class="flex min-w-0 flex-1 items-center gap-3"
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/properties') }">
-                        <fa-icon
-                            class="shrink-0 py-2 text-center"
-                            icon="house" />
+                        <Houses
+                            class="shrink-0 text-center"
+                            size="20" />
                         <span
                             class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                             :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
                             Properties
                         </span>
                     </RouterLink>
-
                     <button
                         type="button"
                         class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
@@ -202,13 +215,12 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                                 : 'pointer-events-none max-w-0 opacity-0'
                         "
                         @click.stop.prevent="isPropertiesOpen = !isPropertiesOpen">
-                        <fa-icon
-                            class="text-xs transition-transform duration-200"
-                            :class="{ 'rotate-180': isPropertiesOpen }"
-                            icon="chevron-down" />
+                        <ChevronDown
+                            class="transition-transform duration-200"
+                            size="16"
+                            :class="{ 'rotate-180': isPropertiesOpen }" />
                     </button>
                 </div>
-
                 <!-- Properties Subitems -->
                 <div
                     v-show="isSidebarOpen && isPropertiesOpen"
@@ -233,10 +245,10 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 </div>
             </div>
             <!-- Finance -->
-            <div class="space-y-1 pt-0.5">
+            <div>
                 <div
                     :class="[
-                        'group flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium transition',
+                        'group flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition',
                         isLinkActive('/finance')
                             ? 'bg-mist-800/80'
                             : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
@@ -245,16 +257,15 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         to="/finance"
                         class="flex min-w-0 flex-1 items-center gap-3"
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/finance') }">
-                        <fa-icon
-                            class="shrink-0 py-2 text-center"
-                            icon="sack-dollar" />
+                        <HandCoins
+                            class="shrink-0 text-center"
+                            size="20" />
                         <span
                             class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                             :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
                             Finance
                         </span>
                     </RouterLink>
-
                     <button
                         type="button"
                         class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
@@ -264,10 +275,10 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                                 : 'pointer-events-none max-w-0 opacity-0'
                         "
                         @click.stop.prevent="isFinanceOpen = !isFinanceOpen">
-                        <fa-icon
-                            class="text-xs transition-transform duration-200"
-                            :class="{ 'rotate-180': isFinanceOpen }"
-                            icon="chevron-down" />
+                        <ChevronDown
+                            class="transition-transform duration-200"
+                            size="16"
+                            :class="{ 'rotate-180': isFinanceOpen }" />
                     </button>
                 </div>
                 <!-- Finance Subitems -->
@@ -282,9 +293,9 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                                 ? 'font-semibold text-lime-400'
                                 : 'text-mist-400',
                         ]">
-                        <fa-icon
+                        <Landmark
                             class="shrink-0 text-center"
-                            icon="house" />
+                            size="20" />
                         <span class="truncate capitalize">Properties</span>
                     </RouterLink>
                 </div>
@@ -299,26 +310,26 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                                 ? 'font-semibold text-lime-400'
                                 : 'text-mist-400',
                         ]">
-                        <fa-icon
+                        <Users
                             class="shrink-0 text-center"
-                            icon="user" />
+                            size="20" />
                         <span class="truncate capitalize">Personal</span>
                     </RouterLink>
                 </div>
             </div>
             <!-- Settings -->
-            <div class="space-y-1 pt-0.5">
+            <div>
                 <RouterLink
                     to="/settings"
                     :class="[
-                        'flex items-center gap-3 rounded-md px-3 py-1 text-sm font-medium transition',
+                        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition',
                         isLinkActive('/settings')
                             ? 'bg-mist-800 font-semibold text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:bg-mist-800/60 hover:text-mist-200',
                     ]">
-                    <fa-icon
-                        class="shrink-0 py-2 text-center"
-                        icon="gear" />
+                    <Settings
+                        class="shrink-0 text-center"
+                        size="20" />
                     <span
                         class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                         :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -343,10 +354,10 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
 
         <div class="overflow-hidden border-t border-mist-800 p-3">
             <div class="flex items-center justify-center gap-2 px-2 py-1 text-xs text-mist-500">
-                <fa-icon
+                <Copyright
                     class="shrink-0 transition-[padding] duration-300 ease-in-out"
                     :class="{ 'pl-2': !isSidebarOpen }"
-                    icon="copyright" />
+                    size="12" />
                 <span
                     class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                     :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -360,10 +371,10 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             class="absolute -right-3 bottom-3 z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-mist-800 bg-mist-800 text-xs text-mist-300 shadow-md transition hover:bg-mist-700 hover:text-mist-100"
             :title="isSidebarOpen ? 'Expand sidebar' : 'Collapse sidebar'"
             @click="toggleSidebar">
-            <fa-icon
+            <ChevronRight
                 class="transition-transform duration-300"
                 :class="{ 'rotate-180': isSidebarOpen }"
-                icon="chevron-left" />
+                size="12" />
         </button>
 
         <ReviewBookingModal

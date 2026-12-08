@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { CalendarCheck, ListX } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import { getStatusStyle } from '@/config/status';
 import type { Booking } from '@/types/booking';
@@ -63,9 +64,9 @@ const displaySections = computed<MonthSection[]>(() => {
             <div
                 v-if="sortedUpcomingBookings.length === 0"
                 class="flex flex-1 flex-col items-center justify-center p-8 text-xs text-mist-400">
-                <fa-icon
-                    icon="receipt"
-                    class="mb-2 text-xl text-mist-600" />
+                <ListX
+                    class="mb-2 text-mist-600"
+                    size="24" />
                 <p>No upcoming reservations scheduled</p>
             </div>
             <template
@@ -87,9 +88,7 @@ const displaySections = computed<MonthSection[]>(() => {
                             class="absolute -inset-s-1.5 z-10 flex size-7 items-center justify-center">
                             <div
                                 class="mt-1 flex size-7 items-center justify-center rounded-full bg-mist-800">
-                                <fa-icon
-                                    class="text-xs text-mist-300"
-                                    icon="calendar-check" />
+                                <CalendarCheck class="text-mist-300" />
                             </div>
                         </div>
                         <div

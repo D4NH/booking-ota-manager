@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { Coins, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { PROPERTY_LIST } from '@/config/properties';
@@ -187,7 +188,7 @@ async function handleDeleteEntry(): Promise<void> {
                             variant="icon"
                             @click="closeModal">
                             <template #icon>
-                                <fa-icon icon="xmark" />
+                                <X />
                             </template>
                         </AppButton>
                     </div>
@@ -228,9 +229,7 @@ async function handleDeleteEntry(): Promise<void> {
                             placeholder="150.000"
                             required>
                             <template #icon>
-                                <fa-icon
-                                    icon="rupiah-sign"
-                                    class="text-xs" />
+                                <Coins />
                             </template>
                         </TextInput>
 
@@ -252,7 +251,7 @@ async function handleDeleteEntry(): Promise<void> {
                                 color="rose"
                                 @click="handleDeleteEntry">
                                 <template #icon>
-                                    <fa-icon icon="trash-can" />
+                                    <Trash />
                                 </template>
                             </AppButton>
 

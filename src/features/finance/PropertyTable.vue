@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import {
+    ArrowRightLeft,
+    ChevronLeft,
+    ChevronRight,
+    ListX,
+    PenSquare,
+    Plus,
+    Trash,
+} from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getPropertyStyle } from '@/config/properties';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -136,14 +145,14 @@ function handleCloseTransferModal(): void {
                     label="Add Entry"
                     @click="openAddModal">
                     <template #icon>
-                        <fa-icon icon="plus" />
+                        <Plus />
                     </template>
                 </AppButton>
                 <AppButton
                     label="Transfer Funds"
                     @click="openTransferModal">
                     <template #icon>
-                        <fa-icon icon="arrow-right-arrow-left" />
+                        <ArrowRightLeft />
                     </template>
                 </AppButton>
             </div>
@@ -153,9 +162,9 @@ function handleCloseTransferModal(): void {
             <div
                 v-if="displayedTransactions.length === 0"
                 class="flex flex-1 flex-col items-center justify-center p-8 text-xs text-mist-400">
-                <fa-icon
-                    icon="calendar-days"
-                    class="text-xl text-mist-700" />
+                <ListX
+                    size="24"
+                    class="mb-2 text-mist-700" />
                 <span class="ml-2 font-medium text-mist-400">
                     No records for this unit and month cycle
                 </span>
@@ -254,7 +263,7 @@ function handleCloseTransferModal(): void {
                                     variant="icon"
                                     @click="openEditModal(item)">
                                     <template #icon>
-                                        <fa-icon icon="pen-to-square" />
+                                        <PenSquare />
                                     </template>
                                 </AppButton>
                                 <span class="text-mist-700">|</span>
@@ -263,7 +272,7 @@ function handleCloseTransferModal(): void {
                                     color="rose"
                                     @click="removePropertyTransaction(item.id, item.category)">
                                     <template #icon>
-                                        <fa-icon icon="trash-can" />
+                                        <Trash />
                                     </template>
                                 </AppButton>
                             </div>
@@ -276,7 +285,7 @@ function handleCloseTransferModal(): void {
                                     title="Transfer 15% Owner Payout"
                                     @click="openDexieTransferModal(item)">
                                     <template #icon>
-                                        <fa-icon icon="arrow-right-arrow-left" />
+                                        <ArrowRightLeft />
                                     </template>
                                 </AppButton>
                             </div>
@@ -320,11 +329,9 @@ function handleCloseTransferModal(): void {
                 <button
                     type="button"
                     :disabled="currentPage <= 1"
-                    class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 pt-0.5 pr-3 pb-1 pl-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-mist-800 bg-mist-800 py-1 pr-3 pl-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
                     @click="goToPage(currentPage - 1)">
-                    <fa-icon
-                        class="text-[10px]"
-                        icon="chevron-left" />
+                    <ChevronLeft />
                     Prev
                 </button>
 
@@ -336,12 +343,10 @@ function handleCloseTransferModal(): void {
                 <button
                     type="button"
                     :disabled="currentPage >= totalPages"
-                    class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 pt-0.5 pr-2 pb-1 pl-3 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-mist-800 bg-mist-800 py-1 pr-2 pl-3 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
                     @click="goToPage(currentPage + 1)">
                     Next
-                    <fa-icon
-                        class="text-[10px]"
-                        icon="chevron-right" />
+                    <ChevronRight />
                 </button>
             </div>
         </div>

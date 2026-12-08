@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { ArrowUp01, Coins, Goal, IdCard, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { SavingGoal, PersonalOwner } from '@/types/finance';
@@ -134,7 +135,7 @@ async function handleDeleteGoal(): Promise<void> {
                             variant="icon"
                             @click="closeModal">
                             <template #icon>
-                                <fa-icon icon="xmark" />
+                                <X />
                             </template>
                         </AppButton>
                     </div>
@@ -150,9 +151,7 @@ async function handleDeleteGoal(): Promise<void> {
                             placeholder="Emergency Fund, Education, Vacation"
                             required>
                             <template #icon>
-                                <fa-icon
-                                    icon="bullseye"
-                                    class="text-xs" />
+                                <Goal />
                             </template>
                         </TextInput>
 
@@ -162,9 +161,7 @@ async function handleDeleteGoal(): Promise<void> {
                                 input-label="Owner"
                                 :options="ownerOptions">
                                 <template #icon>
-                                    <fa-icon
-                                        class="text-xs"
-                                        icon="id-card" />
+                                    <IdCard />
                                 </template>
                             </SelectDropdown>
 
@@ -173,9 +170,7 @@ async function handleDeleteGoal(): Promise<void> {
                                 input-label="Funding Priority"
                                 :options="priorityOptions">
                                 <template #icon>
-                                    <fa-icon
-                                        class="text-xs"
-                                        icon="arrow-up-1-9" />
+                                    <ArrowUp01 />
                                 </template>
                             </SelectDropdown>
                         </div>
@@ -189,9 +184,7 @@ async function handleDeleteGoal(): Promise<void> {
                                 placeholder="10.000.000"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        class="text-xs"
-                                        icon="rupiah-sign" />
+                                    <Coins />
                                 </template>
                             </TextInput>
 
@@ -219,7 +212,7 @@ async function handleDeleteGoal(): Promise<void> {
                                 color="rose"
                                 @click="handleDeleteGoal">
                                 <template #icon>
-                                    <fa-icon icon="trash-can" />
+                                    <Trash />
                                 </template>
                             </AppButton>
 

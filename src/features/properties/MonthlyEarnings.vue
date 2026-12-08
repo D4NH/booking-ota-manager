@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { TrendingDown, TrendingUp } from '@lucide/vue';
 import { formatIDR } from '@/utils/money';
 import type { WeeklyData, MonthlyData } from '@/utils/revenue';
 
@@ -192,13 +193,9 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                     </p>
                     <p class="flex items-center gap-1 text-xs">
                         <span
-                            class="font-medium"
+                            class="inline-flex items-center gap-1 font-medium"
                             :class="growthPercentage >= 0 ? 'text-lime-400' : 'text-rose-400'">
-                            <fa-icon
-                                class="text-[10px]"
-                                :icon="
-                                    growthPercentage >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                                " />
+                            <component :is="growthPercentage >= 0 ? TrendingUp : TrendingDown" />
                             {{ Math.abs(growthPercentage) }}%
                         </span>
                         <span class="text-mist-500">

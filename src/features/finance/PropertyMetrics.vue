@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { TrendingDown, TrendingUp } from '@lucide/vue';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyMonthlyMetrics } from '@/types/finance';
@@ -30,7 +31,7 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
             <p class="flex items-center gap-1 text-xs">
                 <span
                     v-if="metrics.revenueGrowthPct !== null"
-                    class="font-medium"
+                    class="inline-flex items-center gap-1 font-medium"
                     :class="
                         metrics.revenueGrowthPct > 0
                             ? 'text-emerald-400'
@@ -38,11 +39,7 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                               ? 'text-rose-400'
                               : 'text-mist-400'
                     ">
-                    <fa-icon
-                        class="text-[10px]"
-                        :icon="
-                            metrics.revenueGrowthPct >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                        " />
+                    <component :is="metrics.revenueGrowthPct >= 0 ? TrendingUp : TrendingDown" />
                     {{ Math.abs(metrics.revenueGrowthPct) }}%
                 </span>
                 <span
@@ -62,7 +59,7 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
             <p class="flex items-center gap-1 text-xs">
                 <span
                     v-if="metrics.expenseGrowthPct !== null"
-                    class="font-medium"
+                    class="inline-flex items-center gap-1 font-medium"
                     :class="
                         metrics.expenseGrowthPct > 0
                             ? 'text-rose-400'
@@ -70,11 +67,7 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                               ? 'text-emerald-400'
                               : 'text-mist-400'
                     ">
-                    <fa-icon
-                        class="text-[10px]"
-                        :icon="
-                            metrics.expenseGrowthPct >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                        " />
+                    <component :is="metrics.expenseGrowthPct >= 0 ? TrendingUp : TrendingDown" />
                     {{ Math.abs(metrics.expenseGrowthPct) }}%
                 </span>
                 <span

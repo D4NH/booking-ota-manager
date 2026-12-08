@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { getCurrentMonth } from '@/utils/date';
 
@@ -46,12 +47,10 @@ function handleResetToCurrentMonth(): void {
             class="flex w-50 items-center justify-center rounded-md border border-mist-800 shadow-md">
             <button
                 type="button"
-                class="-mt-1 cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
+                class="cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
                 title="Previous Month"
                 @click="shiftMonth(-1)">
-                <fa-icon
-                    icon="chevron-left"
-                    class="text-xs" />
+                <ChevronLeft size="16" />
             </button>
             <DatePicker
                 v-model="selectedMonth"
@@ -61,12 +60,10 @@ function handleResetToCurrentMonth(): void {
                 :select-today-by-default="true" />
             <button
                 type="button"
-                class="-mt-1 cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
+                class="cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
                 title="Next Month"
                 @click="shiftMonth(1)">
-                <fa-icon
-                    icon="chevron-right"
-                    class="text-xs" />
+                <ChevronRight size="16" />
             </button>
         </div>
     </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { ChevronDown } from '@lucide/vue';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { PROPERTY_LIST } from '@/config/properties';
 import type { Booking } from '@/types/booking';
@@ -169,9 +170,7 @@ function getSegmentHeightPct(value: number): number {
                 </select>
                 <div
                     class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
-                    <fa-icon
-                        class="text-xs"
-                        icon="angle-down" />
+                    <ChevronDown />
                 </div>
             </div>
         </div>

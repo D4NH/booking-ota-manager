@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { Coins, Hash, IdCard, Trash, Weight, X } from '@lucide/vue';
 import { toast } from 'vue-toastflow';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
@@ -157,7 +158,7 @@ async function handleDeleteGold(): Promise<void> {
                             variant="icon"
                             @click="closeModal">
                             <template #icon>
-                                <fa-icon icon="xmark" />
+                                <X />
                             </template>
                         </AppButton>
                     </div>
@@ -170,9 +171,7 @@ async function handleDeleteGold(): Promise<void> {
                             input-label="Owner"
                             :options="ownerOptions">
                             <template #icon>
-                                <fa-icon
-                                    icon="id-card"
-                                    class="text-xs" />
+                                <IdCard />
                             </template>
                         </SelectDropdown>
 
@@ -190,9 +189,7 @@ async function handleDeleteGold(): Promise<void> {
                                 placeholder="10"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="weight-hanging"
-                                        class="text-xs" />
+                                    <Weight />
                                 </template>
                             </TextInput>
                         </div>
@@ -211,9 +208,7 @@ async function handleDeleteGold(): Promise<void> {
                                 placeholder="150.000.000"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="rupiah-sign"
-                                        class="text-xs" />
+                                    <Coins />
                                 </template>
                             </TextInput>
                         </div>
@@ -225,9 +220,7 @@ async function handleDeleteGold(): Promise<void> {
                             type="text"
                             placeholder="CERT-12345">
                             <template #icon>
-                                <fa-icon
-                                    icon="hashtag"
-                                    class="text-xs" />
+                                <Hash />
                             </template>
                         </TextInput>
                         <div
@@ -241,7 +234,7 @@ async function handleDeleteGold(): Promise<void> {
                                 color="rose"
                                 @click="handleDeleteGold">
                                 <template #icon>
-                                    <fa-icon icon="trash-can" />
+                                    <Trash />
                                 </template>
                             </AppButton>
 

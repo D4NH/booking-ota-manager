@@ -1,5 +1,16 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
+import {
+    Bed,
+    Coins,
+    Hash,
+    House,
+    MapPinHouse,
+    RulerDimensionLine,
+    ShowerHead,
+    Trash,
+    X,
+} from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Property, PropertyId } from '@/types/property';
@@ -153,7 +164,7 @@ function handleSubmit(): void {
                     variant="icon"
                     @click="closeModal">
                     <template #icon>
-                        <fa-icon icon="xmark" />
+                        <X />
                     </template>
                 </AppButton>
             </div>
@@ -171,9 +182,7 @@ function handleSubmit(): void {
                             placeholder="Mai House Jogja - Area"
                             required>
                             <template #icon>
-                                <fa-icon
-                                    icon="house"
-                                    class="text-xs" />
+                                <House />
                             </template>
                         </TextInput>
                     </div>
@@ -197,9 +206,7 @@ function handleSubmit(): void {
                         placeholder="MHJ"
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="hashtag"
-                                class="text-xs" />
+                            <Hash />
                         </template>
                     </TextInput>
                     <div class="w-full">
@@ -229,9 +236,7 @@ function handleSubmit(): void {
                         placeholder="1.000.000"
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="rupiah-sign"
-                                class="text-xs" />
+                            <Coins />
                         </template>
                     </TextInput>
                 </div>
@@ -244,9 +249,7 @@ function handleSubmit(): void {
                     placeholder="Street, subdistrict, city"
                     required>
                     <template #icon>
-                        <fa-icon
-                            icon="map-marker-alt"
-                            class="text-xs" />
+                        <MapPinHouse />
                     </template>
                 </TextInput>
 
@@ -283,9 +286,7 @@ function handleSubmit(): void {
                         min="1"
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="bed"
-                                class="text-xs" />
+                            <Bed />
                         </template>
                     </TextInput>
                     <TextInput
@@ -297,9 +298,7 @@ function handleSubmit(): void {
                         min="1"
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="shower"
-                                class="text-xs" />
+                            <ShowerHead size="16" />
                         </template>
                     </TextInput>
                     <TextInput
@@ -311,9 +310,7 @@ function handleSubmit(): void {
                         min="1"
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="ruler-combined"
-                                class="text-xs" />
+                            <RulerDimensionLine />
                         </template>
                     </TextInput>
                 </div>
@@ -350,7 +347,7 @@ function handleSubmit(): void {
                         class="-ml-2"
                         @click="handleDeleteProperty">
                         <template #icon>
-                            <fa-icon icon="trash-can" />
+                            <Trash />
                         </template>
                     </AppButton>
                     <div class="flex items-center gap-4">

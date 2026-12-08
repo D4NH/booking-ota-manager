@@ -1,6 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import {
+    RefreshCw,
+    TrendingUp,
+    TrendingDown,
+    HouseArrowLeft,
+    Key,
+    Wifi,
+    PenSquare,
+    MapPinHouse,
+    Bed,
+    ShowerHead,
+    Plus,
+    RulerDimensionLine,
+} from '@lucide/vue';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { getStatusStyle } from '@/config/status';
@@ -11,6 +25,7 @@ import type { PropertyId } from '@/types/property';
 import { formatDate, getCurrentWeekNumber } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
 
+import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import PageTitle from '@/components/PageTitle.vue';
 import OccupiedTag from '@/components/OccupiedTag.vue';
@@ -80,9 +95,7 @@ function handleEditProperty(): void {
         v-if="!selectedProperty"
         class="flex h-full flex-col items-center justify-center space-y-4 p-4">
         <div class="flex items-center gap-2 text-sm font-medium text-mist-400">
-            <fa-icon
-                icon="spinner"
-                class="animate-spin text-lime-400" />
+            <RefreshCw class="animate-spin text-lime-400" />
             <span>Loading details...</span>
         </div>
     </div>
@@ -109,7 +122,7 @@ function handleEditProperty(): void {
                 <p class="flex items-center gap-1 text-xs">
                     <span
                         v-if="revenueGrowthPercent !== 0"
-                        class="font-medium"
+                        class="inline-flex items-center gap-1 font-medium"
                         :class="
                             revenueGrowthPercent > 0
                                 ? 'text-emerald-400'
@@ -117,11 +130,7 @@ function handleEditProperty(): void {
                                   ? 'text-rose-400'
                                   : 'text-mist-400'
                         ">
-                        <fa-icon
-                            class="text-[10px]"
-                            :icon="
-                                revenueGrowthPercent >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                            " />
+                        <component :is="revenueGrowthPercent >= 0 ? TrendingUp : TrendingDown" />
                         {{ Math.abs(revenueGrowthPercent) }}%
                     </span>
                     <span
@@ -268,12 +277,14 @@ function handleEditProperty(): void {
                         <div
                             v-else
                             class="text-center text-xs text-mist-500">
-                            <fa-icon
-                                icon="house-circle-check"
-                                class="text-xl text-mist-700" />
-                            <span class="ml-2 font-medium text-mist-400">
-                                No active in-house guest
-                            </span>
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <HouseArrowLeft
+                                    size="24"
+                                    class="shrink-0 text-mist-700" />
+                                <span class="font-medium text-mist-400">
+                                    No active in-house guest
+                                </span>
+                            </div>
                             <p
                                 v-if="nextUpcoming"
                                 class="mt-1 text-[11px]">
@@ -301,27 +312,23 @@ function handleEditProperty(): void {
                         class="grid grid-cols-2 divide-x divide-mist-800 border-t border-mist-800 pt-3 text-center">
                         <div class="px-1">
                             <span
-                                class="block text-xs font-semibold tracking-wider text-mist-500 uppercase">
-                                <fa-icon
-                                    icon="key"
-                                    class="text-xs" />
+                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-mist-500 uppercase">
+                                <Key />
                                 Door Code
                             </span>
-                            <span class="font-mono text-sm font-semibold">
+                            <p class="font-mono text-sm font-semibold">
                                 {{ activeDoorCode }}
-                            </span>
+                            </p>
                         </div>
                         <div class="px-1">
                             <span
-                                class="block text-xs font-semibold tracking-wider text-mist-500 uppercase">
-                                <fa-icon
-                                    icon="wifi"
-                                    class="text-xs" />
+                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-mist-500 uppercase">
+                                <Wifi />
                                 {{ selectedProperty.wifi?.ssid }}
                             </span>
-                            <span class="font-mono text-sm font-semibold">
+                            <p class="font-mono text-sm font-semibold">
                                 {{ selectedProperty.wifi?.pwd || '----' }}
-                            </span>
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -349,41 +356,29 @@ function handleEditProperty(): void {
                                         type="button"
                                         class="cursor-pointer hover:text-mist-300"
                                         @click="handleEditProperty">
-                                        <fa-icon icon="pen-to-square" />
+                                        <PenSquare />
                                     </button>
                                 </div>
                                 <p
-                                    class="mt-1 max-w-md truncate text-xs leading-relaxed text-mist-300">
-                                    <fa-icon
-                                        icon="location-dot"
-                                        class="shrink-0 text-[10px] text-mist-400" />
+                                    class="mt-1 inline-flex max-w-md items-center gap-1.5 truncate text-xs leading-relaxed text-mist-300">
+                                    <MapPinHouse class="shrink-0 text-mist-400" />
                                     {{ selectedProperty.address }}
                                 </p>
                             </div>
 
                             <div class="flex items-center justify-between">
                                 <div
-                                    class="flex items-center gap-4 text-xs font-medium text-mist-200">
-                                    <span>
-                                        <fa-icon
-                                            icon="bed"
-                                            class="mr-1 text-mist-400" />
-                                        {{ selectedProperty.bedrooms }} Bedrooms
-                                    </span>
+                                    class="flex items-center gap-3 text-xs font-medium text-mist-200">
+                                    <Bed class="-mr-1 text-mist-400" />
+                                    {{ selectedProperty.bedrooms }} Bedrooms
                                     <span>&bull;</span>
-                                    <span>
-                                        <fa-icon
-                                            icon="bath"
-                                            class="mr-1 text-mist-400" />
-                                        {{ selectedProperty.bathrooms }} Bathrooms
-                                    </span>
+                                    <ShowerHead
+                                        size="16"
+                                        class="-mr-1 text-mist-400" />
+                                    {{ selectedProperty.bathrooms }} Bathrooms
                                     <span>&bull;</span>
-                                    <span>
-                                        <fa-icon
-                                            icon="ruler-combined"
-                                            class="mr-1 text-mist-400" />
-                                        {{ selectedProperty.plotSize }} m²
-                                    </span>
+                                    <RulerDimensionLine class="-mr-1 text-mist-400" />
+                                    {{ selectedProperty.plotSize }} m²
                                 </div>
                                 <div>
                                     <span class="font-mono text-sm font-semibold">
@@ -407,12 +402,13 @@ function handleEditProperty(): void {
                     <template #title>Weekly Overview</template>
                     <template #subtitle>Starting from week {{ getCurrentWeekNumber() }}</template>
                 </CardTitle>
-                <button
-                    type="button"
-                    class="cursor-pointer rounded-md bg-lime-500 px-4 py-2 text-xs font-semibold text-mist-950 transition hover:bg-lime-400"
+                <AppButton
+                    label="Add Booking"
                     @click="handleAddBooking(id)">
-                    <fa-icon icon="plus" /> Add Booking
-                </button>
+                    <template #icon>
+                        <Plus />
+                    </template>
+                </AppButton>
             </div>
 
             <CurrentWeekView

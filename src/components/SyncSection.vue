@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
 import { toast } from 'vue-toastflow';
+import { CalendarCheck, ChevronDown, Inbox, ReceiptText, RefreshCw } from '@lucide/vue';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useFinanceSync } from '@/composables/useFinanceSync';
@@ -193,8 +194,7 @@ async function handleScanEmails(): Promise<void> {
                 :disabled="isMasterSyncing"
                 class="bg-mist-850 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border border-mist-700 px-3 py-1.5 text-xs font-semibold hover:border-lime-500/40 hover:bg-mist-800 disabled:opacity-50"
                 @click="handleMasterSync">
-                <fa-icon
-                    icon="arrows-rotate"
+                <RefreshCw
                     class="shrink-0 text-xs text-lime-400"
                     :class="{ 'animate-spin': isMasterSyncing }" />
                 <span class="text-nowrap">
@@ -205,8 +205,7 @@ async function handleScanEmails(): Promise<void> {
                 type="button"
                 class="bg-mist-850 cursor-pointer rounded border border-mist-700 px-2 py-1.5 text-xs text-mist-400 hover:bg-mist-800 hover:text-mist-100"
                 @click="isMenuOpen = !isMenuOpen">
-                <fa-icon
-                    icon="chevron-down"
+                <ChevronDown
                     class="transition-transform duration-200"
                     :class="{ 'rotate-180': !isMenuOpen }" />
             </button>
@@ -222,9 +221,7 @@ async function handleScanEmails(): Promise<void> {
                 class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
                 @click="handleSyncBookings">
                 <span class="flex items-center gap-1.5">
-                    <fa-icon
-                        icon="calendar-check"
-                        class="text-[11px] text-mist-400" />
+                    <CalendarCheck class="text-mist-400" />
                     <span>{{ isSyncingBookings ? 'Syncing Bookings...' : 'Bookings' }}</span>
                 </span>
             </button>
@@ -233,9 +230,7 @@ async function handleScanEmails(): Promise<void> {
                 class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300"
                 @click="handleSyncFinancials">
                 <span class="flex items-center gap-1.5">
-                    <fa-icon
-                        icon="receipt"
-                        class="text-[11px] text-mist-400" />
+                    <ReceiptText class="text-mist-400" />
                     <span>Financials</span>
                 </span>
             </button>
@@ -245,9 +240,7 @@ async function handleScanEmails(): Promise<void> {
                 class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
                 @click="handleScanEmails">
                 <span class="flex items-center gap-1.5">
-                    <fa-icon
-                        icon="inbox"
-                        class="text-[11px] text-mist-400" />
+                    <Inbox class="text-mist-400" />
                     <span>{{ isSyncingEmails ? 'Scanning...' : 'Scan Gmail (OTAs)' }}</span>
                 </span>
             </button>

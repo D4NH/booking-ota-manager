@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
 import { MONTH_NAMES } from '@/config/constants';
 import { getPropertyStyle } from '@/config/properties';
 import { getStatusStyle } from '@/config/status';
@@ -12,6 +13,7 @@ import type { CalendarDay } from '@/types/calendar';
 import type { PropertyId } from '@/types/property';
 import { formatDate } from '@/utils/date';
 
+import AppButton from '@/components/ui/AppButton.vue';
 import PageTitle from '@/components/PageTitle.vue';
 import PropertySelector from '@/components/PropertySelector.vue';
 
@@ -97,13 +99,13 @@ function handleBookingClick(booking: Booking, event: Event): void {
                     type="button"
                     class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
                     @click="prevMonth">
-                    <fa-icon icon="chevron-left" />
+                    <ChevronLeft />
                 </button>
                 <button
                     type="button"
                     class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
                     @click="nextMonth">
-                    <fa-icon icon="chevron-right" />
+                    <ChevronRight />
                 </button>
             </div>
             <div class="flex items-center justify-center gap-2 font-semibold">
@@ -134,15 +136,13 @@ function handleBookingClick(booking: Booking, event: Event): void {
                     </option>
                 </select>
             </div>
-            <button
-                type="button"
-                class="cursor-pointer rounded-md bg-lime-500 px-3 py-2 text-xs font-semibold text-mist-950 transition hover:bg-lime-400"
+            <AppButton
+                label="Add Booking"
                 @click="handleAddBooking">
-                <fa-icon
-                    class="-ml-1 text-xs"
-                    icon="plus" />
-                Add Booking
-            </button>
+                <template #icon>
+                    <Plus />
+                </template>
+            </AppButton>
         </div>
 
         <div

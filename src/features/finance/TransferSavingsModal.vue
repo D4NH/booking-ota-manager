@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
+import { Coins, HardDrive, IdCard, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -240,9 +241,7 @@ async function executeSavingsTransfer(): Promise<void> {
                             type="button"
                             class="cursor-pointer text-lg leading-none text-mist-400 hover:text-mist-200"
                             @click="closeModal">
-                            <fa-icon
-                                class="text-xs"
-                                icon="xmark" />
+                            <X />
                         </button>
                     </div>
 
@@ -255,9 +254,7 @@ async function executeSavingsTransfer(): Promise<void> {
                             input-label="Source Account"
                             :options="accountOptions">
                             <template #icon>
-                                <fa-icon
-                                    icon="hard-drive"
-                                    class="text-xs" />
+                                <HardDrive />
                             </template>
                         </SelectDropdown>
 
@@ -299,9 +296,7 @@ async function executeSavingsTransfer(): Promise<void> {
                                 input-label="Target Owner"
                                 :options="targetOptions">
                                 <template #icon>
-                                    <fa-icon
-                                        icon="id-card"
-                                        class="text-xs" />
+                                    <IdCard />
                                 </template>
                             </SelectDropdown>
 
@@ -337,9 +332,7 @@ async function executeSavingsTransfer(): Promise<void> {
                                 placeholder="100.000"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="rupiah-sign"
-                                        class="text-xs" />
+                                    <Coins />
                                 </template>
                             </TextInput>
                         </div>

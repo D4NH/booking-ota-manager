@@ -6,6 +6,7 @@ import { formatIDR } from '@/utils/money';
 import type { SavingGoal, PersonalOwner } from '@/types/finance';
 import SavingGoalModal from '@/features/finance/SavingGoalModal.vue';
 import TransferSavingsModal from '@/features/finance/TransferSavingsModal.vue';
+import { ArrowRightLeft, Check, PenSquare, Plus } from '@lucide/vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
@@ -61,14 +62,12 @@ function handleCloseTransferModal(): void {
             </div>
             <button
                 type="button"
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                class="rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
                 @click="openTransferModal()">
                 <span
-                    class="cursor-pointer rounded-xs bg-mist-800 py-1 pr-3 pl-2 font-semibold text-blue-400 transition hover:bg-mist-700">
-                    <fa-icon
-                        class="mr-1"
-                        icon="arrow-right-arrow-left" />
-                    Transfer Savings
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
+                    <ArrowRightLeft class="size-3.5 shrink-0" />
+                    <span>Transfer Savings</span>
                 </span>
             </button>
         </div>
@@ -116,13 +115,11 @@ function handleCloseTransferModal(): void {
             </div>
             <button
                 type="button"
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                class="rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
                 @click="openAddGoal">
                 <span
-                    class="cursor-pointer rounded-xs bg-mist-800 py-1 pr-3 pl-2 font-semibold text-blue-400 transition hover:bg-mist-700">
-                    <fa-icon
-                        class="mr-1"
-                        icon="plus" />
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
+                    <Plus />
                     Add Goal
                 </span>
             </button>
@@ -152,9 +149,7 @@ function handleCloseTransferModal(): void {
                             class="font-bold text-blue-400">
                             {{ goal.progressPct }}%
                         </span>
-                        <fa-icon
-                            class="text-xs text-mist-500"
-                            icon="pen-to-square" />
+                        <PenSquare class="text-mist-500" />
                     </div>
                 </div>
 
@@ -181,11 +176,11 @@ function handleCloseTransferModal(): void {
                     <div>
                         <strong
                             v-if="goal.isCompleted"
-                            class="font-sans font-medium text-blue-400">
-                            <fa-icon icon="check" /> Goal Achieved
+                            class="inline-flex items-center gap-1 font-sans font-medium text-blue-400">
+                            <Check /> Goal Achieved
                         </strong>
                         <div v-if="!goal.isCompleted">
-                            <span class="">
+                            <span>
                                 {{ formatIDR(goal.remainingAmount) }}
                             </span>
                             <span class="font-sans font-normal"> left</span>

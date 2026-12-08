@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Wifi } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, OwnerMonthlyMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
@@ -138,9 +139,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                         <div class="border-b border-amber-700/40" />
                                     </div>
                                 </div>
-                                <fa-icon
-                                    icon="wifi"
-                                    class="rotate-90 text-sm text-mist-400" />
+                                <Wifi class="rotate-90 text-sm text-mist-400" />
                             </div>
 
                             <div class="mb-4 font-mono text-lg font-semibold tracking-widest">

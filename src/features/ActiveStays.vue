@@ -4,6 +4,7 @@ import { getPropertyStyle } from '@/config/properties';
 import type { Booking } from '@/types/booking';
 import { getCurrentDate, getCurrentHour } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
+import { CircleCheckBig } from '@lucide/vue';
 
 const { bookings, today = getCurrentDate() } = defineProps<{
     bookings: Booking[];
@@ -128,9 +129,7 @@ const departedGuests = computed(() =>
             class="space-y-2 border-t border-mist-800 pt-2">
             <span
                 class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-mist-500 uppercase">
-                <fa-icon
-                    icon="circle-check"
-                    class="text-xs text-lime-400" />
+                <CircleCheckBig class="text-lime-400" />
                 Checked Out Today ({{ departedGuests.length }})
             </span>
 

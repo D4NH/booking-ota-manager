@@ -2,6 +2,7 @@
 import { ref, computed, watchEffect } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useWindowSize } from '@vueuse/core';
+import { ArrowDown, ArrowUp, ChevronDown, Houses, TrendingDown, TrendingUp } from '@lucide/vue';
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -72,13 +73,9 @@ function handleEditBooking(booking: Booking): void {
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <span
-                        class="font-medium"
+                        class="inline-flex items-center gap-1 font-medium"
                         :class="revenueGrowthPercent >= 0 ? 'text-lime-400' : 'text-rose-400'">
-                        <fa-icon
-                            class="text-[10px]"
-                            :icon="
-                                revenueGrowthPercent >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                            " />
+                        <component :is="revenueGrowthPercent >= 0 ? TrendingUp : TrendingDown" />
                         {{ Math.abs(revenueGrowthPercent) }}%
                     </span>
                     <span class="text-mist-500">vs last month</span>
@@ -118,16 +115,12 @@ function handleEditBooking(booking: Booking): void {
                 </h3>
                 <p class="flex gap-3 text-lg font-extrabold">
                     <span class="flex items-center gap-1 text-lime-400">
-                        <fa-icon
-                            class="-mr-1 text-xs"
-                            icon="arrow-down" />
+                        <ArrowDown />
                         <span class="font-mono">{{ todaysTurnover.in }}</span>
                         In
                     </span>
                     <span class="flex items-center gap-1 text-amber-400">
-                        <fa-icon
-                            class="-mr-1 text-xs"
-                            icon="arrow-up" />
+                        <ArrowUp />
                         <span class="font-mono">{{ todaysTurnover.out }}</span>
                         Out
                     </span>
@@ -167,8 +160,7 @@ function handleEditBooking(booking: Booking): void {
                                 : `Show All (${sortedProperties.length})`
                         }}
                     </span>
-                    <fa-icon
-                        icon="chevron-down"
+                    <ChevronDown
                         class="text-xs transition-transform duration-200"
                         :class="{ 'rotate-180': isPropertiesExpanded }" />
                 </button>
@@ -177,9 +169,7 @@ function handleEditBooking(booking: Booking): void {
                 <div
                     v-if="sortedProperties.length === 0"
                     class="col-span-2 flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
-                    <fa-icon
-                        icon="house"
-                        class="text-xl" />
+                    <Houses size="24" />
                     <p class="mt-2">No properties registered</p>
                 </div>
                 <PropertyCard

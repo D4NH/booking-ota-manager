@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { toast } from 'vue-toastflow';
+import { Coins, Hash, House, IdCard, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingSync } from '@/composables/useBookingSync';
@@ -315,7 +316,7 @@ async function handleReject(): Promise<void> {
                             variant="icon"
                             @click="closeModal">
                             <template #icon>
-                                <fa-icon icon="xmark" />
+                                <X />
                             </template>
                         </AppButton>
                     </div>
@@ -332,9 +333,7 @@ async function handleReject(): Promise<void> {
                                 placeholder="Select property"
                                 :options="PROPERTY_OPTIONS">
                                 <template #icon>
-                                    <fa-icon
-                                        icon="house"
-                                        class="text-xs" />
+                                    <House />
                                 </template>
                             </SelectDropdown>
 
@@ -355,9 +354,7 @@ async function handleReject(): Promise<void> {
                                 placeholder="MHJ-000000"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="hashtag"
-                                        class="text-xs" />
+                                    <Hash />
                                 </template>
                             </TextInput>
 
@@ -369,9 +366,7 @@ async function handleReject(): Promise<void> {
                                 placeholder="Full Name"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="id-card"
-                                        class="text-xs" />
+                                    <IdCard />
                                 </template>
                             </TextInput>
                         </div>
@@ -411,9 +406,7 @@ async function handleReject(): Promise<void> {
                                     placeholder="1.000.000"
                                     required>
                                     <template #icon>
-                                        <fa-icon
-                                            icon="rupiah-sign"
-                                            class="text-xs" />
+                                        <Coins />
                                     </template>
                                 </TextInput>
 
@@ -464,7 +457,7 @@ async function handleReject(): Promise<void> {
                                 color="rose"
                                 @click="handleReject">
                                 <template #icon>
-                                    <fa-icon icon="trash-can" />
+                                    <Trash />
                                 </template>
                             </AppButton>
 

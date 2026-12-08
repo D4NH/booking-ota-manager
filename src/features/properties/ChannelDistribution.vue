@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { ChevronDown, ListX } from '@lucide/vue';
 import type { Booking } from '@/types/booking';
 import { formatIDR } from '@/utils/money';
 
@@ -135,9 +136,7 @@ function clearHighlight(): void {
                 </select>
                 <div
                     class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
-                    <fa-icon
-                        class="text-xs"
-                        icon="angle-down" />
+                    <ChevronDown />
                 </div>
             </div>
         </div>
@@ -148,9 +147,7 @@ function clearHighlight(): void {
             <div
                 v-if="channelStats.total === 0"
                 class="flex flex-1 flex-col items-center justify-center text-xs text-mist-400">
-                <fa-icon
-                    icon="receipt"
-                    class="text-xl" />
+                <ListX size="24" />
                 <p class="mt-2">No data recorded for {{ selectedYear }}</p>
             </div>
             <div

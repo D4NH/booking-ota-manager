@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { getPropertyStyle } from '@/config/properties';
 import type { Booking } from '@/types/booking';
 import { getCurrentDate } from '@/utils/date';
+import { CalendarCheck } from '@lucide/vue';
 
 const { bookings, today = getCurrentDate() } = defineProps<{
     bookings: Booking[];
@@ -70,9 +71,7 @@ const upcomingEvents = computed(() => {
             <div
                 v-if="upcomingEvents.length === 0"
                 class="flex h-36 flex-col items-center justify-center text-center text-xs text-mist-500">
-                <fa-icon
-                    icon="calendar-check"
-                    class="mb-2 text-xl text-mist-700" />
+                <CalendarCheck class="mb-2 text-xl text-mist-700" />
                 <p>No arrivals or departures scheduled for the next 7 days.</p>
             </div>
             <!-- Event Rows -->

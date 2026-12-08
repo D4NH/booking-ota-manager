@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onActivated } from 'vue';
+import { Filter, ListX, Plus, Search } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useGroupedBookings } from '@/composables/useGroupedBookings';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
@@ -152,9 +153,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                         placeholder="Search guest, ID, notes..."
                         required>
                         <template #icon>
-                            <fa-icon
-                                icon="magnifying-glass"
-                                class="text-xs" />
+                            <Search />
                         </template>
                     </TextInput>
                     <!-- Month Dropdown -->
@@ -167,13 +166,11 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                     <!-- Status Filters -->
                     <button
                         type="button"
-                        class="cursor-pointer rounded-md border border-mist-800 py-2 pr-3 pl-2.5 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 py-2 pr-3 pl-2.5 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
                         :class="[toggleFilters ? 'bg-mist-800' : 'bg-mist-950/50']"
                         title="Filter by Status"
                         @click="toggleFilters = !toggleFilters">
-                        <fa-icon
-                            class="mr-1 text-xs"
-                            icon="filter" />
+                        <Filter class="text-xs" />
                         Filters
                     </button>
                     <div
@@ -199,7 +196,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                     label="Add Booking"
                     @click="handleAddBooking">
                     <template #icon>
-                        <fa-icon icon="plus" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>
@@ -209,9 +206,9 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
         <div
             v-if="groupedBookings.length === 0"
             class="flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
-            <fa-icon
-                icon="receipt"
-                class="text-xl text-mist-600" />
+            <ListX
+                size="24"
+                class="text-mist-600" />
             <p class="mt-2">No bookings match the selected criteria</p>
         </div>
         <BookingsTable

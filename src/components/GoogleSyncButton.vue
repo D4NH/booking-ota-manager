@@ -4,6 +4,7 @@ import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import type { PropertyId } from '@/types/property';
 import { toast } from 'vue-toastflow';
+import { ListCheck, X } from '@lucide/vue';
 
 interface Props {
     scope?: 'all' | 'bookings' | 'finance';
@@ -139,7 +140,7 @@ async function handleSync(): Promise<void> {
             class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-2.5 py-1.5 text-xs text-mist-300 transition hover:bg-mist-700"
             title="View sync audit log"
             @click="showLogModal = true">
-            <fa-icon icon="list-check" />
+            <ListCheck />
         </button>
 
         <!-- Audit Log Modal -->
@@ -161,7 +162,7 @@ async function handleSync(): Promise<void> {
                         type="button"
                         class="cursor-pointer text-base text-mist-400 hover:text-mist-100"
                         @click="showLogModal = false">
-                        <fa-icon icon="xmark" />
+                        <X />
                     </button>
                 </div>
 

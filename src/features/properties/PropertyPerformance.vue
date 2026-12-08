@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { ChevronDown, House } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import { formatIDR } from '@/utils/money';
 import type { Booking } from '@/types/booking';
@@ -117,9 +118,7 @@ watch(yearOptions, (available) => {
                 </select>
                 <div
                     class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
-                    <fa-icon
-                        class="text-xs"
-                        icon="angle-down" />
+                    <ChevronDown />
                 </div>
             </div>
         </div>
@@ -129,9 +128,7 @@ watch(yearOptions, (available) => {
             <div
                 v-if="propertyStats.length === 0"
                 class="flex flex-1 flex-col items-center justify-center p-4 text-xs text-mist-400">
-                <fa-icon
-                    icon="house"
-                    class="text-xl" />
+                <House />
                 <p class="mt-2">No properties found</p>
             </div>
             <div

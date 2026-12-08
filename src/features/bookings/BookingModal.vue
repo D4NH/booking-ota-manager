@@ -16,6 +16,7 @@ import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
+import { Coins, Hash, IdCard, Trash, X } from '@lucide/vue';
 
 interface ListingOption {
     label: string;
@@ -184,7 +185,7 @@ function handleSubmit(): void {
                         variant="icon"
                         @click="closeModal">
                         <template #icon>
-                            <fa-icon icon="xmark" />
+                            <X />
                         </template>
                     </AppButton>
                 </div>
@@ -215,9 +216,7 @@ function handleSubmit(): void {
                             required
                             :disabled="Boolean(bookingToEdit)">
                             <template #icon>
-                                <fa-icon
-                                    icon="hashtag"
-                                    class="text-xs" />
+                                <Hash />
                             </template>
                         </TextInput>
                         <TextInput
@@ -228,9 +227,7 @@ function handleSubmit(): void {
                             placeholder="Full Name"
                             required>
                             <template #icon>
-                                <fa-icon
-                                    icon="id-card"
-                                    class="text-xs" />
+                                <IdCard />
                             </template>
                         </TextInput>
                     </div>
@@ -276,9 +273,7 @@ function handleSubmit(): void {
                             placeholder="1.000.000"
                             required>
                             <template #icon>
-                                <fa-icon
-                                    icon="rupiah-sign"
-                                    class="text-xs" />
+                                <Coins />
                             </template>
                             <template #extra>
                                 <div class="flex items-center gap-1.5 font-mono text-[11px]">
@@ -311,7 +306,7 @@ function handleSubmit(): void {
                             color="rose"
                             @click="handleDeleteBooking">
                             <template #icon>
-                                <fa-icon icon="trash-can" />
+                                <Trash />
                             </template>
                         </AppButton>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Coins, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -226,7 +227,7 @@ async function submitRecord(): Promise<void> {
                             variant="icon"
                             @click="closeModal">
                             <template #icon>
-                                <fa-icon icon="xmark" />
+                                <X />
                             </template>
                         </AppButton>
                     </div>
@@ -283,9 +284,7 @@ async function submitRecord(): Promise<void> {
                                 placeholder="100.000"
                                 required>
                                 <template #icon>
-                                    <fa-icon
-                                        icon="rupiah-sign"
-                                        class="text-xs" />
+                                    <Coins />
                                 </template>
                             </TextInput>
                         </div>
@@ -308,7 +307,7 @@ async function submitRecord(): Promise<void> {
                                 class="-ml-2"
                                 @click="emit('delete-item', itemToEdit)">
                                 <template #icon>
-                                    <fa-icon icon="trash-can" />
+                                    <Trash />
                                 </template>
                             </AppButton>
 

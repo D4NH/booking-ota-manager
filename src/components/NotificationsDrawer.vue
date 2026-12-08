@@ -6,6 +6,7 @@ import type { Booking, StagedBooking } from '@/types/booking';
 import { formatDate } from '@/utils/date';
 
 import AppButton from '@/components/ui/AppButton.vue';
+import { Bell, CircleCheck, ClipboardCheck, SquarePen } from '@lucide/vue';
 
 interface Props {
     isMenuOpen: boolean;
@@ -56,8 +57,7 @@ function handleMarkComplete(b: Booking): void {
             :class="{ 'cursor-pointer': isSidebarOpen }"
             @click="handleToggle">
             <div class="relative flex items-center gap-2">
-                <fa-icon
-                    icon="bell"
+                <Bell
                     class="shrink-0 text-sm text-mist-400 transition-[padding] duration-300 ease-in-out"
                     :class="{ 'pl-2.5': !isSidebarOpen }" />
                 <span
@@ -83,10 +83,9 @@ function handleMarkComplete(b: Booking): void {
             <div
                 v-if="totalCount === 0"
                 class="space-y-1 py-10 text-center text-xs text-mist-500">
-                <fa-icon
-                    icon="circle-check"
-                    class="mb-1 text-xl text-lime-500/40" />
-                <p class="font-medium text-mist-400">All caught up!</p>
+                <p class="inline-flex items-center gap-1 font-medium text-mist-400">
+                    <CircleCheck class="text-lime-500/40" />All caught up!
+                </p>
                 <p>No incoming bookings, pending payments, or unsettled payouts.</p>
             </div>
             <div
@@ -127,7 +126,7 @@ function handleMarkComplete(b: Booking): void {
                         {{ formatIDR(staged.payout) }}
                     </span>
                     <div class="flex items-center gap-1.5 text-xs text-mist-300">
-                        <fa-icon icon="pen-to-square" />
+                        <SquarePen />
                         <span>Review</span>
                     </div>
                 </div>
@@ -165,7 +164,7 @@ function handleMarkComplete(b: Booking): void {
                         {{ formatIDR(b.payout) }}
                     </span>
                     <div class="flex items-center gap-1.5 text-xs text-mist-300">
-                        <fa-icon icon="pen-to-square" />
+                        <SquarePen />
                         <span>Review</span>
                     </div>
                 </div>
@@ -247,7 +246,7 @@ function handleMarkComplete(b: Booking): void {
                             variant="icon"
                             @click="handleEdit(b)">
                             <template #icon>
-                                <fa-icon icon="pen-to-square" />
+                                <SquarePen />
                             </template>
                         </AppButton>
                         <span class="text-mist-700">|</span>
@@ -256,7 +255,7 @@ function handleMarkComplete(b: Booking): void {
                             variant="icon"
                             @click="handleMarkComplete(b)">
                             <template #icon>
-                                <fa-icon icon="clipboard-check" />
+                                <ClipboardCheck />
                             </template>
                         </AppButton>
                     </div>

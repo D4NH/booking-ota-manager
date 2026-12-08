@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Plus, RefreshCw } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { formatIDR } from '@/utils/money';
 import type { GoldAsset, PersonalOwner } from '@/types/finance';
+
 import AddGoldModal from '@/features/finance/AddGoldModal.vue';
 
 interface Props {
@@ -98,10 +100,8 @@ function handleCloseModal(): void {
                         class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
                         @click="openAddGoldModal">
                         <span
-                            class="cursor-pointer rounded-xs bg-mist-800 py-1 pr-3 pl-2 font-semibold text-amber-300 transition hover:bg-mist-700">
-                            <fa-icon
-                                class="mr-1"
-                                icon="plus" />
+                            class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-mist-700">
+                            <Plus />
                             Add Gold
                         </span>
                     </button>
@@ -130,9 +130,7 @@ function handleCloseModal(): void {
                                     :disabled="isFetchingGoldPrice"
                                     class="cursor-pointer text-mist-500 transition hover:text-amber-300"
                                     @click="handleRefreshGoldPrice">
-                                    <fa-icon
-                                        icon="arrows-rotate"
-                                        class="mt-01 text-xs"
+                                    <RefreshCw
                                         :class="{
                                             'animate-spin text-amber-300': isFetchingGoldPrice,
                                         }" />

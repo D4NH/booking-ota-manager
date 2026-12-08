@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Bed, House, PenSquare, Plus, RulerDimensionLine, ShowerHead, Trash } from '@lucide/vue';
 import { db } from '@/db';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -170,9 +171,7 @@ async function handleWipeDatabase(): Promise<void> {
                     label="Add Property"
                     @click="handleAddProperty">
                     <template #icon>
-                        <fa-icon
-                            class="text-xs"
-                            icon="plus" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>
@@ -182,9 +181,9 @@ async function handleWipeDatabase(): Promise<void> {
                 <div
                     v-if="sortedProperties.length === 0"
                     class="flex flex-col items-center justify-center p-8 text-xs text-mist-400">
-                    <fa-icon
-                        icon="house"
-                        class="mb-1 text-xl text-mist-600" />
+                    <House
+                        size="24"
+                        class="mb-1 text-mist-600" />
                     <p>No properties registered yet. Click "Add Property" to begin.</p>
                 </div>
                 <table
@@ -218,19 +217,17 @@ async function handleWipeDatabase(): Promise<void> {
                             <td class="px-4 py-3 text-right font-mono text-xs">
                                 {{ formatIDR(p.price) }}
                             </td>
-                            <td class="gap-2 px-4 py-3 text-center text-xs text-mist-400">
-                                <fa-icon
-                                    icon="bed"
-                                    class="text-[11px] text-mist-500" />
-                                {{ p.bedrooms }} &bull;
-                                <fa-icon
-                                    icon="shower"
-                                    class="text-[11px] text-mist-500" />
-                                {{ p.bathrooms }} &bull;
-                                <fa-icon
-                                    icon="ruler-combined"
-                                    class="text-[11px] text-mist-500" />
-                                {{ p.plotSize }}m²
+                            <td class="px-4 py-3 text-center text-xs text-mist-400">
+                                <div class="inline-flex items-center justify-center gap-1">
+                                    <Bed class="text-mist-500" />
+                                    {{ p.bedrooms }} &bull;
+                                    <ShowerHead
+                                        size="16"
+                                        class="text-mist-500" />
+                                    {{ p.bathrooms }} &bull;
+                                    <RulerDimensionLine class="text-mist-500" />
+                                    {{ p.plotSize }}m²
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-center">
                                 <span
@@ -249,7 +246,7 @@ async function handleWipeDatabase(): Promise<void> {
                                         variant="icon"
                                         @click="handleEditProperty(p)">
                                         <template #icon>
-                                            <fa-icon icon="pen-to-square" />
+                                            <PenSquare />
                                         </template>
                                     </AppButton>
                                     <span class="text-mist-700">|</span>
@@ -258,7 +255,7 @@ async function handleWipeDatabase(): Promise<void> {
                                         color="rose"
                                         @click="handleDeleteProperty(p.id)">
                                         <template #icon>
-                                            <fa-icon icon="trash-can" />
+                                            <Trash />
                                         </template>
                                     </AppButton>
                                 </div>

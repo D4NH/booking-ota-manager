@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { TrendingDown, TrendingUp } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { normalizeDate, formatDate } from '@/utils/date';
@@ -299,13 +300,9 @@ function handleSelectMonth(targetMonthStr: string): void {
                     <p class="flex items-center gap-1 text-xs">
                         <span
                             v-if="netWorthGrowthPct !== null"
-                            class="font-medium"
-                            :class="netWorthGrowthPct >= 0 ? 'text-lime-400' : 'text-rose-400'">
-                            <fa-icon
-                                class="text-[10px]"
-                                :icon="
-                                    netWorthGrowthPct >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'
-                                " />
+                            :class="netWorthGrowthPct >= 0 ? 'text-lime-400' : 'text-rose-400'"
+                            class="inline-flex items-center gap-1 font-medium">
+                            <component :is="netWorthGrowthPct >= 0 ? TrendingUp : TrendingDown" />
                             {{ Math.abs(netWorthGrowthPct) }}%
                         </span>
                         <span

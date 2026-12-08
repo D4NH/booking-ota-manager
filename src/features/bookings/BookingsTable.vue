@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { PenSquare, Trash } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import { getStatusStyle } from '@/config/status';
 import type { Booking, BookingGroup } from '@/types/booking';
@@ -200,7 +201,7 @@ function isCurrentBooking(b: Booking): boolean {
                                     variant="icon"
                                     @click="emit('edit', b)">
                                     <template #icon>
-                                        <fa-icon icon="pen-to-square" />
+                                        <PenSquare />
                                     </template>
                                 </AppButton>
                                 <span class="text-mist-700">|</span>
@@ -209,7 +210,7 @@ function isCurrentBooking(b: Booking): boolean {
                                     color="rose"
                                     @click.stop="emit('delete', b)">
                                     <template #icon>
-                                        <fa-icon icon="trash-can" />
+                                        <Trash />
                                     </template>
                                 </AppButton>
                             </div>

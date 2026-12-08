@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends DropdownValue = DropdownValue">
+import { ChevronDown } from '@lucide/vue';
 import { ref, computed, onMounted, onUnmounted, nextTick, useSlots } from 'vue';
 
 export type DropdownValue = string | number | boolean | null;
@@ -133,9 +134,7 @@ function handleClickOutside(event: MouseEvent): void {
                 ]">
                 {{ selectedLabel }}
             </span>
-            <fa-icon
-                class="-mr-1 shrink-0 text-xs text-mist-400"
-                icon="chevron-down" />
+            <ChevronDown class="-mr-1 shrink-0 text-mist-400" />
         </button>
 
         <Teleport to="body">
