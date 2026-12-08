@@ -164,7 +164,7 @@ function handleCloseTransferModal(): void {
                 class="flex flex-1 flex-col items-center justify-center p-8 text-xs text-mist-400">
                 <ListX
                     size="24"
-                    class="mb-2 text-mist-700" />
+                    class="mb-2 text-mist-600" />
                 <span class="ml-2 font-medium text-mist-400">
                     No records for this unit and month cycle
                 </span>

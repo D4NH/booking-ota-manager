@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { BanknoteArrowDown, PenSquare, Plus, RefreshCw, Trash } from '@lucide/vue';
+import { BanknoteArrowDown, PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalFinance, SharedFinance, PersonalOwner } from '@/types/finance';
@@ -217,7 +217,10 @@ async function handleConfirmSharedTransfer(): Promise<void> {
             class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="currentList.length === 0"
-                class="flex h-full items-center justify-center text-xs">
+                class="flex h-full flex-col items-center justify-center text-xs">
+                <ListX
+                    size="24"
+                    class="mb-2 text-mist-600" />
                 No matching ledger entries logged for {{ owner }}.
             </div>
             <table
