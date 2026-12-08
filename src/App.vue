@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHead } from '@unhead/vue';
+import { setLucideProps } from '@lucide/vue';
 import { ToastContainer } from 'vue-toastflow';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useBookingSync } from '@/composables/useBookingSync';
@@ -26,6 +27,9 @@ useHead({
             content: 'width=device-width, initial-scale=1.0',
         },
     ],
+});
+setLucideProps({
+    size: 14,
 });
 const { syncAllData } = useAppAutoSync();
 const { saveBooking } = useBookingSync();
