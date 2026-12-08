@@ -78,7 +78,7 @@ const projectedRevenue = computed(() => {
                     <p class="flex items-center gap-1 text-xs">
                         <span
                             class="inline-flex items-center gap-1 font-medium"
-                            :class="isAheadOfPace ? 'text-lime-400' : 'text-rose-400'">
+                            :class="isAheadOfPace ? 'text-emerald-400' : 'text-rose-400'">
                             <component :is="isAheadOfPace ? TrendingUp : TrendingDown" />
                             {{ Math.abs(pacingDiff) }}%
                         </span>

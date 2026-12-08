@@ -74,7 +74,7 @@ function handleEditBooking(booking: Booking): void {
                 <p class="flex items-center gap-1 text-xs">
                     <span
                         class="inline-flex items-center gap-1 font-medium"
-                        :class="revenueGrowthPercent >= 0 ? 'text-lime-400' : 'text-rose-400'">
+                        :class="revenueGrowthPercent >= 0 ? 'text-emerald-400' : 'text-rose-400'">
                         <component :is="revenueGrowthPercent >= 0 ? TrendingUp : TrendingDown" />
                         {{ Math.abs(revenueGrowthPercent) }}%
                     </span>
