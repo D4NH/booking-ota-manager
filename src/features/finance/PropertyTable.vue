@@ -127,8 +127,8 @@ function handleCloseTransferModal(): void {
 </script>
 
 <template>
-    <div class="min-h-0 overflow-auto">
-        <div class="flex items-center justify-between">
+    <div class="flex min-h-0 flex-col">
+        <div class="flex shrink-0 items-center justify-between">
             <CardTitle>
                 <template #title>Transaction Overview</template>
                 <template #subtitle>
@@ -158,16 +158,13 @@ function handleCloseTransferModal(): void {
             </div>
         </div>
 
-        <div class="flex-1 rounded-md border border-mist-800 bg-mist-900 shadow-md">
+        <div
+            class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="displayedTransactions.length === 0"
                 class="flex flex-1 flex-col items-center justify-center p-8 text-xs text-mist-400">
-                <ListX
-                    size="24"
-                    class="mb-2 text-mist-600" />
-                <span class="ml-2 font-medium text-mist-400">
-                    No records for this unit and month cycle
-                </span>
+                <ListX size="24" />
+                <p class="mt-2">No records for this unit and month</p>
             </div>
             <table
                 v-else
@@ -297,7 +294,7 @@ function handleCloseTransferModal(): void {
 
         <div
             v-if="totalItems > 0"
-            class="mt-4 flex flex-col items-center justify-between gap-3 text-xs text-mist-400 sm:flex-row">
+            class="mt-4 flex shrink-0 flex-col items-center justify-between gap-3 text-xs text-mist-400 sm:flex-row">
             <div class="flex items-center gap-3">
                 <span>
                     Showing

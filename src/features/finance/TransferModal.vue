@@ -105,90 +105,92 @@ async function handleTransfer(): Promise<void> {
 </script>
 
 <template>
-    <div
-        v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 backdrop-blur-sm">
+    <Teleport to="body">
         <div
-            class="w-full max-w-2xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
+            v-if="isOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 backdrop-blur-sm">
             <div
-                class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
-                <h2 class="text-base font-semibold">Transfer Funds</h2>
-                <AppButton
-                    variant="icon"
-                    @click="closeModal">
-                    <template #icon>
-                        <X />
-                    </template>
-                </AppButton>
-            </div>
-
-            <p class="text-xs leading-relaxed text-mist-400">
-                Transfers create a 3-way record: An outflow under Property Ledger, an inflow under
-                the target ledger, and a permanent entry in the Transfers audit table.
-            </p>
-
-            <form
-                class="max-h-[80vh] space-y-4 overflow-y-auto"
-                @submit.prevent="handleTransfer">
-                <SelectDropdown
-                    v-model="sourcePropertyId"
-                    input-label="Source Entity"
-                    placeholder="Select source"
-                    :options="SOURCE_OPTIONS" />
-
-                <SelectDropdown
-                    v-model="targetAccount"
-                    input-label="Target Account"
-                    placeholder="Select account"
-                    :options="TARGET_OPTIONS" />
-
-                <div class="grid grid-cols-2 gap-4">
-                    <DatePicker
-                        v-model="date"
-                        input-label="Date"
-                        :width="311"
-                        :select-today-by-default="true" />
-
-                    <TextInput
-                        id="payout"
-                        v-model.number="amount"
-                        :input-label="isBothMode ? 'Payout Amount' : 'Amount'"
-                        type="number"
-                        min="1"
-                        placeholder="100.000"
-                        required>
+                class="w-full max-w-2xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
+                <div
+                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                    <h2 class="text-base font-semibold">Transfer Funds</h2>
+                    <AppButton
+                        variant="icon"
+                        @click="closeModal">
                         <template #icon>
-                            <Coins />
+                            <X />
                         </template>
-                    </TextInput>
-                </div>
-
-                <TextInput
-                    id="notes"
-                    v-model.trim="notes"
-                    input-label="Transfer Memo"
-                    type="text"
-                    placeholder="..." />
-
-                <div class="flex justify-end space-x-2">
-                    <AppButton
-                        label="Cancel"
-                        variant="text"
-                        @click="closeModal" />
-                    <AppButton
-                        type="submit"
-                        :disabled="isLoading || isSubmitting"
-                        :label="isBothMode ? 'Payout Both' : 'Confirm Payout'">
-                        <template
-                            v-if="isSubmitting"
-                            #icon>
-                            <span
-                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                        </template>
-                        <span v-if="isSubmitting">Saving..</span>
                     </AppButton>
                 </div>
-            </form>
+
+                <p class="text-xs leading-relaxed text-mist-400">
+                    Transfers create a 3-way record: An outflow under Property Ledger, an inflow
+                    under the target ledger, and a permanent entry in the Transfers audit table.
+                </p>
+
+                <form
+                    class="max-h-[80vh] space-y-4 overflow-y-auto"
+                    @submit.prevent="handleTransfer">
+                    <SelectDropdown
+                        v-model="sourcePropertyId"
+                        input-label="Source Entity"
+                        placeholder="Select source"
+                        :options="SOURCE_OPTIONS" />
+
+                    <SelectDropdown
+                        v-model="targetAccount"
+                        input-label="Target Account"
+                        placeholder="Select account"
+                        :options="TARGET_OPTIONS" />
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <DatePicker
+                            v-model="date"
+                            input-label="Date"
+                            :width="311"
+                            :select-today-by-default="true" />
+
+                        <TextInput
+                            id="payout"
+                            v-model.number="amount"
+                            :input-label="isBothMode ? 'Payout Amount' : 'Amount'"
+                            type="number"
+                            min="1"
+                            placeholder="100.000"
+                            required>
+                            <template #icon>
+                                <Coins />
+                            </template>
+                        </TextInput>
+                    </div>
+
+                    <TextInput
+                        id="notes"
+                        v-model.trim="notes"
+                        input-label="Transfer Memo"
+                        type="text"
+                        placeholder="..." />
+
+                    <div class="flex justify-end space-x-2">
+                        <AppButton
+                            label="Cancel"
+                            variant="text"
+                            @click="closeModal" />
+                        <AppButton
+                            type="submit"
+                            :disabled="isLoading || isSubmitting"
+                            :label="isBothMode ? 'Payout Both' : 'Confirm Payout'">
+                            <template
+                                v-if="isSubmitting"
+                                #icon>
+                                <span
+                                    class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                            </template>
+                            <span v-if="isSubmitting">Saving..</span>
+                        </AppButton>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    </Teleport>
 </template>

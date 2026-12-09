@@ -43,7 +43,7 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
 </script>
 
 <template>
-    <div class="-mt-4 space-y-4">
+    <div class="-mt-4 flex flex-1 flex-col gap-4">
         <div
             class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-mist-900/25 px-4 py-2.5 backdrop-blur-lg">
             <div
@@ -67,7 +67,7 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
 
         <FinancePropertyMetrics
             :key="`metrics-${selectedProperty}`"
-            class="-mt-2"
+            class="-mt-2 shrink-0"
             :property-id="selectedProperty" />
 
         <div class="grid grid-cols-1 gap-4 xl:h-105 xl:grid-cols-2">
@@ -82,6 +82,6 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
         <FinancePropertyTable
             :key="`table-${selectedProperty}`"
             :property-id="selectedProperty"
-            class="max-h-162" />
+            class="min-h-64 flex-1" />
     </div>
 </template>
