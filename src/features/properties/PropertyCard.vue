@@ -72,9 +72,7 @@ function handleImageError(e: Event): void {
             <div
                 v-if="!property.available"
                 class="my-6 flex flex-col items-center justify-center gap-1.5 text-xs text-mist-500">
-                <Construction
-                    :size="24"
-                    class="text-mist-600" />
+                <Construction :size="24" />
                 <p class="font-medium text-mist-400">Under Construction</p>
             </div>
             <div
@@ -153,7 +151,7 @@ function handleImageError(e: Event): void {
                             }}
                             - {{ nextUpcoming.guestName }}
                         </template>
-                        <template v-else> Unit is vacant and ready for check-in </template>
+                        <template v-else>Unit is vacant and ready for check-in</template>
                     </p>
                 </div>
             </div>

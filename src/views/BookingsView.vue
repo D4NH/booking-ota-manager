@@ -206,9 +206,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
         <div
             v-if="groupedBookings.length === 0"
             class="flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
-            <ListX
-                size="24"
-                class="text-mist-600" />
+            <ListX size="24" />
             <p class="mt-2">No bookings match the selected criteria</p>
         </div>
         <BookingsTable
