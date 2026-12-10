@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { BanknoteArrowDown, BanknoteArrowUp, Check, X } from '@lucide/vue';
+import { BanknoteArrowDown, BanknoteArrowUp, Check, PiggyBank, X } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { ProjectedRecurringItem, PersonalOwner } from '@/types/finance';
@@ -111,10 +111,26 @@ async function handleConfirmSettle(): Promise<void> {
                     <div class="flex min-w-0 items-center gap-3">
                         <div
                             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist-800 text-xs font-semibold">
-                            <component
+                            <!-- <component
                                 :is="item.type === 'income' ? BanknoteArrowUp : BanknoteArrowDown"
                                 :class="
                                     item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                                "
+                                :size="18" /> -->
+                            <component
+                                :is="
+                                    item.category.toLowerCase() === 'savings'
+                                        ? PiggyBank
+                                        : item.type === 'income'
+                                          ? BanknoteArrowUp
+                                          : BanknoteArrowDown
+                                "
+                                :class="
+                                    item.category.toLowerCase() === 'savings'
+                                        ? 'text-amber-400'
+                                        : item.type === 'income'
+                                          ? 'text-emerald-400'
+                                          : 'text-rose-400'
                                 "
                                 :size="18" />
                         </div>
@@ -168,9 +184,11 @@ async function handleConfirmSettle(): Promise<void> {
                             :disabled="isLoading"
                             class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold transition disabled:opacity-50"
                             :class="
-                                item.type === 'income'
-                                    ? 'text-emerald-400 hover:text-emerald-300'
-                                    : 'text-rose-400 hover:text-rose-300'
+                                item.category.toLowerCase() === 'savings'
+                                    ? 'text-amber-400 hover:text-amber-300'
+                                    : item.type === 'income'
+                                      ? 'text-emerald-400 hover:text-emerald-300'
+                                      : 'text-rose-400 hover:text-rose-300'
                             "
                             @click="openSettleModal(item)">
                             {{ item.type === 'income' ? 'Collect' : 'Pay' }}

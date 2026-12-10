@@ -33,7 +33,7 @@ export type PersonalOwner = 'Danh Nguyen' | 'Citra Ayu Wardani';
 export type TransactionType = 'income' | 'fixed_cost' | 'expense';
 
 export type PersonalCategory =
-    'Creditcard' | 'Gold' | 'Other' | 'Payout' | 'Savings' | 'Subscriptions' | string;
+    'Creditcard' | 'Gold' | 'Loan' | 'Other' | 'Payout' | 'Savings' | 'Subscriptions' | string;
 
 export interface PersonalFinance {
     id: string;
@@ -248,6 +248,7 @@ export interface OwnerMonthlyMetrics {
     inflow: number;
     outflow: number;
     savings: number;
+    loan: number;
     net: number;
     prevInflow: number;
     prevOutflow: number;
@@ -264,4 +265,14 @@ export interface PropertyMonthlyMetrics {
     prevExpenses: number;
     revenueGrowthPct: number | null;
     expenseGrowthPct: number | null;
+}
+
+export interface OwnerLoanSummary {
+    key: string;
+    owner: PersonalOwner;
+    counterparty: PersonalOwner;
+    totalLentOrBorrowed: number;
+    totalRepaid: number;
+    remainingBalance: number; // > 0 = they owe you (receivable); < 0 = you owe them (debt)
+    progressPct: number;
 }

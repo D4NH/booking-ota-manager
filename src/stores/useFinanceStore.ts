@@ -805,9 +805,9 @@ export const useFinanceStore = defineStore('finance', () => {
     async function settleRecurringItem(item: ProjectedRecurringItem): Promise<void> {
         if (item.isSettled) return;
         const itemNote = item.notes?.trim() || '';
-        const formattedNotes = itemNote
-            ? `[RECURRING] ${itemNote}`
-            : `[RECURRING] ${item.category}`;
+        const prefix =
+            item.category.trim().toLowerCase() === 'savings' ? '[SAVINGS]' : '[RECURRING]';
+        const formattedNotes = `${prefix} ${itemNote}`;
 
         if (item.targetLedger === 'Property') {
             await propertyDomain.addPropertyTransaction({
@@ -1242,6 +1242,8 @@ export const useFinanceStore = defineStore('finance', () => {
         updateSharedTransaction: personalDomain.updateSharedTransaction,
         deletePersonalTransaction: personalDomain.deletePersonalTransaction,
         deleteSharedTransaction: personalDomain.deleteSharedTransaction,
+        getLoansForOwner: personalDomain.getLoansForOwner,
+        recordPeerLoan: personalDomain.recordPeerLoan,
 
         filteredTransfers,
         totalOwnerDraws,

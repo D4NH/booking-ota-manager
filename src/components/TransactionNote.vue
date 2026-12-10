@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { RefreshCw, ArrowRightLeft } from '@lucide/vue';
+import { RefreshCw, ArrowRightLeft, HandCoins, PiggyBank } from '@lucide/vue';
 
 interface NoteIconRule {
     id: string;
     pattern: RegExp;
     icon: Component;
+    size: number;
     tooltip: string;
     className: string;
     stripMatch?: boolean;
@@ -20,6 +21,7 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         id: 'recurring',
         pattern: /\[RECURRING\]/i,
         icon: RefreshCw,
+        size: 14,
         tooltip: 'Recurring Commitment',
         className: 'text-lime-400',
         stripMatch: true,
@@ -28,8 +30,27 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         id: 'payout',
         pattern: /\bpayout\b/i,
         icon: ArrowRightLeft,
+        size: 14,
         tooltip: 'Owner Payout',
         className: 'text-lime-400',
+    },
+    {
+        id: 'loan',
+        pattern: /\[LOAN\]/i,
+        icon: HandCoins,
+        size: 16,
+        tooltip: 'Loan Repayment',
+        className: 'text-lime-400',
+        stripMatch: true,
+    },
+    {
+        id: 'savings',
+        pattern: /\[SAVINGS\]/i,
+        icon: PiggyBank,
+        size: 16,
+        tooltip: 'Loan Repayment',
+        className: 'text-lime-400',
+        stripMatch: true,
     },
 ];
 
@@ -58,7 +79,9 @@ const cleanNote = computed<string>(() => {
             :title="rule.tooltip"
             class="inline-flex items-center"
             :class="rule.className">
-            <component :is="rule.icon" />
+            <component
+                :is="rule.icon"
+                :size="rule.size" />
         </span>
         <span v-if="cleanNote">{{ cleanNote }}</span>
     </span>

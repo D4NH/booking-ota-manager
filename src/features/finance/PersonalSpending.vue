@@ -184,7 +184,7 @@ const scopedExpenseItems = computed<(PersonalFinance | SharedFinance)[]>(() => {
         if (!normalized.startsWith(cycle)) return;
 
         const cat = item.category?.toLowerCase().trim();
-        if (cat === 'savings' || cat === 'gold') return;
+        if (cat === 'savings' || cat === 'gold' || cat === 'loan') return;
 
         if (item.type === 'expense' || item.type === 'fixed_cost') {
             items.push(item);
@@ -256,7 +256,7 @@ function calculateDailyCumulative(cycleStr: string, upToDay: number): number[] {
         if (!normalized.startsWith(cycleStr)) return;
 
         const category = item.category?.toLowerCase().trim();
-        if (category === 'savings' || category === 'gold') return;
+        if (category === 'savings' || category === 'gold' || category === 'loan') return;
 
         if (item.type === 'expense' || item.type === 'fixed_cost') {
             const dayNum = Number(normalized.slice(8, 10));

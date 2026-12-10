@@ -257,6 +257,23 @@ export function useFinanceSync() {
         });
     }
 
+    function executePeerLoan(payload: {
+        fromOwner: PersonalFinance['owner'];
+        toOwner: PersonalFinance['owner'];
+        amount: number;
+        date: string;
+        isRepayment: boolean;
+        notes?: string;
+    }): Promise<boolean> {
+        return runWithToast(() => financeStore.recordPeerLoan(payload), {
+            loadingTitle: payload.isRepayment ? 'Recording Repayment...' : 'Recording Loan...',
+            loadingDesc: `Syncing dual entries between ${payload.fromOwner.split(' ')[0]} and ${payload.toOwner.split(' ')[0]}.`,
+            successTitle: payload.isRepayment ? 'Repayment Recorded' : 'Loan Recorded',
+            successDesc: `Logged ${payload.isRepayment ? 'repayment' : 'loan'} across both ledgers.`,
+            errorTitle: 'Sync Failed',
+        });
+    }
+
     return {
         syncAllFinancialData,
         addPropertyTransaction,
@@ -276,5 +293,6 @@ export function useFinanceSync() {
         removeSavingGoal,
         editGoldAsset,
         removeGoldAsset,
+        executePeerLoan,
     };
 }

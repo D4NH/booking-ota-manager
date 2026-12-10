@@ -25,6 +25,7 @@ const categoriesPersonal = [
     'Food & Drinks',
     'Groceries',
     'Investments',
+    'Loan',
     'Other',
     'Savings',
     'Subscription',
