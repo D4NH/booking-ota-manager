@@ -116,7 +116,7 @@ async function executeSavingsTransfer(): Promise<void> {
             const targetInst = transferForm.value.targetInstitution;
             const targetOwner = transferForm.value.targetOwner;
 
-            // 1. Debit Source Savings (negative amount decreases savings balance)
+            // Debit Source Savings (negative amount decreases savings balance)
             const debitNote = [`Transfer to [${targetInst}] (${targetOwner})`, customNote]
                 .filter(Boolean)
                 .join(' | ');
@@ -131,7 +131,7 @@ async function executeSavingsTransfer(): Promise<void> {
                 savingsInstitution: source.institution,
             });
 
-            // 2. Credit Target Savings (positive amount increases savings balance)
+            // Credit Target Savings (positive amount increases savings balance)
             const creditNote = [
                 `Transfer from [${source.institution}] (${source.owner})`,
                 customNote,
@@ -160,7 +160,7 @@ async function executeSavingsTransfer(): Promise<void> {
                 });
             }
         } else {
-            // 3. Withdrawal from Savings into Personal or Shared Checking
+            // Withdrawal from Savings into Personal or Shared Checking
             const debitNote = [
                 `Withdrawal to ${transferForm.value.targetOwner} checking`,
                 customNote,
@@ -232,11 +232,11 @@ async function executeSavingsTransfer(): Promise<void> {
                 v-if="isOpen"
                 class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
+                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
                     <!-- Modal Header -->
                     <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="text-sm font-semibold">Transfer Savings</h2>
+                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        <h2 class="ml-1 text-base font-semibold">Transfer Savings</h2>
                         <button
                             type="button"
                             class="cursor-pointer text-lg leading-none text-mist-400 hover:text-mist-200"
@@ -248,80 +248,32 @@ async function executeSavingsTransfer(): Promise<void> {
                     <form
                         class="max-h-[80vh] space-y-4 overflow-y-auto text-xs"
                         @submit.prevent="executeSavingsTransfer">
-                        <!-- Source Account Selector -->
+                        <!-- Account Selector -->
                         <SelectDropdown
                             v-model="transferForm.sourceKey"
-                            input-label="Source Account"
+                            input-label="Savings Account"
                             :options="accountOptions">
                             <template #icon>
                                 <HardDrive />
                             </template>
                         </SelectDropdown>
 
-                        <!-- Destination Type Selector -->
-                        <div>
-                            <label class="mb-1 block text-xs font-medium text-mist-400">
-                                Destination
-                            </label>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    class="cursor-pointer rounded border px-3 py-1.5 text-center text-xs font-medium transition"
-                                    :class="
-                                        transferForm.destinationType === 'checking'
-                                            ? 'border-blue-400 bg-blue-400/15 text-blue-300'
-                                            : 'border-mist-800 bg-mist-950 text-mist-400 hover:bg-mist-800'
-                                    "
-                                    @click="transferForm.destinationType = 'checking'">
-                                    Checking / Operational
-                                </button>
-                                <button
-                                    type="button"
-                                    class="cursor-pointer rounded border px-3 py-1.5 text-center text-xs font-medium transition"
-                                    :class="
-                                        transferForm.destinationType === 'savings'
-                                            ? 'border-blue-400 bg-blue-400/15 text-blue-300'
-                                            : 'border-mist-800 bg-mist-950 text-mist-400 hover:bg-mist-800'
-                                    "
-                                    @click="transferForm.destinationType = 'savings'">
-                                    Another Savings Account
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Target Owner & Target Bank (if savings) -->
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <SelectDropdown
-                                v-model="transferForm.targetOwner"
-                                input-label="Target Owner"
-                                :options="targetOptions">
-                                <template #icon>
-                                    <IdCard />
-                                </template>
-                            </SelectDropdown>
-
-                            <div v-if="transferForm.destinationType === 'savings'">
-                                <label class="mb-1 block font-medium text-mist-400">
-                                    Target Bank
-                                </label>
-                                <select
-                                    v-model="transferForm.targetInstitution"
-                                    class="w-full rounded border border-mist-700 bg-mist-950 px-2 py-2 font-mono text-mist-200 focus:border-blue-400 focus:outline-hidden">
-                                    <option
-                                        v-for="inst in SAVINGS_INSTITUTIONS"
-                                        :key="inst"
-                                        :value="inst">
-                                        {{ inst }}
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
+                        <!-- Target Owner -->
+                        <SelectDropdown
+                            v-model="transferForm.targetOwner"
+                            input-label="Target Owner"
+                            :options="targetOptions">
+                            <template #icon>
+                                <IdCard />
+                            </template>
+                        </SelectDropdown>
 
                         <!-- Amount & Date -->
                         <div class="grid grid-cols-2 gap-2.5">
                             <DatePicker
                                 v-model="transferForm.date"
                                 input-label="Date"
+                                :width="265"
                                 :select-today-by-default="true" />
                             <TextInput
                                 id="transferAmount"

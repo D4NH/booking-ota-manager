@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { ArrowUp01, Coins, Goal, IdCard, Trash, X } from '@lucide/vue';
+import { Coins, Goal, IdCard, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { SavingGoal, PersonalOwner } from '@/types/finance';
@@ -31,13 +31,6 @@ const ownerOptions = [
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
     { label: 'Shared', value: 'Shared' },
-];
-
-const priorityOptions = [
-    { label: 'Priority 1 (Highest)', value: 1 },
-    { label: 'Priority 2 (High)', value: 2 },
-    { label: 'Priority 3 (Medium)', value: 3 },
-    { label: 'Priority 4 (Low)', value: 4 },
 ];
 
 const goalName = ref('');
@@ -124,11 +117,11 @@ async function handleDeleteGoal(): Promise<void> {
                 v-if="isOpen"
                 class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <!-- Header -->
+                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
+                    <!-- Modal Header -->
                     <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="text-sm font-semibold tracking-wider uppercase">
+                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        <h2 class="ml-1 text-base font-semibold">
                             {{ isEditing ? 'Edit Savings Goal' : 'Add Savings Goal' }}
                         </h2>
                         <AppButton
@@ -155,25 +148,14 @@ async function handleDeleteGoal(): Promise<void> {
                             </template>
                         </TextInput>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <SelectDropdown
-                                v-model="goalOwner"
-                                input-label="Owner"
-                                :options="ownerOptions">
-                                <template #icon>
-                                    <IdCard />
-                                </template>
-                            </SelectDropdown>
-
-                            <SelectDropdown
-                                v-model="goalPriority"
-                                input-label="Funding Priority"
-                                :options="priorityOptions">
-                                <template #icon>
-                                    <ArrowUp01 />
-                                </template>
-                            </SelectDropdown>
-                        </div>
+                        <SelectDropdown
+                            v-model="goalOwner"
+                            input-label="Owner"
+                            :options="ownerOptions">
+                            <template #icon>
+                                <IdCard />
+                            </template>
+                        </SelectDropdown>
 
                         <div class="grid grid-cols-2 gap-3">
                             <TextInput
@@ -190,16 +172,16 @@ async function handleDeleteGoal(): Promise<void> {
 
                             <DatePicker
                                 v-model="goalDeadline"
-                                :width="311"
+                                :width="261"
                                 input-label="Target Deadline (Optional)" />
                         </div>
 
                         <TextInput
                             id="goalNotes"
                             v-model.trim="goalNotes"
-                            input-label="Notes / Milestones"
+                            input-label="Notes"
                             type="text"
-                            placeholder="Held in BCA & Blu accounts" />
+                            placeholder="..." />
 
                         <div
                             class="flex gap-2"

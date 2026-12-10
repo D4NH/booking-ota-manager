@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { BanknoteArrowDown, BanknoteArrowUp, Check, X } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { ProjectedRecurringItem, PersonalOwner } from '@/types/finance';
@@ -39,9 +40,6 @@ const visibleList = computed<ProjectedRecurringItem[]>(() => {
     if (showSettled.value) return baseList.value;
     return baseList.value.filter((item) => !item.isSettled);
 });
-const totalPendingCount = computed<number>(
-    () => baseList.value.filter((item) => !item.isSettled).length
-);
 const totalSettledCount = computed<number>(
     () => baseList.value.filter((item) => item.isSettled).length
 );
@@ -52,7 +50,7 @@ function matchesOwner(item: ProjectedRecurringItem): boolean {
 }
 function openSettleModal(item: ProjectedRecurringItem): void {
     itemToSettle.value = item;
-    settleDate.value = item.dueDate || getCurrentDate();
+    settleDate.value = getCurrentDate();
     isSettleModalOpen.value = true;
 }
 function closeSettleModal(): void {
@@ -81,20 +79,9 @@ async function handleConfirmSettle(): Promise<void> {
 
 <template>
     <div class="flex min-h-0 flex-1 flex-col overflow-auto">
-        <div class="-mt-5 flex justify-between">
+        <div class="-mt-2 flex justify-between">
             <CardTitle>
-                <template #title>
-                    Recurring Commitments & Inflows
-                    <span
-                        class="rounded px-2 py-0.5 font-mono text-[10px] font-semibold"
-                        :class="
-                            totalPendingCount > 0
-                                ? 'border border-amber-400/20 bg-amber-400/10 text-amber-300'
-                                : 'border border-lime-400/20 bg-lime-400/10 text-lime-400'
-                        ">
-                        {{ totalPendingCount }} Action Required
-                    </span>
-                </template>
+                <template #title>Recurring Templates</template>
                 <template #subtitle>
                     <p class="mt-0.5 text-xs text-mist-400">
                         Unbilled obligations and expected receipts for {{ owner }} in
@@ -110,7 +97,7 @@ async function handleConfirmSettle(): Promise<void> {
                 <span
                     class="h-2 w-2 rounded-full"
                     :class="showSettled ? 'bg-lime-400' : 'bg-mist-700'" />
-                {{ showSettled ? 'Hide Settled' : `Show ${totalSettledCount} Settled` }}
+                {{ showSettled ? 'Hide Completed' : `Show ${totalSettledCount} Completed` }}
             </button>
         </div>
 
@@ -123,10 +110,13 @@ async function handleConfirmSettle(): Promise<void> {
                     class="group flex grow items-center justify-between px-3 py-3 transition hover:bg-mist-800/40">
                     <div class="flex min-w-0 items-center gap-3">
                         <div
-                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist-800 text-xs font-semibold text-mist-300">
-                            {{
-                                item.owner ? item.owner.split(' ')[0]?.charAt(0).toUpperCase() : 'S'
-                            }}
+                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist-800 text-xs font-semibold">
+                            <component
+                                :is="item.type === 'income' ? BanknoteArrowUp : BanknoteArrowDown"
+                                :class="
+                                    item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                                "
+                                :size="18" />
                         </div>
                         <div class="truncate">
                             <div class="flex items-center gap-2">
@@ -143,15 +133,6 @@ async function handleConfirmSettle(): Promise<void> {
                                     v-if="item.frequency === 'yearly'"
                                     class="rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300 uppercase">
                                     Annual
-                                </span>
-                                <span
-                                    class="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
-                                    :class="
-                                        item.type === 'income'
-                                            ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
-                                            : 'border border-rose-500/20 bg-rose-500/10 text-rose-400'
-                                    ">
-                                    {{ item.type === 'income' ? 'Inflow' : 'Bill' }}
                                 </span>
                             </div>
                             <div
@@ -178,14 +159,14 @@ async function handleConfirmSettle(): Promise<void> {
                         </span>
                         <span
                             v-if="item.isSettled"
-                            class="font-mono text-xs font-semibold text-lime-400">
-                            ✓ Settled
+                            class="inline-flex items-center gap-1 font-mono text-xs font-semibold text-lime-400">
+                            <Check /> Completed
                         </span>
                         <button
                             v-else
                             type="button"
                             :disabled="isLoading"
-                            class="cursor-pointer text-xs font-semibold transition disabled:opacity-50"
+                            class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold transition disabled:opacity-50"
                             :class="
                                 item.type === 'income'
                                     ? 'text-emerald-400 hover:text-emerald-300'
@@ -220,12 +201,23 @@ async function handleConfirmSettle(): Promise<void> {
 
         <div
             v-if="isSettleModalOpen && itemToSettle"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+            class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 backdrop-blur-sm">
             <div
-                class="w-full max-w-sm rounded-lg border border-mist-700 bg-mist-900 p-5 shadow-2xl">
-                <h3 class="text-sm font-semibold text-mist-100">
-                    {{ itemToSettle.type === 'income' ? 'Collect Inflow' : 'Pay Commitment' }}
-                </h3>
+                class="w-full max-w-lg animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
+                <div
+                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                    <h2 class="text-base font-semibold capitalize">
+                        {{ itemToSettle.type }}
+                    </h2>
+                    <AppButton
+                        variant="icon"
+                        @click="isSettleModalOpen = !isSettleModalOpen">
+                        <template #icon>
+                            <X />
+                        </template>
+                    </AppButton>
+                </div>
+
                 <p class="mt-1 text-xs text-mist-400">
                     Specify the settlement date for {{ itemToSettle.category }}.
                 </p>
@@ -246,14 +238,15 @@ async function handleConfirmSettle(): Promise<void> {
                     </div>
                     <div class="mt-1.5 flex items-center justify-between text-xs">
                         <span class="text-mist-400">Wallet</span>
-                        <span class="font-mono text-mist-300">{{ itemToSettle.targetLedger }}</span>
+                        <span class="font-mono text-mist-300">
+                            {{ itemToSettle.targetLedger }} Savings
+                        </span>
                     </div>
                 </div>
 
                 <div class="mt-4">
                     <DatePicker
                         v-model="settleDate"
-                        select-today-by-default
                         input-label="Date" />
                 </div>
 
