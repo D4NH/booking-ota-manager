@@ -52,7 +52,7 @@ function handleCloseTransferModal(): void {
 </script>
 
 <template>
-    <div class="rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+    <div class="flex flex-col rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
         <div class="mb-4 flex h-7 items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-blue-400" />
@@ -72,7 +72,7 @@ function handleCloseTransferModal(): void {
             </button>
         </div>
 
-        <div class="mb-6 overflow-x-auto">
+        <div class="overflow-x-auto">
             <table class="w-full table-fixed border-collapse text-left text-xs text-mist-200">
                 <thead
                     class="border-y border-mist-800 bg-mist-950/50 font-semibold text-mist-400 uppercase">
@@ -95,18 +95,17 @@ function handleCloseTransferModal(): void {
                             {{ formatIDR(acc.balance) }}
                         </td>
                     </tr>
-                    <tr v-if="scopedAccounts.length === 0">
-                        <td
-                            colspan="3"
-                            class="py-2.5 text-center text-mist-400">
-                            No savings accounts found for {{ owner }}.
-                        </td>
-                    </tr>
                 </tbody>
             </table>
+            <p
+                v-if="scopedAccounts.length === 0"
+                class="my-4 text-center text-xs text-mist-400">
+                No savings accounts set for {{ owner }}.
+            </p>
         </div>
 
-        <div class="mb-3 flex items-center justify-between border-t border-mist-800/80 pt-3">
+        <div
+            class="mt-auto mb-2 flex items-center justify-between border-t border-mist-800/80 pt-3">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-blue-400" />
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
@@ -188,12 +187,11 @@ function handleCloseTransferModal(): void {
                     </div>
                 </div>
             </div>
-
-            <div
+            <p
                 v-if="scopedGoals.length === 0"
-                class="py-8 text-center text-xs text-mist-400">
+                class="my-4 text-center text-xs text-mist-400">
                 No active savings goals found for {{ owner }}.
-            </div>
+            </p>
         </div>
 
         <SavingGoalModal
