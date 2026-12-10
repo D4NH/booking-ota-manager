@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
+import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, OwnerMonthlyMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
@@ -52,13 +52,20 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
                               : 'text-mist-400'
                     "
                     class="inline-flex items-center gap-1 font-medium">
-                    <component :is="metrics.revenueGrowthPct >= 0 ? TrendingUp : TrendingDown" />
+                    <component
+                        :is="
+                            metrics.revenueGrowthPct > 0
+                                ? TrendingUp
+                                : metrics.revenueGrowthPct < 0
+                                  ? TrendingDown
+                                  : LineDotLeftHorizontal
+                        " />
                     {{ Math.abs(metrics.revenueGrowthPct) }}%
                 </span>
                 <span
                     v-else
-                    class="font-medium text-mist-500">
-                    —
+                    class="inline-flex items-center gap-1 font-medium text-mist-400">
+                    <LineDotLeftHorizontal /> 0%
                 </span>
                 <span class="text-mist-500">vs last month</span>
             </p>

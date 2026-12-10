@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
+import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyMonthlyMetrics } from '@/types/finance';
@@ -39,13 +39,20 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                               ? 'text-rose-400'
                               : 'text-mist-400'
                     ">
-                    <component :is="metrics.revenueGrowthPct >= 0 ? TrendingUp : TrendingDown" />
+                    <component
+                        :is="
+                            metrics.revenueGrowthPct > 0
+                                ? TrendingUp
+                                : metrics.revenueGrowthPct < 0
+                                  ? TrendingDown
+                                  : LineDotLeftHorizontal
+                        " />
                     {{ Math.abs(metrics.revenueGrowthPct) }}%
                 </span>
                 <span
                     v-else
-                    class="font-medium text-mist-500">
-                    —
+                    class="inline-flex items-center gap-1 font-medium text-mist-400">
+                    <LineDotLeftHorizontal /> 0%
                 </span>
                 <span class="text-mist-500">vs last month</span>
             </p>
@@ -67,13 +74,20 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                               ? 'text-emerald-400'
                               : 'text-mist-400'
                     ">
-                    <component :is="metrics.expenseGrowthPct >= 0 ? TrendingUp : TrendingDown" />
+                    <component
+                        :is="
+                            metrics.expenseGrowthPct > 0
+                                ? TrendingUp
+                                : metrics.expenseGrowthPct < 0
+                                  ? TrendingDown
+                                  : LineDotLeftHorizontal
+                        " />
                     {{ Math.abs(metrics.expenseGrowthPct) }}%
                 </span>
                 <span
                     v-else
-                    class="font-medium text-mist-500">
-                    —
+                    class="inline-flex items-center gap-1 font-medium text-mist-400">
+                    <LineDotLeftHorizontal /> 0%
                 </span>
                 <span class="text-mist-500">vs last month</span>
             </p>
@@ -95,8 +109,17 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                 {{ formatIDR(totalYearRevenue) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
-                <span class="font-medium text-emerald-400">
-                    {{ metrics.revenue >= 0 ? '+' : '' }}{{ formatIDR(metrics.revenue) }}
+                <span
+                    class="font-medium"
+                    :class="
+                        metrics.revenue > 0
+                            ? 'text-rose-400'
+                            : metrics.revenue < 0
+                              ? 'text-emerald-400'
+                              : 'text-mist-400'
+                    ">
+                    {{ metrics.revenue > 0 ? '+' : metrics.revenue < 0 ? '-' : '' }}
+                    {{ formatIDR(metrics.revenue) }}
                 </span>
                 <span class="text-mist-500">this cycle</span>
             </p>

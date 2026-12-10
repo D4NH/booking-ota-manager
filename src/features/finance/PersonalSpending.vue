@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
+import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, PersonalFinance, SharedFinance } from '@/types/finance';
 import { getDaysInMonth, normalizeDate, getCurrentMonth } from '@/utils/date';
@@ -367,8 +367,21 @@ function setViewMode(mode: ViewMode): void {
                     <p class="flex items-center gap-1 text-xs">
                         <span
                             class="inline-flex items-center gap-1 font-medium"
-                            :class="pacingPercentage <= 0 ? 'text-emerald-400' : 'text-rose-400'">
-                            <component :is="pacingPercentage >= 0 ? TrendingUp : TrendingDown" />
+                            :class="
+                                pacingPercentage < 0
+                                    ? 'text-emerald-400'
+                                    : pacingPercentage > 0
+                                      ? 'text-rose-400'
+                                      : 'text-mist-400'
+                            ">
+                            <component
+                                :is="
+                                    pacingPercentage < 0
+                                        ? TrendingUp
+                                        : pacingPercentage > 0
+                                          ? TrendingDown
+                                          : LineDotLeftHorizontal
+                                " />
                             {{ Math.abs(pacingPercentage) }}%
                         </span>
                         <span class="text-mist-500">

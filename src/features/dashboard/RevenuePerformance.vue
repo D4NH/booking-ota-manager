@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
+import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { MONTH_NAMES as monthsList } from '@/config/constants';
 import type { Booking } from '@/types/booking';
 import { formatIDR } from '@/utils/money';
@@ -150,11 +150,21 @@ function getBarHeightPct(amount: number): number {
                         class="flex items-center gap-1 text-xs">
                         <span
                             :class="
-                                summaryStats.momChange >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                                summaryStats.momChange > 0
+                                    ? 'text-emerald-400'
+                                    : summaryStats.momChange < 0
+                                      ? 'text-rose-400'
+                                      : 'text-mist-400'
                             "
                             class="inline-flex items-center gap-1 font-medium">
                             <component
-                                :is="summaryStats.momChange >= 0 ? TrendingUp : TrendingDown"
+                                :is="
+                                    summaryStats.momChange > 0
+                                        ? TrendingUp
+                                        : summaryStats.momChange < 0
+                                          ? TrendingDown
+                                          : LineDotLeftHorizontal
+                                "
                                 class="shrink-0" />
                             {{ Math.abs(summaryStats.momChange) }}%
                         </span>
