@@ -192,21 +192,21 @@ function handleImageError(e: Event): void {
                         <span class="flex items-center gap-1.5">
                             <Bed
                                 class="text-mist-300"
-                                size="16" />
+                                :size="16" />
                             {{ property.bedrooms }} Beds
                         </span>
                         <span class="text-mist-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
                             <ShowerHead
                                 class="text-mist-300"
-                                size="16" />
+                                :size="16" />
                             {{ property.bathrooms }} Baths
                         </span>
                         <span class="text-mist-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
                             <RulerDimensionLine
                                 class="text-mist-300"
-                                size="16" />
+                                :size="16" />
                             {{ property.plotSize }} m²
                         </span>
                     </div>

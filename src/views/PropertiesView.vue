@@ -80,7 +80,7 @@ function handleAddProperty(): void {
                         label="Add Property"
                         @click="handleAddProperty">
                         <template #icon>
-                            <Plus />
+                            <Plus :stroke-width="3" />
                         </template>
                     </AppButton>
                 </div>
@@ -90,7 +90,7 @@ function handleAddProperty(): void {
                 <div
                     v-if="sortedProperties.length === 0"
                     class="col-span-2 flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
-                    <House size="24" />
+                    <House :size="24" />
                     <p class="mt-2">No properties registered</p>
                 </div>
                 <PropertyCard

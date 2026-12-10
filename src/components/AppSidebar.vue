@@ -177,7 +177,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 <component
                     :is="link.icon"
                     class="shrink-0 text-center"
-                    size="20" />
+                    :size="20" />
                 <span
                     class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                     :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -199,7 +199,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/properties') }">
                         <Houses
                             class="shrink-0 text-center"
-                            size="20" />
+                            :size="20" />
                         <span
                             class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                             :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -217,7 +217,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         @click.stop.prevent="isPropertiesOpen = !isPropertiesOpen">
                         <ChevronDown
                             class="transition-transform duration-200"
-                            size="16"
+                            :size="16"
                             :class="{ 'rotate-180': isPropertiesOpen }" />
                     </button>
                 </div>
@@ -259,7 +259,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/finance') }">
                         <HandCoins
                             class="shrink-0 text-center"
-                            size="20" />
+                            :size="20" />
                         <span
                             class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                             :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -277,7 +277,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         @click.stop.prevent="isFinanceOpen = !isFinanceOpen">
                         <ChevronDown
                             class="transition-transform duration-200"
-                            size="16"
+                            :size="16"
                             :class="{ 'rotate-180': isFinanceOpen }" />
                     </button>
                 </div>
@@ -295,7 +295,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         ]">
                         <Landmark
                             class="shrink-0 text-center"
-                            size="20" />
+                            :size="20" />
                         <span class="truncate capitalize">Properties</span>
                     </RouterLink>
                 </div>
@@ -312,7 +312,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         ]">
                         <Users
                             class="shrink-0 text-center"
-                            size="20" />
+                            :size="20" />
                         <span class="truncate capitalize">Personal</span>
                     </RouterLink>
                 </div>
@@ -329,7 +329,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     ]">
                     <Settings
                         class="shrink-0 text-center"
-                        size="20" />
+                        :size="20" />
                     <span
                         class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                         :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -357,7 +357,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 <Copyright
                     class="shrink-0 transition-[padding] duration-300 ease-in-out"
                     :class="{ 'pl-2': !isSidebarOpen }"
-                    size="12" />
+                    :size="12" />
                 <span
                     class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
                     :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
@@ -374,7 +374,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             <ChevronRight
                 class="transition-transform duration-300"
                 :class="{ 'rotate-180': isSidebarOpen }"
-                size="12" />
+                :size="12" />
         </button>
 
         <ReviewBookingModal

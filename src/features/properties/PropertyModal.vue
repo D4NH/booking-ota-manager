@@ -298,7 +298,7 @@ function handleSubmit(): void {
                         min="1"
                         required>
                         <template #icon>
-                            <ShowerHead size="16" />
+                            <ShowerHead :size="16" />
                         </template>
                     </TextInput>
                     <TextInput

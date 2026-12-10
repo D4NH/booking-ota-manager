@@ -118,7 +118,7 @@ function handleCloseTransferModal(): void {
                 @click="openAddGoal">
                 <span
                     class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
-                    <Plus />
+                    <Plus :stroke-width="3" />
                     Add Goal
                 </span>
             </button>

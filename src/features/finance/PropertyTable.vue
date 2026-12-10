@@ -144,7 +144,7 @@ function handleCloseTransferModal(): void {
                     label="Add Entry"
                     @click="openAddModal">
                     <template #icon>
-                        <Plus />
+                        <Plus :stroke-width="3" />
                     </template>
                 </AppButton>
                 <AppButton
@@ -162,7 +162,7 @@ function handleCloseTransferModal(): void {
             <div
                 v-if="displayedTransactions.length === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
-                <ListX size="24" />
+                <ListX :size="24" />
                 <p>No records for this unit and month</p>
             </div>
             <table

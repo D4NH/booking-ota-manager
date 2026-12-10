@@ -64,7 +64,7 @@ const displaySections = computed<MonthSection[]>(() => {
             <div
                 v-if="sortedUpcomingBookings.length === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
-                <ListX size="24" />
+                <ListX :size="24" />
                 <p>No upcoming reservations scheduled</p>
             </div>
             <template

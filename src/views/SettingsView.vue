@@ -171,7 +171,7 @@ async function handleWipeDatabase(): Promise<void> {
                     label="Add Property"
                     @click="handleAddProperty">
                     <template #icon>
-                        <Plus />
+                        <Plus :stroke-width="3" />
                     </template>
                 </AppButton>
             </div>
@@ -182,7 +182,7 @@ async function handleWipeDatabase(): Promise<void> {
                     v-if="sortedProperties.length === 0"
                     class="flex flex-col items-center justify-center p-8 text-xs text-mist-400">
                     <House
-                        size="24"
+                        :size="24"
                         class="mb-1 text-mist-600" />
                     <p>No properties registered yet. Click "Add Property" to begin.</p>
                 </div>
@@ -222,7 +222,7 @@ async function handleWipeDatabase(): Promise<void> {
                                     <Bed class="text-mist-500" />
                                     {{ p.bedrooms }} &bull;
                                     <ShowerHead
-                                        size="16"
+                                        :size="16"
                                         class="text-mist-500" />
                                     {{ p.bathrooms }} &bull;
                                     <RulerDimensionLine class="text-mist-500" />

@@ -277,7 +277,7 @@ function handleEditProperty(): void {
                         <div
                             v-else
                             class="flex flex-col items-center space-y-1 text-xs text-mist-500">
-                            <HouseArrowLeft size="24" />
+                            <HouseArrowLeft :size="24" />
                             <p class="text-mist-400">No active in-house guest</p>
                             <p v-if="nextUpcoming">
                                 Next:
@@ -361,7 +361,7 @@ function handleEditProperty(): void {
                                     {{ selectedProperty.bedrooms }} Bedrooms
                                     <span>&bull;</span>
                                     <ShowerHead
-                                        size="16"
+                                        :size="16"
                                         class="-mr-1 text-mist-400" />
                                     {{ selectedProperty.bathrooms }} Bathrooms
                                     <span>&bull;</span>
@@ -394,7 +394,7 @@ function handleEditProperty(): void {
                     label="Add Booking"
                     @click="handleAddBooking(id)">
                     <template #icon>
-                        <Plus />
+                        <Plus :stroke-width="3" />
                     </template>
                 </AppButton>
             </div>

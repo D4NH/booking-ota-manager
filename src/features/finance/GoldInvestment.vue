@@ -101,7 +101,7 @@ function handleCloseModal(): void {
                         @click="openAddGoldModal">
                         <span
                             class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-mist-700">
-                            <Plus />
+                            <Plus :stroke-width="3" />
                             Add Gold
                         </span>
                     </button>
