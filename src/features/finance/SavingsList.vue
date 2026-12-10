@@ -189,7 +189,7 @@ function handleCloseTransferModal(): void {
             </div>
             <p
                 v-if="scopedGoals.length === 0"
-                class="my-4 text-center text-xs text-mist-400">
+                class="mb-6 text-center text-xs text-mist-400">
                 No active savings goals found for {{ owner }}.
             </p>
         </div>

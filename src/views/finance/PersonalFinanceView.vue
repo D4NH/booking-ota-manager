@@ -155,7 +155,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                         {{ activeCard.holderName }}
                                     </span>
                                 </div>
-                                <div class="flex flex-col">
+                                <div class="mr-8 ml-auto flex flex-col">
                                     <span
                                         class="text-[9px] font-medium tracking-wider text-mist-500 uppercase">
                                         Expires

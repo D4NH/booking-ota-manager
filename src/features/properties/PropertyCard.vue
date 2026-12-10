@@ -139,20 +139,20 @@ function handleImageError(e: Event): void {
                     class="my-6 flex flex-col items-center justify-center space-y-1 text-xs text-mist-500">
                     <HouseArrowLeft :size="24" />
                     <p class="text-mist-400">No active in-house guest</p>
-                    <p>
-                        <template v-if="nextUpcoming">
-                            Next:
-                            {{
-                                formatDate(nextUpcoming.checkIn, {
-                                    shortWeekday: true,
-                                    shortMonth: true,
-                                    relativeDay: true,
-                                })
-                            }}
-                            - {{ nextUpcoming.guestName }}
-                        </template>
-                        <template v-else>Unit is vacant and ready for check-in</template>
+                    <p
+                        v-if="nextUpcoming"
+                        class="">
+                        Next:
+                        {{
+                            formatDate(nextUpcoming.checkIn, {
+                                shortWeekday: true,
+                                shortMonth: true,
+                                relativeDay: true,
+                            })
+                        }}
+                        - {{ nextUpcoming.guestName }}
                     </p>
+                    <p v-else>Unit is vacant and ready for check-in</p>
                 </div>
             </div>
 

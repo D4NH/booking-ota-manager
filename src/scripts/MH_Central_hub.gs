@@ -386,7 +386,7 @@ function processOtaEmails() {
                 existingIds.add(booking.bookingId);
                 stagedCount++;
                 console.log(
-                    `✅ Staged: ${booking.listing} [${booking.bookingId}] for ${booking.guestName} (${booking.checkIn} -> ${booking.checkOut})`
+                    `Staged: ${booking.listing} [${booking.bookingId}] for ${booking.guestName} (${booking.checkIn} -> ${booking.checkOut})`
                 );
             }
         }
@@ -395,7 +395,7 @@ function processOtaEmails() {
     // Run two-way manual mobile edit synchronization
     syncManualSheetBookingsToCalendar();
 
-    console.log(`🎉 Ingestion completed. Staged ${stagedCount} new reservation(s).`);
+    console.log(`Ingestion completed. Staged ${stagedCount} new reservation(s).`);
     return stagedCount;
 }
 
@@ -1217,5 +1217,5 @@ function install5MinuteTrigger() {
 
     ScriptApp.newTrigger('processOtaEmails').timeBased().everyMinutes(5).create();
 
-    console.log('✅ Master 5-minute trigger installed.');
+    console.log('Master 5-minute trigger installed.');
 }
