@@ -27,38 +27,88 @@ import type {
     PersonalOwner,
 } from '@/types/finance';
 
+interface GoldPriceApiResponse {
+    success?: boolean;
+    price?: number;
+    buybackPerGram?: Record<string, number>;
+    tables?: Record<string, Record<string, number>>;
+    error?: string;
+}
+
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
 const BRAND_COLORS: Record<string, string> = {
-    Antam: '#fbbf24', // amber-400
-    UBS: '#f59e0b', // amber-500
-    Semar: '#fde047', // yellow-300
-    'Galeri 24': '#38bdf8', // sky-400
-    'Digital Pegadaian': '#34d399', // emerald-400
-    Pluang: '#a78bfa', // violet-400
+    Antam: '#fbbf24',
+    UBS: '#f59e0b',
+    Semar: '#fde047',
+    'Galeri 24': '#38bdf8',
+    'Digital Pegadaian': '#34d399',
+    Pluang: '#a78bfa',
 };
 const GOLD_PRICE_CACHE_KEY = 'app_gold_price';
 const GOLD_PRICE_TIME_KEY = 'app_gold_price_time';
-const DEFAULT_GOLD_PRICE = 2300000;
+const GOLD_RATES_CACHE_KEY = 'app_gold_buyback_rates';
+const GOLD_TABLES_CACHE_KEY = 'app_gold_buyback_tables';
+const DEFAULT_GOLD_PRICE = 2199000;
 
-function computeBrandDistribution(assets: GoldAsset[], pricePerGram: number): BrandGoldBreakdown[] {
+function loadCachedJson<T>(key: string, fallback: T): T {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function getAssetBuybackValuation(
+    asset: GoldAsset,
+    fallbackPerGram: number,
+    brandRates: Record<string, number>,
+    brandTables: Record<string, Record<string, number>>
+): number {
+    const brand = asset.type || 'Other';
+    const weight = Number(asset.weightGrams) || 0;
+    if (weight <= 0) return 0;
+
+    const exactPrice = brandTables[brand]?.[String(weight)];
+    if (exactPrice && exactPrice > 0) {
+        return exactPrice;
+    }
+
+    const brandPerGram = brandRates[brand];
+    if (brandPerGram && brandPerGram > 0) {
+        return Math.round(weight * brandPerGram);
+    }
+
+    return Math.round(weight * fallbackPerGram);
+}
+
+function computeBrandDistribution(
+    assets: GoldAsset[],
+    fallbackPerGram: number,
+    brandRates: Record<string, number>,
+    brandTables: Record<string, Record<string, number>>
+): BrandGoldBreakdown[] {
     const totalGrams = assets.reduce((sum, a) => sum + Number(a.weightGrams || 0), 0);
-    const groups = new Map<string, { grams: number; cost: number; count: number }>();
+    const groups = new Map<
+        string,
+        { grams: number; cost: number; valuation: number; count: number }
+    >();
 
     for (let i = 0; i < assets.length; i++) {
         const a = assets[i];
         if (!a) continue;
         const brand = a.type || 'Other';
-        const existing = groups.get(brand) || { grams: 0, cost: 0, count: 0 };
+        const existing = groups.get(brand) || { grams: 0, cost: 0, valuation: 0, count: 0 };
         existing.grams += Number(a.weightGrams || 0);
         existing.cost += Number(a.buyPriceTotal || 0);
+        existing.valuation += getAssetBuybackValuation(a, fallbackPerGram, brandRates, brandTables);
         existing.count += 1;
         groups.set(brand, existing);
     }
 
     return Array.from(groups.entries())
         .map(([brand, data]) => {
-            const valuation = data.grams * pricePerGram;
-            const pnl = valuation - data.cost;
+            const pnl = data.valuation - data.cost;
             const pct = totalGrams > 0 ? Number(((data.grams / totalGrams) * 100).toFixed(1)) : 0;
             const color = BRAND_COLORS[brand] || '#71717a';
 
@@ -66,7 +116,7 @@ function computeBrandDistribution(assets: GoldAsset[], pricePerGram: number): Br
                 brand,
                 weightGrams: Number(data.grams.toFixed(2)),
                 buyPriceTotal: data.cost,
-                valuation,
+                valuation: data.valuation,
                 unrealizedPnL: pnl,
                 pctOfTotal: pct,
                 certificateCount: data.count,
@@ -91,6 +141,12 @@ export const useFinanceStore = defineStore('finance', () => {
     const currentGoldPricePerGram = ref<number>(
         Number(localStorage.getItem(GOLD_PRICE_CACHE_KEY)) || DEFAULT_GOLD_PRICE
     );
+    const goldBuybackRates = ref<Record<string, number>>(
+        loadCachedJson<Record<string, number>>(GOLD_RATES_CACHE_KEY, {})
+    );
+    const goldBuybackTables = ref<Record<string, Record<string, number>>>(
+        loadCachedJson<Record<string, Record<string, number>>>(GOLD_TABLES_CACHE_KEY, {})
+    );
     const lastGoldPriceSync = ref<string>(localStorage.getItem(GOLD_PRICE_TIME_KEY) || '');
     const isFetchingGoldPrice = ref<boolean>(false);
     const sbnInvestments = ref<SbnInvestment[]>([]);
@@ -109,8 +165,7 @@ export const useFinanceStore = defineStore('finance', () => {
         previousMonth
     );
 
-    // Transfers
-    const filteredTransfers = computed(() =>
+    const filteredTransfers = computed<OwnerTransfer[]>(() =>
         transfers.value
             .filter((item) => isDateInMonth(item.date, selectedMonth.value))
             .sort(sortNewestFirst)
@@ -119,7 +174,6 @@ export const useFinanceStore = defineStore('finance', () => {
         filteredTransfers.value.reduce((sum, item) => sum + Number(item.amount), 0)
     );
 
-    // Investments
     const sbnTotalPrincipal = computed<number>(() =>
         sbnInvestments.value.filter((s) => s.active).reduce((sum, s) => sum + s.principalAmount, 0)
     );
@@ -203,28 +257,32 @@ export const useFinanceStore = defineStore('finance', () => {
         });
     });
 
-    const totalGoldGrams = computed(() =>
+    const totalGoldGrams = computed<number>(() =>
         goldAssets.value.reduce((sum, item) => sum + Number(item.weightGrams), 0)
     );
-    const totalGoldCostBasis = computed(() =>
+    const totalGoldCostBasis = computed<number>(() =>
         goldAssets.value.reduce((sum, item) => sum + Number(item.buyPriceTotal), 0)
     );
-    const estimatedGoldMarketValue = computed(
-        () => totalGoldGrams.value * currentGoldPricePerGram.value
+    const goldBrandAllocation = computed<BrandGoldBreakdown[]>(() =>
+        computeBrandDistribution(
+            goldAssets.value,
+            currentGoldPricePerGram.value,
+            goldBuybackRates.value,
+            goldBuybackTables.value
+        )
     );
-    const goldUnrealizedPnL = computed(
+    const estimatedGoldMarketValue = computed<number>(() =>
+        goldBrandAllocation.value.reduce((sum, brand) => sum + brand.valuation, 0)
+    );
+    const goldUnrealizedPnL = computed<number>(
         () => estimatedGoldMarketValue.value - totalGoldCostBasis.value
     );
     const goldPnLPct = computed<number>(() => {
         if (totalGoldCostBasis.value === 0) return 0;
         return Number(((goldUnrealizedPnL.value / totalGoldCostBasis.value) * 100).toFixed(1));
     });
-    const goldBrandAllocation = computed<BrandGoldBreakdown[]>(() =>
-        computeBrandDistribution(goldAssets.value, currentGoldPricePerGram.value)
-    );
     const goldAccountAllocation = computed<AccountGoldBreakdown[]>(() => {
         const totalReserveGrams = totalGoldGrams.value || 0;
-        const pricePerGram = currentGoldPricePerGram.value || 0;
 
         const accountsConfig: {
             owner: PersonalOwner | 'Shared';
@@ -255,14 +313,17 @@ export const useFinanceStore = defineStore('finance', () => {
                 (sum, a) => sum + Number(a.buyPriceTotal || 0),
                 0
             );
-            const valuation = grams * pricePerGram;
+            const accountBrands = computeBrandDistribution(
+                accountAssets,
+                currentGoldPricePerGram.value,
+                goldBuybackRates.value,
+                goldBuybackTables.value
+            );
+            const valuation = accountBrands.reduce((sum, b) => sum + b.valuation, 0);
             const pnl = valuation - costBasis;
             const pnlPct = costBasis > 0 ? Number(((pnl / costBasis) * 100).toFixed(1)) : 0;
             const pctOfTotal =
                 totalReserveGrams > 0 ? Number(((grams / totalReserveGrams) * 100).toFixed(1)) : 0;
-
-            // Brand breakdown specific to this account
-            const accountBrands = computeBrandDistribution(accountAssets, pricePerGram);
 
             return {
                 owner,
@@ -296,7 +357,6 @@ export const useFinanceStore = defineStore('finance', () => {
         };
     });
     const dynamicAllocatedGoals = computed<ComputedSavingGoal[]>(() => {
-        // Compute total available savings per owner
         const pools: Record<string, number> = {
             'Danh Nguyen': 0,
             'Citra Ayu Wardani': 0,
@@ -308,10 +368,8 @@ export const useFinanceStore = defineStore('finance', () => {
             pools[owner] = (pools[owner] || 0) + Math.max(0, Number(acc.balance) || 0);
         });
 
-        // Create a mutable balance pool copy
         const remainingPools: Record<string, number> = { ...pools };
 
-        // Sort goals by priority (or earliest deadline if priority is identical)
         const sortedGoals = [...savingGoals.value].sort((a, b) => {
             const pA = a.priority ?? 99;
             const pB = b.priority ?? 99;
@@ -319,15 +377,11 @@ export const useFinanceStore = defineStore('finance', () => {
             return (a.deadline || '9999').localeCompare(b.deadline || '9999');
         });
 
-        // Cascade allocate funds up to 100% capacity
         return sortedGoals.map((goal): ComputedSavingGoal => {
             const ownerPool = remainingPools[goal.owner] ?? 0;
             const needed = goal.targetAmount;
-
-            // Take from pool up to the target amount, never exceeding it
             const allocated = Math.min(ownerPool, needed);
 
-            // Deduct allocated amount so next goal gets only the remainder
             remainingPools[goal.owner] = Math.max(0, ownerPool - allocated);
 
             const progressPct =
@@ -343,19 +397,17 @@ export const useFinanceStore = defineStore('finance', () => {
             };
         });
     });
-    // Recurring Templates
-    const monthlyProjectedRecurring = computed<ProjectedRecurringItem[]>(() => {
-        const cycle = selectedMonth.value; // "2026-09"
-        const currentMonthNumber = Number(cycle.split('-')[1]); // 9
 
-        // Filter active templates that apply to THIS month
+    const monthlyProjectedRecurring = computed<ProjectedRecurringItem[]>(() => {
+        const cycle = selectedMonth.value;
+        const currentMonthNumber = Number(cycle.split('-')[1]);
+
         const applicableTemplates = recurringTemplates.value.filter((t) => {
             if (!t.active) return false;
             if (t.frequency === 'yearly') {
-                // Only include if dueMonthOfYear matches active selectedMonth
                 return Number(t.dueMonthOfYear) === currentMonthNumber;
             }
-            return true; // 'monthly' items apply to all months
+            return true;
         });
 
         if (!applicableTemplates.length) return [];
@@ -394,7 +446,13 @@ export const useFinanceStore = defineStore('finance', () => {
             return { ...template, cycleMonth: cycle, dueDate, isSettled };
         });
     });
-    const recurringMetrics = computed(() => {
+    const recurringMetrics = computed<{
+        incomeList: ProjectedRecurringItem[];
+        expenseList: ProjectedRecurringItem[];
+        pendingIncome: number;
+        pendingExpense: number;
+        spread: number;
+    }>(() => {
         let pendingIncome = 0;
         let pendingExpense = 0;
         const incomeList: ProjectedRecurringItem[] = [];
@@ -421,7 +479,6 @@ export const useFinanceStore = defineStore('finance', () => {
         };
     });
 
-    // Transfers
     async function recordOwnerTransfer(payload: Omit<OwnerTransfer, 'id'>): Promise<void> {
         const cleanDate = normalizeDate(payload.date);
         const sourceProperty = capitalize(payload.sourcePropertyId);
@@ -675,15 +732,16 @@ export const useFinanceStore = defineStore('finance', () => {
             await db.goldAssets.delete(id).catch(() => {});
         }
     }
-    /**
-     * Fetches live Antam gold price per gram from logam-mulia-api.
-     * Caches in localStorage for 1 hour to prevent redundant requests.
-     */
     async function fetchLiveGoldPrice(force = false): Promise<number> {
         const lastSync = Number(localStorage.getItem(GOLD_PRICE_TIME_KEY)) || 0;
         const oneHourMs = 60 * 60 * 1000;
 
-        if (!force && Date.now() - lastSync < oneHourMs && currentGoldPricePerGram.value > 0) {
+        if (
+            !force &&
+            Date.now() - lastSync < oneHourMs &&
+            currentGoldPricePerGram.value > 0 &&
+            Object.keys(goldBuybackRates.value).length > 0
+        ) {
             return currentGoldPricePerGram.value;
         }
 
@@ -701,11 +759,7 @@ export const useFinanceStore = defineStore('finance', () => {
             const res = await fetch(requestUrl);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-            const json = (await res.json()) as {
-                success?: boolean;
-                price?: number;
-                error?: string;
-            };
+            const json = (await res.json()) as GoldPriceApiResponse;
 
             if (json.success === false) {
                 throw new Error(json.error || 'Worker failed to resolve gold price.');
@@ -715,8 +769,16 @@ export const useFinanceStore = defineStore('finance', () => {
 
             if (livePrice >= 1_500_000 && livePrice <= 10_000_000) {
                 currentGoldPricePerGram.value = livePrice;
-                const recordedAt = new Date().toISOString();
-                lastGoldPriceSync.value = recordedAt;
+                if (json.buybackPerGram) {
+                    goldBuybackRates.value = json.buybackPerGram;
+                    localStorage.setItem(GOLD_RATES_CACHE_KEY, JSON.stringify(json.buybackPerGram));
+                }
+                if (json.tables) {
+                    goldBuybackTables.value = json.tables;
+                    localStorage.setItem(GOLD_TABLES_CACHE_KEY, JSON.stringify(json.tables));
+                }
+
+                lastGoldPriceSync.value = new Date().toISOString();
                 localStorage.setItem(GOLD_PRICE_CACHE_KEY, String(livePrice));
                 localStorage.setItem(GOLD_PRICE_TIME_KEY, String(Date.now()));
                 return livePrice;
@@ -725,7 +787,7 @@ export const useFinanceStore = defineStore('finance', () => {
             return currentGoldPricePerGram.value;
         } catch (err: unknown) {
             console.warn(
-                '[Gold Price Sync] Failed to fetch live Antam price from worker, using cached fallback:',
+                '[Gold Price Sync] Failed to fetch live buyback price from worker, using cached fallback:',
                 err
             );
             return currentGoldPricePerGram.value;
@@ -775,6 +837,7 @@ export const useFinanceStore = defineStore('finance', () => {
             });
         }
     }
+
     async function addSavingGoal(payload: Omit<SavingGoal, 'id'>): Promise<void> {
         const id = `GOAL-${Date.now()}-${crypto.randomUUID().slice(0, 4)}`;
         const newGoal: SavingGoal = {
@@ -844,7 +907,6 @@ export const useFinanceStore = defineStore('finance', () => {
         }
     }
 
-    // Data Synchronization
     async function loadLocalFinanceData(): Promise<void> {
         try {
             if (!db.propertyFinances) return;
@@ -928,7 +990,6 @@ export const useFinanceStore = defineStore('finance', () => {
                     const type: PropertyFinance['type'] =
                         rawType === 'income' ? 'income' : 'expense';
 
-                    // Strip "Rp", spaces, and non-numeric punctuation (preserves negative sign & decimals)
                     const rawAmount = String(r[4] ?? '').replace(/[^0-9.-]+/g, '');
                     const amount = Number(rawAmount) || 0;
                     const notes = String(r[6] || '').trim();
@@ -943,7 +1004,7 @@ export const useFinanceStore = defineStore('finance', () => {
                         amount,
                         date: normalizeDate(r[5]),
                         notes,
-                        createdAt: existingPropTimestamps.get(id), // Retains local timestamp
+                        createdAt: existingPropTimestamps.get(id),
                     };
                 });
 
@@ -961,7 +1022,7 @@ export const useFinanceStore = defineStore('finance', () => {
                         notes: String(r[6] || ''),
                         savingsInstitution: String(r[7] || ''),
                         goldWeightGrams: Number(r[8]) || undefined,
-                        createdAt: existingPersTimestamps.get(id), // Retains local timestamp
+                        createdAt: existingPersTimestamps.get(id),
                     };
                 });
 
@@ -976,13 +1037,13 @@ export const useFinanceStore = defineStore('finance', () => {
                         amount: Number(String(r[3] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
                         date: normalizeDate(r[4]),
                         notes: String(r[5] || ''),
-                        createdAt: existingSharedTimestamps.get(id), // Retains local timestamp
+                        createdAt: existingSharedTimestamps.get(id),
                     };
                 });
 
             const parsedTransfers = (batchResults[4] || [])
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r) => ({
+                .map((r): OwnerTransfer => ({
                     id: String(r[0]),
                     sourcePropertyId: String(r[1] || ''),
                     targetAccount: (r[2] as OwnerTransfer['targetAccount']) || 'Shared',
@@ -993,7 +1054,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
             const parsedGold = (batchResults[5] || [])
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r) => ({
+                .map((r): GoldAsset => ({
                     id: String(r[0]),
                     owner: (r[1] as GoldAsset['owner']) || 'Danh Nguyen',
                     type: (r[2] as GoldAsset['type']) || 'Antam',
@@ -1005,7 +1066,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
             const parsedRecurring = (batchResults[6] || [])
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r) => ({
+                .map((r): RecurringTemplate => ({
                     id: String(r[0]),
                     targetLedger: (r[1] as RecurringTemplate['targetLedger']) || 'Shared',
                     owner: (r[2] as PersonalFinance['owner']) || undefined,
@@ -1022,7 +1083,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
             const parsedGoals: SavingGoal[] = (batchResults[7] || [])
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r) => ({
+                .map((r): SavingGoal => ({
                     id: String(r[0]),
                     name: String(r[1] || ''),
                     owner: (r[2] as SavingGoal['owner']) || 'Shared',
@@ -1031,9 +1092,10 @@ export const useFinanceStore = defineStore('finance', () => {
                     deadline: r[5] ? normalizeDate(r[5]) : undefined,
                     notes: String(r[6] || '').trim(),
                 }));
+
             const parsedSbn: SbnInvestment[] = (batchResults[8] || [])
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r) => ({
+                .map((r): SbnInvestment => ({
                     id: String(r[0]).trim(),
                     series: String(r[1] || 'SR022-T3').trim() as SbnSeries,
                     owner: (String(r[2] || '').trim() as SbnInvestment['owner']) || 'Shared',
@@ -1051,7 +1113,6 @@ export const useFinanceStore = defineStore('finance', () => {
                 }));
 
             sbnInvestments.value = parsedSbn;
-
             sheetPropertyFinances.value = parsedPropFinances;
             personalFinances.value = parsedPersonal;
             sharedFinances.value = parsedShared;
@@ -1126,7 +1187,7 @@ export const useFinanceStore = defineStore('finance', () => {
             isLoading.value = false;
         }
     }
-    // Helpers
+
     function getCollectedYieldForOwner(ownerName: PersonalOwner | 'Shared'): number {
         if (ownerName === 'Shared') {
             return sharedFinances.value
@@ -1182,12 +1243,10 @@ export const useFinanceStore = defineStore('finance', () => {
         deletePersonalTransaction: personalDomain.deletePersonalTransaction,
         deleteSharedTransaction: personalDomain.deleteSharedTransaction,
 
-        // Transfers
         filteredTransfers,
         totalOwnerDraws,
         recordOwnerTransfer,
 
-        // Investments
         sbnInvestments,
         sbnTotalPrincipal,
         sbnMonthlyGrossYield,
@@ -1195,7 +1254,6 @@ export const useFinanceStore = defineStore('finance', () => {
         sbnTotalCollectedYield,
         sbnAccountAllocation,
 
-        // Gold
         goldAssets,
         totalGoldGrams,
         totalGoldCostBasis,
@@ -1208,29 +1266,33 @@ export const useFinanceStore = defineStore('finance', () => {
         deleteGoldAsset,
         goldBrandAllocation,
         goldAccountAllocation,
+        goldBuybackRates,
+        goldBuybackTables,
         currentGoldPricePerGram,
         isFetchingGoldPrice,
         fetchLiveGoldPrice,
         setGoldPricePerGram,
 
-        // Savings
         savingGoals,
         addSavingGoal,
         updateSavingGoal,
         deleteSavingGoal,
         dynamicAllocatedGoals,
 
-        // Recurring
         recurringTemplates,
         monthlyProjectedRecurring,
-        monthlyProjectedIncome: computed(() => recurringMetrics.value.incomeList),
-        monthlyProjectedExpenses: computed(() => recurringMetrics.value.expenseList),
-        pendingRecurringIncome: computed(() => recurringMetrics.value.pendingIncome),
-        pendingRecurringExpenses: computed(() => recurringMetrics.value.pendingExpense),
-        netProjectedRecurringSpread: computed(() => recurringMetrics.value.spread),
+        pendingRecurringIncome: computed<number>(() => recurringMetrics.value.pendingIncome),
+        pendingRecurringExpenses: computed<number>(() => recurringMetrics.value.pendingExpense),
+        netProjectedRecurringSpread: computed<number>(() => recurringMetrics.value.spread),
         settleRecurringItem,
 
-        // Sync
+        monthlyProjectedIncome: computed<ProjectedRecurringItem[]>(
+            () => recurringMetrics.value.incomeList
+        ),
+        monthlyProjectedExpenses: computed<ProjectedRecurringItem[]>(
+            () => recurringMetrics.value.expenseList
+        ),
+
         loadLocalFinanceData,
         fetchFinancialData,
     };

@@ -122,7 +122,7 @@ export interface MonthlyBudgetSummary {
     totalOwnerDraws: number;
 }
 
-export type GoldType = 'Antam' | 'UBS' | 'Digital Pegadaian' | 'Pluang';
+export type GoldType = 'Antam' | 'UBS' | 'Semar' | 'Digital Pegadaian' | 'Pluang';
 
 export interface GoldAsset {
     id: string;
