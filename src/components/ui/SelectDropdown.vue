@@ -1,12 +1,14 @@
 <script setup lang="ts" generic="T extends DropdownValue = DropdownValue">
-import { ChevronDown } from '@lucide/vue';
 import { ref, computed, onMounted, onUnmounted, nextTick, useSlots } from 'vue';
+import { ChevronDown } from '@lucide/vue';
 
 export type DropdownValue = string | number | boolean | null;
+
 export interface DropdownOption<V = DropdownValue> {
     label: string;
     value: V;
 }
+
 export type DropdownItem<V = DropdownValue> =
     DropdownOption<V> | { readonly label: string; readonly value: V } | string | number;
 
@@ -30,10 +32,10 @@ const {
     disabled = false,
 } = defineProps<Props>();
 const modelValue = defineModel<T | DropdownValue | undefined>();
-
 defineOptions({
     inheritAttrs: false,
 });
+
 const slots = useSlots();
 
 const isOpen = ref<boolean>(false);
@@ -63,7 +65,6 @@ onMounted(() => {
     window.addEventListener('resize', updateCoordinates);
     window.addEventListener('scroll', updateCoordinates, { capture: true });
 });
-
 onUnmounted(() => {
     document.removeEventListener('mousedown', handleClickOutside);
     window.removeEventListener('resize', updateCoordinates);
@@ -73,10 +74,12 @@ onUnmounted(() => {
 function updateCoordinates(): void {
     if (!triggerButtonRef.value) return;
     const rect = triggerButtonRef.value.getBoundingClientRect();
+    const menuWidth = dropdownMenuRef.value?.offsetWidth ?? rect.width;
+    const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
 
     coords.value = {
         top: rect.bottom,
-        left: rect.left,
+        left: Math.min(rect.left, maxLeft),
         width: rect.width,
     };
 }
@@ -106,7 +109,7 @@ function handleClickOutside(event: MouseEvent): void {
 </script>
 
 <template>
-    <div class="relative">
+    <div class="relative min-w-0">
         <label
             v-if="inputLabel.length"
             class="mb-1 block text-xs font-medium text-mist-400">
@@ -123,16 +126,29 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="flex w-full cursor-pointer items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 py-1.5 text-left text-sm text-mist-500 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+            class="flex w-full min-w-0 cursor-pointer items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 py-1.5 text-left text-sm text-mist-500 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
             :class="$attrs.class"
             @click="toggleDropdown">
             <span
-                class="truncate pr-2"
-                :class="[
-                    { 'pl-7': slots.icon },
-                    { 'text-mist-200': modelValue !== undefined && modelValue !== '' },
-                ]">
-                {{ selectedLabel }}
+                class="grid min-w-0 flex-1"
+                :class="{ 'pl-7': slots.icon }">
+                <span
+                    aria-hidden="true"
+                    class="invisible col-start-1 row-start-1 h-0 overflow-hidden pr-2 whitespace-nowrap">
+                    <span
+                        v-for="option in normalizedOptions"
+                        :key="`sizer-${String(option.value)}`"
+                        class="block">
+                        {{ option.label }}
+                    </span>
+                    <span class="block">{{ placeholder }}</span>
+                </span>
+
+                <span
+                    class="col-start-1 row-start-1 truncate pr-2"
+                    :class="{ 'text-mist-200': modelValue !== undefined && modelValue !== '' }">
+                    {{ selectedLabel }}
+                </span>
             </span>
             <ChevronDown class="-mr-1 shrink-0 text-mist-400" />
         </button>
@@ -141,17 +157,17 @@ function handleClickOutside(event: MouseEvent): void {
             <div
                 v-if="isOpen"
                 ref="dropdownMenuRef"
-                class="teleported-dropdown-menu fixed z-999 max-h-60 overflow-hidden overflow-y-auto rounded-md border border-mist-800 bg-mist-950/50 shadow-lg backdrop-blur-xl"
+                class="teleported-dropdown-menu fixed z-999 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-mist-950/50 shadow-lg backdrop-blur-xl"
                 :style="{
                     top: `${coords.top + 4}px`,
                     left: `${coords.left}px`,
-                    width: `${coords.width}px`,
+                    minWidth: `${coords.width}px`,
                 }">
                 <ul class="py-1">
                     <li
                         v-for="option in normalizedOptions"
                         :key="String(option.value)"
-                        class="cursor-pointer px-3 py-2 text-sm transition-colors hover:bg-lime-400/10 hover:text-lime-400"
+                        class="cursor-pointer px-3 py-2 text-sm whitespace-nowrap transition-colors hover:bg-lime-400/10 hover:text-lime-400"
                         :class="{
                             'font-semibold text-lime-400': modelValue === option.value,
                         }"
