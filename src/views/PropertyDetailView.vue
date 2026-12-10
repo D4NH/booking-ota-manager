@@ -276,18 +276,10 @@ function handleEditProperty(): void {
 
                         <div
                             v-else
-                            class="text-center text-xs text-mist-500">
-                            <div class="flex flex-col items-center justify-center gap-2">
-                                <HouseArrowLeft
-                                    size="24"
-                                    class="shrink-0 text-mist-700" />
-                                <span class="font-medium text-mist-400">
-                                    No active in-house guest
-                                </span>
-                            </div>
-                            <p
-                                v-if="nextUpcoming"
-                                class="mt-1 text-[11px]">
+                            class="flex flex-col items-center space-y-1 text-xs text-mist-500">
+                            <HouseArrowLeft size="24" />
+                            <p class="text-mist-400">No active in-house guest</p>
+                            <p v-if="nextUpcoming">
                                 Next:
                                 {{
                                     formatDate(nextUpcoming.checkIn, {
@@ -299,11 +291,7 @@ function handleEditProperty(): void {
                                 -
                                 {{ nextUpcoming.guestName }}
                             </p>
-                            <p
-                                v-else
-                                class="mt-1 text-[11px]">
-                                Unit is vacant and ready for check-in
-                            </p>
+                            <p v-else>Unit is vacant and ready for check-in</p>
                         </div>
                     </div>
 

@@ -7,18 +7,13 @@ import { formatIDR } from '@/utils/money';
 import { getCurrentYear } from '@/utils/date';
 
 import CardTitle from '@/components/CardTitle.vue';
-import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 
 const quartersList = [
-    { id: 0, label: 'Quarter 1', startMonthIdx: 0 },
-    { id: 1, label: 'Quarter 2', startMonthIdx: 3 },
-    { id: 2, label: 'Quarter 3', startMonthIdx: 6 },
-    { id: 3, label: 'Quarter 4', startMonthIdx: 9 },
+    { id: 0, label: 'Q1', startMonthIdx: 0 },
+    { id: 1, label: 'Q2', startMonthIdx: 3 },
+    { id: 2, label: 'Q3', startMonthIdx: 6 },
+    { id: 3, label: 'Q4', startMonthIdx: 9 },
 ];
-const quarterOptions = quartersList.map((quarter) => ({
-    label: quarter.label,
-    value: quarter.id,
-}));
 const now = new Date();
 const currentActualMonthIdx = now.getUTCMonth();
 const currentActualQuarterIdx = Math.floor(currentActualMonthIdx / 3);
@@ -137,12 +132,6 @@ function getBarHeightPct(amount: number): number {
                     Showing 4-month breakdown for {{ summaryStats.rangeLabel }}
                 </template>
             </CardTitle>
-            <SelectDropdown
-                v-model="activeQuarterIndex"
-                input-label=""
-                placeholder="Select property"
-                class="px-3 py-2 text-xs"
-                :options="quarterOptions" />
         </div>
 
         <div
@@ -191,7 +180,7 @@ function getBarHeightPct(amount: number): number {
                     <div
                         v-for="(item, idx) in fourMonthSequence"
                         :key="item.monthName"
-                        class="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end px-2"
+                        class="group relative flex h-full flex-1 flex-col items-center justify-end px-2"
                         @mouseenter="hoveredIndex = idx">
                         <!-- Tooltip -->
                         <div

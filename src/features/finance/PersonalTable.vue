@@ -217,9 +217,9 @@ async function handleConfirmSharedTransfer(): Promise<void> {
             class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="currentList.length === 0"
-                class="flex h-full flex-col items-center justify-center text-xs text-mist-400">
+                class="flex h-full flex-col items-center justify-center space-y-1 text-xs text-mist-400">
                 <ListX size="24" />
-                <p class="mt-2">No matching ledger entries logged for {{ owner }}.</p>
+                <p>No matching ledger entries logged for {{ owner }}.</p>
             </div>
             <table
                 v-else

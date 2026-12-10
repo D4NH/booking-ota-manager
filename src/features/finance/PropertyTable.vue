@@ -139,7 +139,6 @@ function handleCloseTransferModal(): void {
                 <SelectDropdown
                     v-model="filterCategory"
                     input-label=""
-                    class="w-60"
                     :options="CATEGORY_OPTIONS" />
                 <AppButton
                     label="Add Entry"
@@ -162,9 +161,9 @@ function handleCloseTransferModal(): void {
             class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="displayedTransactions.length === 0"
-                class="flex flex-1 flex-col items-center justify-center p-8 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
                 <ListX size="24" />
-                <p class="mt-2">No records for this unit and month</p>
+                <p>No records for this unit and month</p>
             </div>
             <table
                 v-else

@@ -73,7 +73,7 @@ function handleImageError(e: Event): void {
                 v-if="!property.available"
                 class="my-6 flex flex-col items-center justify-center gap-1.5 text-xs text-mist-500">
                 <Construction :size="24" />
-                <p class="font-medium text-mist-400">Under Construction</p>
+                <p class="text-mist-400">Under Construction</p>
             </div>
             <div
                 v-else-if="useDailyOps"
@@ -136,10 +136,10 @@ function handleImageError(e: Event): void {
                 </div>
                 <div
                     v-else
-                    class="my-6 flex flex-col items-center justify-center gap-1 text-xs text-mist-500">
+                    class="my-6 flex flex-col items-center justify-center space-y-1 text-xs text-mist-500">
                     <HouseArrowLeft :size="24" />
-                    <span class="font-medium text-mist-400">No active in-house guest</span>
-                    <p class="mt-0.5 text-xs">
+                    <p class="text-mist-400">No active in-house guest</p>
+                    <p>
                         <template v-if="nextUpcoming">
                             Next:
                             {{

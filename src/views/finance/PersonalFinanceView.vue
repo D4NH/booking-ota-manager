@@ -40,7 +40,6 @@ const USER_TABS: readonly UserTabOption[] = [
 
 const bcaCardNo = import.meta.env.VITE_BCA_CARD_NO;
 const bcaCardExpDate = import.meta.env.VITE_BCA_CARD_EXP;
-const bcaCardId = import.meta.env.VITE_BCA_CARD_ID;
 
 const route = useRoute();
 const router = useRouter();
@@ -62,9 +61,9 @@ const activeCard = computed<CardDisplayInfo>(() => {
     return {
         bankName: 'BCA',
         accountTier: 'Debit',
-        holderName: String(bcaCardId),
-        cardNumber: String(bcaCardNo),
-        validThru: String(bcaCardExpDate),
+        holderName: activeOwner.value,
+        cardNumber: activeOwner.value === 'Danh Nguyen' ? String(bcaCardNo) : '****',
+        validThru: activeOwner.value === 'Danh Nguyen' ? String(bcaCardExpDate) : '--/--',
     };
 });
 
@@ -143,7 +142,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                             </div>
 
                             <div class="mb-4 font-mono text-lg font-semibold tracking-widest">
-                                {{ activeCard.cardNumber }}
+                                **** **** **** {{ activeCard.cardNumber }}
                             </div>
 
                             <div class="flex items-end justify-between">
@@ -153,7 +152,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                         Holder
                                     </span>
                                     <span class="font-mono text-xs font-medium text-mist-300">
-                                        {{ activeOwner }}
+                                        {{ activeCard.holderName }}
                                     </span>
                                 </div>
                                 <div class="flex flex-col">

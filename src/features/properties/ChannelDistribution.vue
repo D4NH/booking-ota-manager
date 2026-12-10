@@ -146,9 +146,9 @@ function clearHighlight(): void {
             class="flex h-full min-h-60 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <div
                 v-if="channelStats.total === 0"
-                class="flex flex-1 flex-col items-center justify-center text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 text-xs text-mist-400">
                 <ListX size="24" />
-                <p class="mt-2">No data recorded for {{ selectedYear }}</p>
+                <p>No data recorded for {{ selectedYear }}</p>
             </div>
             <div
                 v-else
