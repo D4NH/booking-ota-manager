@@ -1,4 +1,4 @@
-import { watch, toValue, onScopeDispose, type MaybeRefOrGetter } from 'vue';
+import { watch, toValue, onMounted, onScopeDispose, type MaybeRefOrGetter } from 'vue';
 
 export interface UseEscapeKeyOptions {
     enabled?: MaybeRefOrGetter<boolean>;
@@ -40,6 +40,7 @@ function detachListenerIfEmpty(): void {
 
 export function useEscapeKey(onEscape: () => void, options: UseEscapeKeyOptions = {}): void {
     const entryId = Symbol('escape-handler');
+    let stopWatch: (() => void) | null = null;
 
     function register(): void {
         if (escapeStack.some((item) => item.id === entryId)) return;
@@ -58,19 +59,23 @@ export function useEscapeKey(onEscape: () => void, options: UseEscapeKeyOptions 
         detachListenerIfEmpty();
     }
 
-    watch(
-        () => toValue(options.enabled ?? true),
-        (isEnabled) => {
-            if (isEnabled) {
-                register();
-            } else {
-                unregister();
-            }
-        },
-        { immediate: true }
-    );
+    onMounted(() => {
+        stopWatch = watch(
+            () => toValue(options.enabled ?? true),
+            (isEnabled) => {
+                if (isEnabled) {
+                    register();
+                } else {
+                    unregister();
+                }
+            },
+            { immediate: true }
+        );
+    });
 
     onScopeDispose(() => {
+        stopWatch?.();
+        stopWatch = null;
         unregister();
     });
 }
