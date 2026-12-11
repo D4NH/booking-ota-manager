@@ -6,54 +6,48 @@ import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { getCurrentDate, getPreviousMonthName } from '@/utils/date';
-import type {
-    TransactionType,
-    PersonalFinance,
-    SharedFinance,
-    PersonalOwner,
+import {
+    CATEGORIES_PERSONAL,
+    CATEGORIES_SHARED,
+    type TransactionType,
+    type PersonalFinance,
+    type SharedFinance,
+    type PersonalOwner,
+    type LoanAccount,
 } from '@/types/finance';
-
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 
-const DEFAULT_PERSONAL_CATEGORY = 'Food & Drinks';
-const DEFAULT_SHARED_CATEGORY = 'House';
-const categoriesPersonal = [
-    'Creditcard',
-    'Food & Drinks',
-    'Groceries',
-    'Investments',
-    'Loan',
-    'Other',
-    'Savings',
-    'Subscription',
-    'Travel & Transport',
-] as const;
-const categoriesShared = [
-    'BPJS',
-    'Electricity',
-    'Food & Drinks',
-    'Groceries',
-    'House',
-    'Internet',
-    'Investments',
-    'Kirana',
-    'Other',
-    'Subscription',
-    'Travel & Transport',
-] as const;
-const savingsInstitutions = ['BCA', 'Jago', 'Seabank', 'Mandiri'] as const;
-const entryType = [
-    { label: 'Income', value: 'income' },
-    { label: 'Expense', value: 'expense' },
-];
-
 interface Props {
     owner?: PersonalOwner | 'Shared';
     itemToEdit?: PersonalFinance | SharedFinance | null;
 }
+
+interface SelectOption<T = string> {
+    label: string;
+    value: T;
+}
+
+const DEFAULT_PERSONAL_CATEGORY = 'Food & Drinks';
+const DEFAULT_SHARED_CATEGORY = 'House';
+const FLEXIBLE_TYPE_CATEGORIES = new Set<string>(['loan', 'other', 'creditcard', 'investments']);
+const SAVINGS_INSTITUTION_OPTIONS: SelectOption[] = [
+    { label: 'BCA', value: 'BCA' },
+    { label: 'Jago', value: 'Jago' },
+    { label: 'Seabank', value: 'Seabank' },
+    { label: 'Mandiri', value: 'Mandiri' },
+];
+const BASE_ENTRY_TYPES: SelectOption[] = [
+    { label: 'Income', value: 'income' },
+    { label: 'Expense', value: 'expense' },
+];
+const LOAN_ACCOUNTS: readonly SelectOption<LoanAccount>[] = [
+    { label: 'Danh Nguyen', value: 'Danh Nguyen' },
+    { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
+    { label: 'Shared Household', value: 'Shared' },
+];
 
 const { owner = 'Danh Nguyen', itemToEdit = null } = defineProps<Props>();
 const emit = defineEmits<{
@@ -66,32 +60,71 @@ useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isSubmitting.value,
 });
+
 const financeStore = useFinanceStore();
 const {
     addPersonalTransaction,
     addSharedTransaction,
     editPersonalTransaction,
     editSharedTransaction,
+    executePeerLoan,
 } = useFinanceSync();
 const { isLoading } = storeToRefs(financeStore);
 
 const formType = ref<TransactionType>('expense');
 const formCategory = ref<string>(DEFAULT_PERSONAL_CATEGORY);
 const formSavingsInstitution = ref<string>('BCA');
+const formLoanCounterparty = ref<LoanAccount>(getDefaultLoanCounterparty(owner));
+const formIsLoanRepayment = ref<boolean>(false);
 const formAmount = ref<number | null>(null);
-const formDate = ref(getCurrentDate());
-const formNotes = ref('');
-const isSubmitting = ref(false);
+const formDate = ref<string>(getCurrentDate());
+const formNotes = ref<string>('');
+const isSubmitting = ref<boolean>(false);
 
-const isEditing = computed(() => Boolean(itemToEdit));
-const availableCategories = computed(() => {
-    const list = owner === 'Shared' ? categoriesShared : categoriesPersonal;
-    return list.map((category) => ({
+const isEditing = computed<boolean>(() => Boolean(itemToEdit));
+const isSavingsCategory = computed<boolean>(
+    () => formCategory.value.trim().toLowerCase() === 'savings'
+);
+const isTypeDisabled = computed<boolean>(
+    () => !FLEXIBLE_TYPE_CATEGORIES.has(formCategory.value.trim().toLowerCase())
+);
+const isLoanEntry = computed<boolean>(
+    () => !isEditing.value && formCategory.value.trim().toLowerCase() === 'loan'
+);
+const loanCounterpartyOptions = computed<SelectOption<LoanAccount>[]>(() =>
+    LOAN_ACCOUNTS.filter((acc) => acc.value !== owner)
+);
+const loanCounterpartyLabel = computed<string>(() => {
+    if (formType.value === 'income') {
+        return formIsLoanRepayment.value ? 'Repayment From' : 'Borrowed From';
+    }
+    return formIsLoanRepayment.value ? 'Repaid To' : 'Lent To';
+});
+const availableEntryTypes = computed<SelectOption[]>(() => {
+    if (itemToEdit?.type === 'fixed_cost') {
+        return [...BASE_ENTRY_TYPES, { label: 'Fixed Cost', value: 'fixed_cost' }];
+    }
+    return BASE_ENTRY_TYPES;
+});
+const availableCategories = computed<SelectOption[]>(() => {
+    const baseList: readonly string[] =
+        owner === 'Shared' ? CATEGORIES_SHARED : CATEGORIES_PERSONAL;
+    const options: SelectOption[] = baseList.map((category) => ({
         label: category,
         value: category,
     }));
+    const existingCategory = itemToEdit?.category?.trim();
+    if (existingCategory && !baseList.includes(existingCategory)) {
+        options.unshift({
+            label: existingCategory,
+            value: existingCategory,
+        });
+    }
+    return options;
 });
-const isSavingsCategory = computed(() => formCategory.value.trim().toLowerCase() === 'savings');
+const defaultCategory = computed<string>(() =>
+    owner === 'Shared' ? DEFAULT_SHARED_CATEGORY : DEFAULT_PERSONAL_CATEGORY
+);
 
 watch(
     () => [isOpen.value, itemToEdit, owner] as const,
@@ -100,7 +133,7 @@ watch(
 
         if (item) {
             formType.value = item.type;
-            formCategory.value = item.category;
+            formCategory.value = item.category || defaultCategory.value;
             formAmount.value = item.amount;
             formDate.value = item.date;
             formNotes.value = item.notes || '';
@@ -110,9 +143,10 @@ watch(
                     : 'BCA';
         } else {
             formType.value = 'expense';
-            formCategory.value =
-                currentOwner === 'Shared' ? DEFAULT_SHARED_CATEGORY : DEFAULT_PERSONAL_CATEGORY;
+            formCategory.value = defaultCategory.value;
             formSavingsInstitution.value = 'BCA';
+            formLoanCounterparty.value = getDefaultLoanCounterparty(currentOwner);
+            formIsLoanRepayment.value = false;
             formAmount.value = null;
             formDate.value = getCurrentDate();
             formNotes.value = '';
@@ -121,18 +155,27 @@ watch(
     { immediate: true }
 );
 watch(formCategory, (newCat) => {
-    if (newCat?.trim().toLowerCase() === 'creditcard') {
-        autofillCreditcardNotes();
+    const normalized = newCat?.trim().toLowerCase() || '';
+
+    if (isEditing.value && newCat === itemToEdit?.category) {
+        return;
+    }
+
+    if (!FLEXIBLE_TYPE_CATEGORIES.has(normalized)) {
+        formType.value = 'expense';
+    }
+
+    if (normalized === 'creditcard' && !isEditing.value) {
+        formNotes.value = `Debt ${getPreviousMonthName()}`;
+    } else if (normalized === 'loan' && formLoanCounterparty.value === owner) {
+        formLoanCounterparty.value = getDefaultLoanCounterparty(owner);
     }
 });
 
-function getDefaultCategory(): string {
-    return owner === 'Shared' ? DEFAULT_SHARED_CATEGORY : DEFAULT_PERSONAL_CATEGORY;
-}
-function autofillCreditcardNotes(): void {
-    if (!isEditing.value) {
-        formNotes.value = `Debt ${getPreviousMonthName()}`;
-    }
+function getDefaultLoanCounterparty(activeOwner: PersonalOwner | 'Shared'): LoanAccount {
+    if (activeOwner === 'Danh Nguyen') return 'Citra Ayu Wardani';
+    if (activeOwner === 'Citra Ayu Wardani') return 'Danh Nguyen';
+    return 'Danh Nguyen';
 }
 function closeModal(): void {
     isOpen.value = false;
@@ -144,7 +187,10 @@ async function submitRecord(): Promise<void> {
     }
 
     isSubmitting.value = true;
-    const resolvedCategory = formCategory.value.trim() || getDefaultCategory();
+    const resolvedCategory = formCategory.value.trim() || defaultCategory.value;
+    const resolvedAmount = Number(formAmount.value);
+    const resolvedNotes = formNotes.value.trim();
+    const resolvedInstitution = isSavingsCategory.value ? formSavingsInstitution.value : undefined;
 
     try {
         let success = false;
@@ -154,45 +200,53 @@ async function submitRecord(): Promise<void> {
                 success = await editSharedTransaction(itemToEdit.id, {
                     type: formType.value,
                     category: resolvedCategory,
-                    amount: Number(formAmount.value),
+                    amount: resolvedAmount,
                     date: formDate.value,
-                    notes: formNotes.value.trim(),
+                    notes: resolvedNotes,
                 });
             } else {
                 success = await editPersonalTransaction(itemToEdit.id, {
-                    owner: owner as PersonalOwner,
+                    owner,
                     type: formType.value,
                     category: resolvedCategory,
-                    amount: Number(formAmount.value),
+                    amount: resolvedAmount,
                     date: formDate.value,
-                    notes: formNotes.value.trim(),
-                    savingsInstitution: isSavingsCategory.value
-                        ? formSavingsInstitution.value
-                        : undefined,
+                    notes: resolvedNotes,
+                    savingsInstitution: resolvedInstitution,
                 });
             }
+        } else if (isLoanEntry.value) {
+            const fromOwner: LoanAccount =
+                formType.value === 'income' ? formLoanCounterparty.value : owner;
+            const toOwner: LoanAccount =
+                formType.value === 'income' ? owner : formLoanCounterparty.value;
+
+            success = await executePeerLoan({
+                fromOwner,
+                toOwner,
+                amount: resolvedAmount,
+                date: formDate.value,
+                isRepayment: formIsLoanRepayment.value,
+                notes: resolvedNotes || undefined,
+            });
+        } else if (owner === 'Shared') {
+            success = await addSharedTransaction({
+                type: formType.value,
+                category: resolvedCategory,
+                amount: resolvedAmount,
+                date: formDate.value,
+                notes: resolvedNotes,
+            });
         } else {
-            if (owner === 'Shared') {
-                success = await addSharedTransaction({
-                    type: formType.value,
-                    category: resolvedCategory,
-                    amount: Number(formAmount.value),
-                    date: formDate.value,
-                    notes: formNotes.value.trim(),
-                });
-            } else {
-                success = await addPersonalTransaction({
-                    owner: owner as PersonalOwner,
-                    type: formType.value,
-                    category: resolvedCategory,
-                    amount: Number(formAmount.value),
-                    date: formDate.value,
-                    notes: formNotes.value.trim(),
-                    savingsInstitution: isSavingsCategory.value
-                        ? formSavingsInstitution.value
-                        : undefined,
-                });
-            }
+            success = await addPersonalTransaction({
+                owner,
+                type: formType.value,
+                category: resolvedCategory,
+                amount: resolvedAmount,
+                date: formDate.value,
+                notes: resolvedNotes,
+                savingsInstitution: resolvedInstitution,
+            });
         }
 
         if (success) {
@@ -215,12 +269,11 @@ async function submitRecord(): Promise<void> {
             leave-to-class="opacity-0">
             <div
                 v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
+                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <!-- Modal Header -->
+                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
                     <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                         <h2 class="ml-1 text-base font-semibold">
                             {{ isEditing ? 'Edit Entry for' : 'Add Entry for' }} {{ owner }}
                         </h2>
@@ -234,49 +287,64 @@ async function submitRecord(): Promise<void> {
                     </div>
 
                     <form
-                        class="max-h-[80vh] space-y-4 overflow-y-auto text-xs"
+                        class="space-y-4 text-xs"
                         @submit.prevent="submitRecord">
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <SelectDropdown
                                 v-model="formType"
                                 input-label="Transaction Type"
-                                :disabled="isSavingsCategory"
-                                :options="entryType" />
-
+                                :disabled="isTypeDisabled"
+                                :options="availableEntryTypes" />
                             <SelectDropdown
                                 v-model="formCategory"
                                 input-label="Category"
                                 :options="availableCategories" />
                         </div>
 
-                        <!-- Savings Destination Selector -->
                         <div
                             v-if="isSavingsCategory"
                             class="space-y-1.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
-                            <label class="block text-xs font-semibold text-blue-400">
-                                Destination Savings Account
-                            </label>
-                            <select
+                            <SelectDropdown
                                 v-model="formSavingsInstitution"
-                                class="w-full rounded-md border border-mist-700 bg-mist-900 p-2 font-mono text-xs focus:border-blue-400 focus:outline-hidden">
-                                <option
-                                    v-for="inst in savingsInstitutions"
-                                    :key="inst"
-                                    :value="inst">
-                                    {{ inst }}
-                                </option>
-                            </select>
+                                input-label="Destination Savings Account"
+                                :options="SAVINGS_INSTITUTION_OPTIONS" />
                             <p class="font-mono text-[11px] text-mist-400">
                                 Inflows automatically update your Savings breakdown.
                             </p>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div
+                            v-if="isLoanEntry"
+                            class="space-y-2.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
+                            <SelectDropdown
+                                v-model="formLoanCounterparty"
+                                :input-label="loanCounterpartyLabel"
+                                :options="loanCounterpartyOptions" />
+                            <label
+                                class="flex cursor-pointer items-center gap-2 text-xs text-mist-300">
+                                <input
+                                    v-model="formIsLoanRepayment"
+                                    type="checkbox"
+                                    class="accent-lime-400" />
+                                <span>This is a repayment toward an existing loan</span>
+                            </label>
+                            <p class="font-mono text-[11px] text-mist-400">
+                                Syncs mirrored entries on both
+                                {{ owner === 'Shared' ? 'Shared' : owner.split(' ')[0] }} and
+                                {{
+                                    formLoanCounterparty === 'Shared'
+                                        ? 'Shared'
+                                        : formLoanCounterparty.split(' ')[0]
+                                }}
+                                ledgers.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <DatePicker
                                 v-model="formDate"
                                 select-today-by-default
                                 input-label="Date" />
-
                             <TextInput
                                 id="personalAmount"
                                 v-model.number="formAmount"
@@ -325,7 +393,7 @@ async function submitRecord(): Promise<void> {
                                         v-if="isSubmitting"
                                         #icon>
                                         <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent"></span>
+                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
                                     </template>
                                     <span v-if="isSubmitting">Submitting..</span>
                                 </AppButton>

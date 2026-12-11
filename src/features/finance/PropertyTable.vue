@@ -23,7 +23,7 @@ import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import TransactionNote from '@/components/TransactionNote.vue';
-import TransferModal from '@/features/finance/TransferModal.vue';
+import PropertyTransferModal from '@/features/finance/PropertyTransferModal.vue';
 import PropertyTransactionModal from '@/features/finance/PropertyTransactionModal.vue';
 
 interface Props {
@@ -353,7 +353,7 @@ function handleCloseTransferModal(): void {
             :item-to-edit="editingItem"
             @closed="handleCloseModal" />
 
-        <TransferModal
+        <PropertyTransferModal
             v-model="isTransferModalOpen"
             :initial-transfer="transferPrefill"
             @closed="handleCloseTransferModal" />

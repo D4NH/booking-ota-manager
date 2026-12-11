@@ -804,10 +804,10 @@ export const useFinanceStore = defineStore('finance', () => {
 
     async function settleRecurringItem(item: ProjectedRecurringItem): Promise<void> {
         if (item.isSettled) return;
-        const itemNote = item.notes?.trim() || '';
+        const itemNote = item.notes?.trim() || item.category;
         const prefix =
             item.category.trim().toLowerCase() === 'savings' ? '[SAVINGS]' : '[RECURRING]';
-        const formattedNotes = `${prefix} ${itemNote}`;
+        const formattedNotes = `${prefix} ${itemNote}`.trim();
 
         if (item.targetLedger === 'Property') {
             await propertyDomain.addPropertyTransaction({
@@ -1220,7 +1220,6 @@ export const useFinanceStore = defineStore('finance', () => {
         isLoading,
         error,
 
-        // Property
         unifiedPropertyFinances: propertyDomain.unifiedPropertyFinances,
         filteredPropertyFinances: propertyDomain.filteredPropertyFinances,
         getPropertyFinancialMetrics: propertyDomain.getPropertyFinancialMetrics,
@@ -1229,7 +1228,6 @@ export const useFinanceStore = defineStore('finance', () => {
         deletePropertyTransaction,
         persistDexieBookingsToRemoteSheet: propertyDomain.persistDexieBookingsToRemoteSheet,
 
-        // Personal & Shared
         filteredPersonalFinances: personalDomain.filteredPersonalFinances,
         filteredSharedFinances: personalDomain.filteredSharedFinances,
         dynamicSavingsTransactions: personalDomain.dynamicSavingsTransactions,
@@ -1242,7 +1240,6 @@ export const useFinanceStore = defineStore('finance', () => {
         updateSharedTransaction: personalDomain.updateSharedTransaction,
         deletePersonalTransaction: personalDomain.deletePersonalTransaction,
         deleteSharedTransaction: personalDomain.deleteSharedTransaction,
-        getLoansForOwner: personalDomain.getLoansForOwner,
         recordPeerLoan: personalDomain.recordPeerLoan,
 
         filteredTransfers,

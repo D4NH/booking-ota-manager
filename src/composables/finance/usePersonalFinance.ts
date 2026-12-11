@@ -8,7 +8,7 @@ import type {
     AggregatedSavingsAccount,
     PersonalOwner,
     OwnerMonthlyMetrics,
-    OwnerLoanSummary,
+    LoanAccount,
 } from '@/types/finance';
 import {
     REGEX_SAVINGS_TAG,
@@ -91,8 +91,6 @@ export function usePersonalFinance(
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
 
-    const REGEX_LOAN_TAG = /\[LOAN]\s*([^\]]+)\]/i;
-
     const filteredPersonalFinances = computed<PersonalFinance[]>(() =>
         personalFinances.value
             .filter((item) => isDateInMonth(item.date, selectedMonth.value))
@@ -149,81 +147,7 @@ export function usePersonalFinance(
     const dynamicTotalSavings = computed<number>(() =>
         dynamicSavingsAccounts.value.reduce((sum, acc) => sum + acc.balance, 0)
     );
-    const ownerLoanSummaries = computed<OwnerLoanSummary[]>(() => {
-        const groups = new Map<
-            string,
-            {
-                owner: PersonalOwner;
-                counterparty: PersonalOwner;
-                lent: number;
-                repaidToMe: number;
-                borrowed: number;
-                iRepaid: number;
-            }
-        >();
 
-        const list = personalFinances.value;
-        for (let i = 0; i < list.length; i++) {
-            const tx = list[i];
-            if (!tx || tx.category.trim().toLowerCase() !== 'loan') continue;
-
-            const match = REGEX_LOAN_TAG.exec(tx.notes || '');
-            const counterpartyRaw = match?.[1]?.trim();
-            const counterparty: PersonalOwner =
-                counterpartyRaw === 'Citra Ayu Wardani' || counterpartyRaw === 'Danh Nguyen'
-                    ? counterpartyRaw
-                    : tx.owner === 'Danh Nguyen'
-                      ? 'Citra Ayu Wardani'
-                      : 'Danh Nguyen';
-
-            const key = `${tx.owner}__${counterparty}`;
-            const entry = groups.get(key) || {
-                owner: tx.owner,
-                counterparty,
-                lent: 0,
-                repaidToMe: 0,
-                borrowed: 0,
-                iRepaid: 0,
-            };
-
-            const amount = Number(tx.amount) || 0;
-            const isRepayment = /repay|payment|cicil|lunas/i.test(tx.notes || '');
-
-            if (tx.type === 'expense') {
-                if (isRepayment) entry.iRepaid += amount;
-                else entry.lent += amount;
-            } else if (tx.type === 'income') {
-                if (isRepayment) entry.repaidToMe += amount;
-                else entry.borrowed += amount;
-            }
-
-            groups.set(key, entry);
-        }
-
-        const result: OwnerLoanSummary[] = [];
-        groups.forEach((g, key) => {
-            // Positive = counterparty owes owner; Negative = owner owes counterparty
-            const remainingBalance = g.lent - g.repaidToMe - (g.borrowed - g.iRepaid);
-            if (remainingBalance === 0) return;
-
-            const principal = remainingBalance > 0 ? g.lent : g.borrowed;
-            const settled = remainingBalance > 0 ? g.repaidToMe : g.iRepaid;
-            const progressPct =
-                principal > 0 ? Math.min(100, Math.round((settled / principal) * 100)) : 0;
-
-            result.push({
-                key,
-                owner: g.owner,
-                counterparty: g.counterparty,
-                totalLentOrBorrowed: principal,
-                totalRepaid: settled,
-                remainingBalance,
-                progressPct,
-            });
-        });
-
-        return result;
-    });
     const danhMetrics = computed<OwnerMonthlyMetrics>(() =>
         calculateOwnerMetrics(
             personalFinances.value,
@@ -283,7 +207,6 @@ export function usePersonalFinance(
         if (owner === 'Citra Ayu Wardani') return citraMetrics.value;
         return sharedMetrics.value;
     }
-
     function formatTransactionNotes(
         category: PersonalFinance['category'],
         existingNotes?: string
@@ -300,11 +223,103 @@ export function usePersonalFinance(
         }
 
         if (!prefix) return trimmedNotes;
-        if (trimmedNotes.startsWith(prefix)) return trimmedNotes;
+        if (
+            (prefix === '[LOAN]' && /^\[LOAN(?::|\])/i.test(trimmedNotes)) ||
+            (prefix === '[SAVINGS]' && /^\[SAVINGS(?::|\])/i.test(trimmedNotes))
+        ) {
+            return trimmedNotes;
+        }
 
         return trimmedNotes ? `${prefix} ${trimmedNotes}` : prefix;
     }
 
+    async function appendLoanLedgerEntry(
+        account: LoanAccount,
+        type: 'income' | 'expense',
+        amount: number,
+        cleanDate: string,
+        notes: string,
+        createdAt: string
+    ): Promise<void> {
+        const id = crypto.randomUUID();
+
+        if (account === 'Shared') {
+            const item: SharedFinance = {
+                id,
+                type,
+                category: 'Loan',
+                amount,
+                date: cleanDate,
+                notes,
+                createdAt,
+            };
+
+            await appendSheetRow(
+                SPREADSHEET_ID,
+                [id, type, 'Loan', amount, cleanDate, notes],
+                "'Shared_Transactions'!A1"
+            );
+
+            sharedFinances.value = [...sharedFinances.value, item];
+            await db.sharedFinances.put(item);
+            return;
+        }
+
+        const item: PersonalFinance = {
+            id,
+            owner: account,
+            type,
+            category: 'Loan',
+            amount,
+            date: cleanDate,
+            notes,
+            createdAt,
+        };
+
+        await appendSheetRow(
+            SPREADSHEET_ID,
+            [id, account, type, 'Loan', amount, cleanDate, notes, '', ''],
+            "'Personal_Transactions'!A1"
+        );
+
+        personalFinances.value = [...personalFinances.value, item];
+        await db.personalFinances.put(item);
+    }
+    async function recordPeerLoan(payload: {
+        fromOwner: LoanAccount;
+        toOwner: LoanAccount;
+        amount: number;
+        date: string;
+        isRepayment: boolean;
+        notes?: string;
+    }): Promise<void> {
+        if (!SPREADSHEET_ID) throw new Error('Missing Google Sheets configuration.');
+
+        const cleanDate = normalizeDate(payload.date);
+        const amount = Number(payload.amount);
+        const createdAt = new Date().toISOString();
+        const actionLabel = payload.isRepayment ? 'Repayment' : 'Loan';
+        const memoSuffix = payload.notes?.trim() ? ` - ${payload.notes.trim()}` : '';
+
+        await Promise.all([
+            appendLoanLedgerEntry(
+                payload.fromOwner,
+                'expense',
+                amount,
+                cleanDate,
+                `[LOAN] ${actionLabel} to ${payload.toOwner}${memoSuffix}`,
+                createdAt
+            ),
+            appendLoanLedgerEntry(
+                payload.toOwner,
+                'income',
+                amount,
+                cleanDate,
+                `[LOAN] ${actionLabel} from ${payload.fromOwner}${memoSuffix}`,
+                createdAt
+            ),
+        ]);
+    }
     async function addPersonalTransaction(payload: Omit<PersonalFinance, 'id'>): Promise<void> {
         if (!SPREADSHEET_ID) throw new Error('Missing Google Sheets database configuration.');
 
@@ -340,84 +355,6 @@ export function usePersonalFinance(
         personalFinances.value = [...personalFinances.value, item];
         await db.personalFinances.put(item);
     }
-    function getLoansForOwner(owner: PersonalOwner | 'Shared'): OwnerLoanSummary[] {
-        if (owner === 'Shared') return [];
-        return ownerLoanSummaries.value.filter((l) => l.owner === owner);
-    }
-    async function recordPeerLoan(payload: {
-        fromOwner: PersonalOwner;
-        toOwner: PersonalOwner;
-        amount: number;
-        date: string;
-        isRepayment: boolean;
-        notes?: string;
-    }): Promise<void> {
-        if (!SPREADSHEET_ID) throw new Error('Missing Google Sheets configuration.');
-
-        const cleanDate = normalizeDate(payload.date);
-        const amount = Number(payload.amount);
-        const createdAt = new Date().toISOString();
-        const actionLabel = payload.isRepayment ? 'Repayment' : 'Loan';
-        const memoSuffix = payload.notes?.trim() ? ` - ${payload.notes.trim()}` : '';
-
-        const senderEntry: PersonalFinance = {
-            id: crypto.randomUUID(),
-            owner: payload.fromOwner,
-            type: 'expense',
-            category: 'Loan',
-            amount,
-            date: cleanDate,
-            notes: `[LOAN] ${actionLabel} to ${payload.toOwner} ${memoSuffix}`,
-            createdAt,
-        };
-
-        const receiverEntry: PersonalFinance = {
-            id: crypto.randomUUID(),
-            owner: payload.toOwner,
-            type: 'income',
-            category: 'Loan',
-            amount,
-            date: cleanDate,
-            notes: `[LOAN] ${actionLabel} from ${payload.fromOwner} ${memoSuffix}`,
-            createdAt,
-        };
-
-        await Promise.all([
-            appendSheetRow(
-                SPREADSHEET_ID,
-                [
-                    senderEntry.id,
-                    senderEntry.owner,
-                    senderEntry.type,
-                    senderEntry.category,
-                    senderEntry.amount,
-                    cleanDate,
-                    senderEntry.notes,
-                    '',
-                    '',
-                ],
-                "'Personal_Transactions'!A1"
-            ),
-            appendSheetRow(
-                SPREADSHEET_ID,
-                [
-                    receiverEntry.id,
-                    receiverEntry.owner,
-                    receiverEntry.type,
-                    receiverEntry.category,
-                    receiverEntry.amount,
-                    cleanDate,
-                    receiverEntry.notes,
-                    '',
-                    '',
-                ],
-                "'Personal_Transactions'!A1"
-            ),
-        ]);
-
-        personalFinances.value = [...personalFinances.value, senderEntry, receiverEntry];
-        await db.personalFinances.bulkPut([senderEntry, receiverEntry]);
-    }
     async function addSharedTransaction(payload: Omit<SharedFinance, 'id'>): Promise<void> {
         const id = crypto.randomUUID();
         const cleanDate = normalizeDate(payload.date);
@@ -443,8 +380,14 @@ export function usePersonalFinance(
         id: string,
         payload: Omit<PersonalFinance, 'id'>
     ): Promise<void> {
+        const existing = personalFinances.value.find((i) => i.id === id);
         const cleanDate = normalizeDate(payload.date);
-        const updatedRecord: PersonalFinance = { ...payload, id, date: cleanDate };
+        const updatedRecord: PersonalFinance = {
+            ...payload,
+            id,
+            date: cleanDate,
+            createdAt: existing?.createdAt ?? payload.createdAt,
+        };
 
         await updateSheetRowById(
             SPREADSHEET_ID,
@@ -516,7 +459,6 @@ export function usePersonalFinance(
         updateSharedTransaction,
         deletePersonalTransaction,
         deleteSharedTransaction,
-        getLoansForOwner,
         recordPeerLoan,
     };
 }

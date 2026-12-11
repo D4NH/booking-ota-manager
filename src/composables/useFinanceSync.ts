@@ -7,6 +7,7 @@ import type {
     ProjectedRecurringItem,
     SavingGoal,
     GoldAsset,
+    LoanAccount,
 } from '@/types/finance';
 import { runWithToast } from '@/utils/toast';
 
@@ -258,16 +259,20 @@ export function useFinanceSync() {
     }
 
     function executePeerLoan(payload: {
-        fromOwner: PersonalFinance['owner'];
-        toOwner: PersonalFinance['owner'];
+        fromOwner: LoanAccount;
+        toOwner: LoanAccount;
         amount: number;
         date: string;
         isRepayment: boolean;
         notes?: string;
     }): Promise<boolean> {
+        const fromLabel =
+            payload.fromOwner === 'Shared' ? 'Shared' : payload.fromOwner.split(' ')[0];
+        const toLabel = payload.toOwner === 'Shared' ? 'Shared' : payload.toOwner.split(' ')[0];
+
         return runWithToast(() => financeStore.recordPeerLoan(payload), {
             loadingTitle: payload.isRepayment ? 'Recording Repayment...' : 'Recording Loan...',
-            loadingDesc: `Syncing dual entries between ${payload.fromOwner.split(' ')[0]} and ${payload.toOwner.split(' ')[0]}.`,
+            loadingDesc: `Syncing dual entries between ${fromLabel} and ${toLabel}.`,
             successTitle: payload.isRepayment ? 'Repayment Recorded' : 'Loan Recorded',
             successDesc: `Logged ${payload.isRepayment ? 'repayment' : 'loan'} across both ledgers.`,
             errorTitle: 'Sync Failed',

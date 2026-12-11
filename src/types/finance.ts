@@ -32,8 +32,35 @@ export type Property = FinanceProperty;
 export type PersonalOwner = 'Danh Nguyen' | 'Citra Ayu Wardani';
 export type TransactionType = 'income' | 'fixed_cost' | 'expense';
 
-export type PersonalCategory =
-    'Creditcard' | 'Gold' | 'Loan' | 'Other' | 'Payout' | 'Savings' | 'Subscriptions' | string;
+export const CATEGORIES_PERSONAL = [
+    'Creditcard',
+    'Food & Drinks',
+    'Groceries',
+    'Investments',
+    'Loan',
+    'Other',
+    'Savings',
+    'Subscription',
+    'Travel & Transport',
+] as const;
+
+export const CATEGORIES_SHARED = [
+    'BPJS',
+    'Electricity',
+    'Food & Drinks',
+    'Groceries',
+    'House',
+    'Internet',
+    'Investments',
+    'Kirana',
+    'Loan',
+    'Other',
+    'Subscription',
+    'Travel & Transport',
+] as const;
+
+export type PersonalCategory = (typeof CATEGORIES_PERSONAL)[number] | (string & {});
+export type SharedCategory = (typeof CATEGORIES_SHARED)[number] | (string & {});
 
 export interface PersonalFinance {
     id: string;
@@ -66,19 +93,6 @@ export interface AggregatedSavingsAccount {
     lastUpdated: string;
     transactionCount: number;
 }
-
-export type SharedCategory =
-    | 'BPJS'
-    | 'Creditcard'
-    | 'Electricity'
-    | 'House'
-    | 'Internet'
-    | 'Investments'
-    | 'Kirana'
-    | 'Mai House Jogja Share'
-    | 'Other'
-    | 'Subscriptions'
-    | string;
 
 export interface SharedFinance {
     id: string;
@@ -141,7 +155,7 @@ export interface BrandGoldBreakdown {
     buyPriceTotal: number;
     valuation: number;
     unrealizedPnL: number;
-    pctOfTotal: number; // e.g. 50.0 (percentage of grams)
+    pctOfTotal: number;
     certificateCount: number;
     color: string;
 }
@@ -155,9 +169,9 @@ export interface AccountGoldBreakdown {
     valuation: number;
     unrealizedPnL: number;
     pnLPct: number;
-    pctOfTotal: number; // percentage of total gold reserve
+    pctOfTotal: number;
     certificateCount: number;
-    brands: BrandGoldBreakdown[]; // Brand distribution specific to this account
+    brands: BrandGoldBreakdown[];
 }
 
 export type RecurrenceFrequency = 'monthly' | 'yearly';
@@ -192,11 +206,11 @@ export interface SbnInvestment {
     series: SbnSeries;
     owner: PersonalOwner | 'Shared';
     principalAmount: number;
-    couponRatePct: number; // 6.45
-    taxRatePct: number; // 10
-    issueDate: string; // "2025-06-25"
-    maturityDate: string; // "2028-06-10"
-    payoutDayOfMonth: number; // 10
+    couponRatePct: number;
+    taxRatePct: number;
+    issueDate: string;
+    maturityDate: string;
+    payoutDayOfMonth: number;
     active: boolean;
     notes?: string;
 }
@@ -216,13 +230,13 @@ export interface InvestmentPortfolioSummary {
 
 export interface AccountSbnBreakdown {
     owner: PersonalOwner | 'Shared';
-    label: string; // 'Danh', 'Citra', 'Shared'
+    label: string;
     badgeClass: string;
     principalAmount: number;
     monthlyGrossYield: number;
     monthlyNetYield: number;
     totalCollectedYield: number;
-    pctOfTotal: number; // percentage of total SBN portfolio
+    pctOfTotal: number;
     activeCount: number;
     investments: SbnInvestment[];
 }
@@ -232,16 +246,16 @@ export interface SavingGoal {
     name: string;
     owner: PersonalOwner | 'Shared';
     targetAmount: number;
-    priority?: number; // Optional priority ordering (1, 2, 3...)
-    deadline?: string; // "YYYY-MM-DD"
+    priority?: number;
+    deadline?: string;
     notes?: string;
 }
 
 export interface ComputedSavingGoal extends SavingGoal {
-    allocatedAmount: number; // Dynamically allocated from savings pool
-    progressPct: number; // 0 - 100% (Strictly capped)
-    isCompleted: boolean; // true when allocatedAmount >= targetAmount
-    remainingAmount: number; // targetAmount - allocatedAmount
+    allocatedAmount: number;
+    progressPct: number;
+    isCompleted: boolean;
+    remainingAmount: number;
 }
 
 export interface OwnerMonthlyMetrics {
@@ -267,12 +281,14 @@ export interface PropertyMonthlyMetrics {
     expenseGrowthPct: number | null;
 }
 
+export type LoanAccount = PersonalOwner | 'Shared';
+
 export interface OwnerLoanSummary {
     key: string;
-    owner: PersonalOwner;
-    counterparty: PersonalOwner;
+    owner: LoanAccount;
+    counterparty: LoanAccount;
     totalLentOrBorrowed: number;
     totalRepaid: number;
-    remainingBalance: number; // > 0 = they owe you (receivable); < 0 = you owe them (debt)
+    remainingBalance: number;
     progressPct: number;
 }
