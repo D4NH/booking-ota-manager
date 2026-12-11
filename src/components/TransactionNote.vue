@@ -6,7 +6,8 @@ interface NoteIconRule {
     id: string;
     pattern: RegExp;
     icon: Component;
-    size: number;
+    size?: number;
+    strokeWidth?: number;
     tooltip: string;
     className: string;
     stripMatch?: boolean;
@@ -21,7 +22,6 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         id: 'recurring',
         pattern: /\[RECURRING\]/i,
         icon: RefreshCw,
-        size: 14,
         tooltip: 'Recurring Commitment',
         className: 'text-lime-400',
         stripMatch: true,
@@ -30,7 +30,6 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         id: 'payout',
         pattern: /\bpayout\b/i,
         icon: ArrowRightLeft,
-        size: 14,
         tooltip: 'Owner Payout',
         className: 'text-lime-400',
     },
@@ -38,7 +37,8 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         id: 'loan',
         pattern: /\[LOAN\]/i,
         icon: HandCoins,
-        size: 16,
+        size: 18,
+        strokeWidth: 1,
         tooltip: 'Loan Repayment',
         className: 'text-lime-400',
         stripMatch: true,
@@ -48,7 +48,7 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         pattern: /\[SAVINGS\]/i,
         icon: PiggyBank,
         size: 16,
-        tooltip: 'Loan Repayment',
+        tooltip: 'Transfer to Savings',
         className: 'text-lime-400',
         stripMatch: true,
     },
@@ -81,7 +81,8 @@ const cleanNote = computed<string>(() => {
             :class="rule.className">
             <component
                 :is="rule.icon"
-                :size="rule.size" />
+                :size="rule.size"
+                :stroke-width="rule.strokeWidth" />
         </span>
         <span v-if="cleanNote">{{ cleanNote }}</span>
     </span>
