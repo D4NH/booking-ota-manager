@@ -38,7 +38,7 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         pattern: /\[LOAN\]/i,
         icon: HandCoins,
         size: 18,
-        strokeWidth: 1,
+        strokeWidth: 1.4,
         tooltip: 'Loan Repayment',
         className: 'text-lime-400',
         stripMatch: true,
