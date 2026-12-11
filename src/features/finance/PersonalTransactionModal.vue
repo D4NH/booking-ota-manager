@@ -14,15 +14,25 @@ import {
     type SharedFinance,
     type PersonalOwner,
     type LoanAccount,
+    type OwnerLoanSummary,
+    type LoanActionMode,
+    type ActiveLoan,
 } from '@/types/finance';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import TextInput from '@/components/ui/TextInput.vue';
+import LoanDetailsCard from '@/features/finance/LoanDetailsCard.vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
     itemToEdit?: PersonalFinance | SharedFinance | null;
+    activeLoans?: OwnerLoanSummary[];
+    initialLoanPreset?: {
+        mode: LoanActionMode;
+        loanKey?: string;
+    } | null;
 }
 
 interface SelectOption<T = string> {
@@ -46,10 +56,15 @@ const BASE_ENTRY_TYPES: SelectOption[] = [
 const LOAN_ACCOUNTS: readonly SelectOption<LoanAccount>[] = [
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
-    { label: 'Shared Household', value: 'Shared' },
+    { label: 'Shared', value: 'Shared' },
 ];
 
-const { owner = 'Danh Nguyen', itemToEdit = null } = defineProps<Props>();
+const {
+    owner = 'Danh Nguyen',
+    itemToEdit = null,
+    activeLoans = [],
+    initialLoanPreset = null,
+} = defineProps<Props>();
 const emit = defineEmits<{
     closed: [];
     'delete-item': [PersonalFinance | SharedFinance];
@@ -74,8 +89,9 @@ const { isLoading } = storeToRefs(financeStore);
 const formType = ref<TransactionType>('expense');
 const formCategory = ref<string>(DEFAULT_PERSONAL_CATEGORY);
 const formSavingsInstitution = ref<string>('BCA');
+const formLoanMode = ref<LoanActionMode>('lend');
 const formLoanCounterparty = ref<LoanAccount>(getDefaultLoanCounterparty(owner));
-const formIsLoanRepayment = ref<boolean>(false);
+const formSelectedLoanKey = ref<string | null>(null);
 const formAmount = ref<number | null>(null);
 const formDate = ref<string>(getCurrentDate());
 const formNotes = ref<string>('');
@@ -85,21 +101,44 @@ const isEditing = computed<boolean>(() => Boolean(itemToEdit));
 const isSavingsCategory = computed<boolean>(
     () => formCategory.value.trim().toLowerCase() === 'savings'
 );
-const isTypeDisabled = computed<boolean>(
-    () => !FLEXIBLE_TYPE_CATEGORIES.has(formCategory.value.trim().toLowerCase())
-);
 const isLoanEntry = computed<boolean>(
     () => !isEditing.value && formCategory.value.trim().toLowerCase() === 'loan'
 );
-const loanCounterpartyOptions = computed<SelectOption<LoanAccount>[]>(() =>
-    LOAN_ACCOUNTS.filter((acc) => acc.value !== owner)
+const isTypeDisabled = computed<boolean>(
+    () =>
+        isLoanEntry.value || !FLEXIBLE_TYPE_CATEGORIES.has(formCategory.value.trim().toLowerCase())
 );
-const loanCounterpartyLabel = computed<string>(() => {
-    if (formType.value === 'income') {
-        return formIsLoanRepayment.value ? 'Repayment From' : 'Borrowed From';
-    }
-    return formIsLoanRepayment.value ? 'Repaid To' : 'Lent To';
-});
+const activeAccountLabel = computed<string>(
+    () => LOAN_ACCOUNTS.find((acc) => acc.value === owner)?.label ?? owner
+);
+const loanCounterpartyList = computed<{ id: LoanAccount; name: string }[]>(() =>
+    LOAN_ACCOUNTS.filter((acc) => acc.value !== owner).map((acc) => ({
+        id: acc.value,
+        name: acc.label,
+    }))
+);
+const mappedActiveLoans = computed<(ActiveLoan & { rawCounterparty: LoanAccount })[]>(() =>
+    activeLoans.map((loan) => {
+        const counterpartyLabel =
+            LOAN_ACCOUNTS.find((acc) => acc.value === loan.counterparty)?.label ??
+            loan.counterparty;
+        const isReceivable = loan.remainingBalance > 0;
+
+        return {
+            id: loan.key,
+            label: isReceivable
+                ? `${counterpartyLabel} owes ${activeAccountLabel.value}`
+                : `${activeAccountLabel.value} owes ${counterpartyLabel}`,
+            counterparty: counterpartyLabel,
+            rawCounterparty: loan.counterparty,
+            direction: isReceivable ? 'receivable' : 'payable',
+            remainingBalance: Math.abs(loan.remainingBalance),
+        };
+    })
+);
+const selectedLoan = computed(() =>
+    mappedActiveLoans.value.find((loan) => loan.id === formSelectedLoanKey.value)
+);
 const availableEntryTypes = computed<SelectOption[]>(() => {
     if (itemToEdit?.type === 'fixed_cost') {
         return [...BASE_ENTRY_TYPES, { label: 'Fixed Cost', value: 'fixed_cost' }];
@@ -125,10 +164,17 @@ const availableCategories = computed<SelectOption[]>(() => {
 const defaultCategory = computed<string>(() =>
     owner === 'Shared' ? DEFAULT_SHARED_CATEGORY : DEFAULT_PERSONAL_CATEGORY
 );
+const submitButtonLabel = computed<string>(() => {
+    if (isEditing.value) return 'Save Changes';
+    if (!isLoanEntry.value) return 'Add Entry';
+    if (formLoanMode.value === 'payback') return 'Record Payback';
+    if (formLoanMode.value === 'borrow') return 'Record Borrowed';
+    return 'Create Loan';
+});
 
 watch(
-    () => [isOpen.value, itemToEdit, owner] as const,
-    ([open, item, currentOwner]) => {
+    () => [isOpen.value, itemToEdit, owner, initialLoanPreset] as const,
+    ([open, item, currentOwner, preset]) => {
         if (!open) return;
 
         if (item) {
@@ -141,12 +187,21 @@ watch(
                 'savingsInstitution' in item && item.savingsInstitution
                     ? item.savingsInstitution
                     : 'BCA';
+        } else if (preset) {
+            formCategory.value = 'Loan';
+            formLoanMode.value = preset.mode;
+            formLoanCounterparty.value = getDefaultLoanCounterparty(currentOwner);
+            formSelectedLoanKey.value = preset.loanKey ?? mappedActiveLoans.value[0]?.id ?? null;
+            formAmount.value = null;
+            formDate.value = getCurrentDate();
+            formNotes.value = '';
         } else {
             formType.value = 'expense';
             formCategory.value = defaultCategory.value;
             formSavingsInstitution.value = 'BCA';
+            formLoanMode.value = 'payback';
             formLoanCounterparty.value = getDefaultLoanCounterparty(currentOwner);
-            formIsLoanRepayment.value = false;
+            formSelectedLoanKey.value = mappedActiveLoans.value[0]?.id ?? null;
             formAmount.value = null;
             formDate.value = getCurrentDate();
             formNotes.value = '';
@@ -167,10 +222,30 @@ watch(formCategory, (newCat) => {
 
     if (normalized === 'creditcard' && !isEditing.value) {
         formNotes.value = `Debt ${getPreviousMonthName()}`;
-    } else if (normalized === 'loan' && formLoanCounterparty.value === owner) {
-        formLoanCounterparty.value = getDefaultLoanCounterparty(owner);
+    } else if (normalized === 'loan') {
+        if (formLoanCounterparty.value === owner) {
+            formLoanCounterparty.value = getDefaultLoanCounterparty(owner);
+        }
+        if (!formSelectedLoanKey.value) {
+            formSelectedLoanKey.value = mappedActiveLoans.value[0]?.id ?? null;
+        }
     }
 });
+watch(
+    [isLoanEntry, formLoanMode, selectedLoan],
+    ([isLoan, mode, loan]) => {
+        if (!isLoan) return;
+
+        if (mode === 'lend') {
+            formType.value = 'expense';
+        } else if (mode === 'borrow') {
+            formType.value = 'income';
+        } else if (mode === 'payback') {
+            formType.value = loan?.direction === 'payable' ? 'expense' : 'income';
+        }
+    },
+    { immediate: true }
+);
 
 function getDefaultLoanCounterparty(activeOwner: PersonalOwner | 'Shared'): LoanAccount {
     if (activeOwner === 'Danh Nguyen') return 'Citra Ayu Wardani';
@@ -216,17 +291,25 @@ async function submitRecord(): Promise<void> {
                 });
             }
         } else if (isLoanEntry.value) {
-            const fromOwner: LoanAccount =
-                formType.value === 'income' ? formLoanCounterparty.value : owner;
-            const toOwner: LoanAccount =
-                formType.value === 'income' ? owner : formLoanCounterparty.value;
+            const isRepayment = formLoanMode.value === 'payback';
+            let fromOwner: LoanAccount;
+            let toOwner: LoanAccount;
+
+            if (isRepayment && selectedLoan.value) {
+                const otherParty = selectedLoan.value.rawCounterparty;
+                fromOwner = selectedLoan.value.direction === 'receivable' ? otherParty : owner;
+                toOwner = selectedLoan.value.direction === 'receivable' ? owner : otherParty;
+            } else {
+                fromOwner = formLoanMode.value === 'borrow' ? formLoanCounterparty.value : owner;
+                toOwner = formLoanMode.value === 'borrow' ? owner : formLoanCounterparty.value;
+            }
 
             success = await executePeerLoan({
                 fromOwner,
                 toOwner,
                 amount: resolvedAmount,
                 date: formDate.value,
-                isRepayment: formIsLoanRepayment.value,
+                isRepayment,
                 notes: resolvedNotes || undefined,
             });
         } else if (owner === 'Shared') {
@@ -313,32 +396,13 @@ async function submitRecord(): Promise<void> {
                             </p>
                         </div>
 
-                        <div
+                        <LoanDetailsCard
                             v-if="isLoanEntry"
-                            class="space-y-2.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
-                            <SelectDropdown
-                                v-model="formLoanCounterparty"
-                                :input-label="loanCounterpartyLabel"
-                                :options="loanCounterpartyOptions" />
-                            <label
-                                class="flex cursor-pointer items-center gap-2 text-xs text-mist-300">
-                                <input
-                                    v-model="formIsLoanRepayment"
-                                    type="checkbox"
-                                    class="accent-lime-400" />
-                                <span>This is a repayment toward an existing loan</span>
-                            </label>
-                            <p class="font-mono text-[11px] text-mist-400">
-                                Syncs mirrored entries on both
-                                {{ owner === 'Shared' ? 'Shared' : owner.split(' ')[0] }} and
-                                {{
-                                    formLoanCounterparty === 'Shared'
-                                        ? 'Shared'
-                                        : formLoanCounterparty.split(' ')[0]
-                                }}
-                                ledgers.
-                            </p>
-                        </div>
+                            v-model:mode="formLoanMode"
+                            v-model:counterparty-id="formLoanCounterparty"
+                            v-model:selected-loan-id="formSelectedLoanKey"
+                            :active-loans="mappedActiveLoans"
+                            :counterparties="loanCounterpartyList" />
 
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <DatePicker
@@ -348,7 +412,7 @@ async function submitRecord(): Promise<void> {
                             <TextInput
                                 id="personalAmount"
                                 v-model.number="formAmount"
-                                input-label="Amount"
+                                :input-label="formCategory === 'Loan' ? 'Loan Amount' : 'Amount'"
                                 type="number"
                                 placeholder="100.000"
                                 required>
@@ -388,7 +452,7 @@ async function submitRecord(): Promise<void> {
                                 <AppButton
                                     type="submit"
                                     :disabled="isLoading || isSubmitting"
-                                    :label="isEditing ? 'Save Changes' : 'Add Entry'">
+                                    :label="submitButtonLabel">
                                     <template
                                         v-if="isSubmitting"
                                         #icon>

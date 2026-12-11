@@ -139,7 +139,7 @@ function handleClick(event: MouseEvent): void {
 <template>
     <button
         :type="type"
-        class="h-[30px]"
+        class="h-7.5"
         :class="buttonClass"
         :disabled="disabled"
         :aria-label="variant === 'icon' ? label : undefined"

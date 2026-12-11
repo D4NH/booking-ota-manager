@@ -292,3 +292,19 @@ export interface OwnerLoanSummary {
     remainingBalance: number;
     progressPct: number;
 }
+
+export type LoanActionMode = 'lend' | 'borrow' | 'payback';
+
+export interface LoanFormState {
+    mode: LoanActionMode;
+    counterpartyId: string;
+    selectedLoanId: string | null;
+}
+
+export interface ActiveLoan {
+    id: string;
+    label: string;
+    counterparty: string;
+    direction: 'receivable' | 'payable';
+    remainingBalance: number;
+}

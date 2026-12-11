@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-    ArrowRight,
-    BanknoteArrowDown,
-    BanknoteArrowUp,
-    PenSquare,
-    Plus,
-    RefreshCw,
-    Trash,
-    ListX,
-    Coins,
-    X,
-} from '@lucide/vue';
+import { BanknoteArrowDown, PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -22,15 +11,16 @@ import type {
     OwnerTransfer,
     ProjectedRecurringItem,
     LoanAccount,
+    LoanActionMode,
     OwnerLoanSummary,
 } from '@/types/finance';
 import { formatDate, getCurrentDate } from '@/utils/date';
 import { sortNewestFirst } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
-import DatePicker from '@/components/ui/DatePicker.vue';
-import TextInput from '@/components/ui/TextInput.vue';
+
 import TransactionNote from '@/components/TransactionNote.vue';
 import RecurringChecklist from '@/features/finance/RecurringChecklist.vue';
 import PersonalTransactionModal from '@/features/finance/PersonalTransactionModal.vue';
@@ -52,20 +42,12 @@ const REGEX_EXPLICIT_REPAY_PREFIX = /^\[LOAN(?::[^\]]+)?\]\s*Repayment\b/i;
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const {
-    removePersonalTransaction,
-    removeSharedTransaction,
-    executeOwnerTransfer,
-    executePeerLoan,
-} = useFinanceSync();
+const { removePersonalTransaction, removeSharedTransaction, executeOwnerTransfer } =
+    useFinanceSync();
 
 useEscapeKey(closeSharedTransferModal, {
     enabled: () => isTransferModalOpen.value,
     disabled: () => isTransferring.value,
-});
-useEscapeKey(closeRepayModal, {
-    enabled: () => isRepayModalOpen.value,
-    disabled: () => isSubmittingRepay.value,
 });
 
 const isModalOpen = ref<boolean>(false);
@@ -76,12 +58,7 @@ const transferAmount = ref<number>(0);
 const transferDate = ref<string>(getCurrentDate());
 const transferNotes = ref<string>('Remaining property profit allocation');
 const isTransferring = ref<boolean>(false);
-const isRepayModalOpen = ref<boolean>(false);
-const activeLoan = ref<OwnerLoanSummary | null>(null);
-const repayAmount = ref<number | null>(null);
-const repayDate = ref<string>(getCurrentDate());
-const repayNotes = ref<string>('');
-const isSubmittingRepay = ref<boolean>(false);
+const loanPreset = ref<{ mode: LoanActionMode; loanKey?: string } | null>(null);
 
 const allLoanEntries = computed<LoanLedgerEntry[]>(() => {
     const entries: LoanLedgerEntry[] = [];
@@ -172,14 +149,7 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
 
     return result;
 });
-const repayParties = computed<{ from: LoanAccount; to: LoanAccount } | null>(() => {
-    if (!activeLoan.value) return null;
-    const isOwedByOwner = activeLoan.value.remainingBalance < 0;
-    return {
-        from: isOwedByOwner ? activeLoan.value.owner : activeLoan.value.counterparty,
-        to: isOwedByOwner ? activeLoan.value.counterparty : activeLoan.value.owner,
-    };
-});
+
 const currentList = computed<(PersonalFinance | SharedFinance)[]>(() => {
     if (owner === 'Shared') {
         return [...financeStore.filteredSharedFinances].sort(sortNewestFirst);
@@ -284,11 +254,10 @@ function formatAccountName(account: LoanAccount): string {
     if (account === 'Shared') return 'Shared';
     return account.split(' ')[0] || account;
 }
-function formatFullAccountName(account: LoanAccount): string {
-    return account === 'Shared' ? 'Shared Household' : account;
-}
+
 function openAddModal(): void {
     editingItem.value = null;
+    loanPreset.value = null;
     isModalOpen.value = true;
 }
 function openEditModal(item: PersonalFinance | SharedFinance): void {
@@ -305,6 +274,7 @@ async function handleDelete(item: PersonalFinance | SharedFinance): Promise<void
 }
 function handleCloseModal(): void {
     editingItem.value = null;
+    loanPreset.value = null;
 }
 function openSharedTransferModal(): void {
     transferAmount.value = remainingPayoutForShared.value;
@@ -332,52 +302,6 @@ async function handleConfirmSharedTransfer(): Promise<void> {
         }
     } finally {
         isTransferring.value = false;
-    }
-}
-function openRepayModal(loan: OwnerLoanSummary): void {
-    activeLoan.value = loan;
-    repayAmount.value = null;
-    repayDate.value = getCurrentDate();
-    repayNotes.value = '';
-    isRepayModalOpen.value = true;
-}
-function closeRepayModal(): void {
-    isRepayModalOpen.value = false;
-    activeLoan.value = null;
-    repayAmount.value = null;
-    repayNotes.value = '';
-}
-function fillFullRepayAmount(): void {
-    if (!activeLoan.value) return;
-    repayAmount.value = Math.abs(activeLoan.value.remainingBalance);
-}
-async function handleConfirmRepay(): Promise<void> {
-    if (
-        !activeLoan.value ||
-        !repayParties.value ||
-        !repayAmount.value ||
-        repayAmount.value <= 0 ||
-        !repayDate.value ||
-        isSubmittingRepay.value
-    ) {
-        return;
-    }
-
-    isSubmittingRepay.value = true;
-    try {
-        const success = await executePeerLoan({
-            fromOwner: repayParties.value.from,
-            toOwner: repayParties.value.to,
-            amount: repayAmount.value,
-            date: repayDate.value,
-            isRepayment: true,
-            notes: repayNotes.value.trim() || undefined,
-        });
-        if (success) {
-            closeRepayModal();
-        }
-    } finally {
-        isSubmittingRepay.value = false;
     }
 }
 </script>
@@ -411,6 +335,7 @@ async function handleConfirmRepay(): Promise<void> {
             </div>
         </div>
 
+        <!-- Surplus Card-->
         <div
             v-if="owner === 'Shared' && propertyProfitTotal > 0"
             class="mb-3 shrink-0 rounded-md border border-mist-800 bg-mist-900/90 p-3 shadow-sm">
@@ -451,6 +376,7 @@ async function handleConfirmRepay(): Promise<void> {
                     <AppButton
                         label="Transfer to Shared"
                         color="amber"
+                        variant="outline"
                         @click="openSharedTransferModal">
                         <template #icon>
                             <BanknoteArrowDown />
@@ -460,30 +386,37 @@ async function handleConfirmRepay(): Promise<void> {
             </div>
         </div>
 
+        <RecurringChecklist
+            v-if="showRecurring"
+            :owner="owner"
+            class="h-full" />
         <div
-            v-for="loan in activeLoans"
-            :key="loan.key"
-            class="mb-3 shrink-0 rounded-md border border-mist-800 bg-mist-900/90 p-3 shadow-sm">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex-1 space-y-1.5">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-mist-200">
-                            {{
-                                loan.remainingBalance < 0
-                                    ? `${owner === 'Shared' ? 'Shared owes' : 'You owe'} ${formatAccountName(loan.counterparty)}`
-                                    : `${formatAccountName(loan.counterparty)} owes ${owner === 'Shared' ? 'Shared' : 'you'}`
-                            }}
-                        </span>
-                    </div>
+            v-else
+            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            <!-- Loan Bar -->
+            <div
+                v-for="loan in activeLoans"
+                :key="loan.key"
+                class="flex h-12.75 items-center justify-between border-b border-mist-800 px-4 py-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="h-2 w-2 rounded-full bg-lime-400"></span>
+                    <span class="text-xs font-medium text-zinc-200">
+                        {{
+                            loan.remainingBalance < 0
+                                ? `${owner === 'Shared' ? 'Shared owes' : 'You owe'} ${formatAccountName(loan.counterparty)}`
+                                : `${formatAccountName(loan.counterparty)} owes ${owner === 'Shared' ? 'Shared' : 'you'}`
+                        }}
+                    </span>
+                </div>
 
-                    <div class="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-mist-950">
+                <div class="flex max-w-md flex-1 items-center gap-3">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950">
                         <div
                             class="h-full rounded-full transition-all duration-500"
                             :class="loan.remainingBalance < 0 ? 'bg-amber-400' : 'bg-lime-400'"
                             :style="{ width: `${loan.progressPct}%` }" />
                     </div>
-
-                    <p class="font-mono text-[11px] text-mist-400">
+                    <p class="font-mono text-xs whitespace-nowrap text-mist-400">
                         Paid
                         <span class="font-medium text-mist-300">
                             {{ formatIDR(loan.totalRepaid) }}
@@ -495,28 +428,7 @@ async function handleConfirmRepay(): Promise<void> {
                         ({{ loan.progressPct }}%)
                     </p>
                 </div>
-
-                <AppButton
-                    :color="loan.remainingBalance < 0 ? 'amber' : 'lime'"
-                    @click="openRepayModal(loan)">
-                    <template #icon>
-                        <component
-                            :is="loan.remainingBalance < 0 ? BanknoteArrowDown : BanknoteArrowUp"
-                            :size="18" />
-                    </template>
-                    {{ loan.remainingBalance < 0 ? 'Pay Back' : 'Record Payment' }}
-                </AppButton>
             </div>
-        </div>
-
-        <RecurringChecklist
-            v-if="showRecurring"
-            :owner="owner"
-            class="h-full" />
-
-        <div
-            v-else
-            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="currentList.length === 0"
                 class="flex h-full flex-col items-center justify-center space-y-1 text-xs text-mist-400">
@@ -601,9 +513,12 @@ async function handleConfirmRepay(): Promise<void> {
             v-model="isModalOpen"
             :owner="owner"
             :item-to-edit="editingItem"
+            :active-loans="activeLoans"
+            :initial-loan-preset="loanPreset"
             @delete-item="handleDelete"
             @closed="handleCloseModal" />
 
+        <!-- Surplus Modal -->
         <Teleport to="body">
             <div
                 v-if="isTransferModalOpen"
@@ -661,113 +576,6 @@ async function handleConfirmRepay(): Promise<void> {
                             class="cursor-pointer rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-mist-950 transition hover:bg-amber-300 disabled:opacity-50"
                             @click="handleConfirmSharedTransfer">
                             {{ isTransferring ? 'Transferring...' : 'Confirm Transfer' }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
-
-        <Teleport to="body">
-            <div
-                v-if="isRepayModalOpen && activeLoan && repayParties"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-lg animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="ml-1 text-base font-semibold">
-                            {{
-                                activeLoan.remainingBalance < 0
-                                    ? `Repay Loan to ${formatAccountName(activeLoan.counterparty)}`
-                                    : `Record Payment from ${formatAccountName(activeLoan.counterparty)}`
-                            }}
-                        </h2>
-
-                        <AppButton
-                            variant="icon"
-                            @click="closeRepayModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
-                    </div>
-
-                    <div
-                        class="space-y-2 rounded-md border border-mist-800 bg-mist-950/70 p-3 text-xs">
-                        <div class="flex flex-wrap items-center gap-2 font-medium text-mist-200">
-                            <span
-                                class="rounded border border-mist-700 bg-mist-900 px-2 py-0.5 text-amber-300">
-                                {{ formatFullAccountName(repayParties.from) }}
-                            </span>
-                            <ArrowRight class="text-mist-500" />
-                            <span
-                                class="rounded border border-mist-700 bg-mist-900 px-2 py-0.5 text-lime-400">
-                                {{ formatFullAccountName(repayParties.to) }}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center justify-between text-mist-400">
-                            <span>
-                                Remaining balance:
-                                <span class="font-mono font-semibold text-mist-200">
-                                    {{ formatIDR(Math.abs(activeLoan.remainingBalance)) }}
-                                </span>
-                            </span>
-                            <button
-                                type="button"
-                                class="cursor-pointer font-mono text-[11px] font-medium text-lime-400 hover:underline"
-                                @click="fillFullRepayAmount">
-                                Fill full
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3">
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <DatePicker
-                                v-model="repayDate"
-                                input-label="Date"
-                                :select-today-by-default="true" />
-
-                            <TextInput
-                                id="repay-amount"
-                                v-model.number="repayAmount"
-                                input-label="Amount (IDR)"
-                                type="number"
-                                min="1"
-                                :max="Math.abs(activeLoan.remainingBalance)"
-                                placeholder="100.000"
-                                required>
-                                <template #icon>
-                                    <Coins />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <TextInput
-                            id="repay-memo"
-                            v-model.trim="repayNotes"
-                            input-label="Memo"
-                            type="text"
-                            placeholder="..." />
-                    </div>
-
-                    <div class="mt-5 flex items-center justify-end gap-2">
-                        <button
-                            type="button"
-                            :disabled="isSubmittingRepay"
-                            class="cursor-pointer rounded-md border border-mist-700 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-mist-800 disabled:opacity-50"
-                            @click="closeRepayModal">
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="
-                                !repayAmount || repayAmount <= 0 || !repayDate || isSubmittingRepay
-                            "
-                            class="cursor-pointer rounded-md bg-lime-400 px-3 py-1.5 text-xs font-semibold text-mist-950 transition hover:bg-lime-300 disabled:opacity-50"
-                            @click="handleConfirmRepay">
-                            {{ isSubmittingRepay ? 'Saving...' : 'Confirm Payment' }}
                         </button>
                     </div>
                 </div>
