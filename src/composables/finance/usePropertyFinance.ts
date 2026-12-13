@@ -21,7 +21,6 @@ interface RawPropertyBucket {
 }
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
-
 const ELIGIBLE_STATUSES = new Set([
     'Booked',
     'Completed',
@@ -29,6 +28,7 @@ const ELIGIBLE_STATUSES = new Set([
     'Checked-in',
     'No show',
 ]);
+const EMPTY_PROPERTY_METRICS: PropertyMonthlyMetrics = finalizeBucket(createEmptyBucket());
 
 function createEmptyBucket(): RawPropertyBucket {
     return {
@@ -51,8 +51,6 @@ function finalizeBucket(b: RawPropertyBucket): PropertyMonthlyMetrics {
         expenseGrowthPct: calculateGrowthPct(b.expenses, b.prevExpenses),
     };
 }
-
-const EMPTY_PROPERTY_METRICS: PropertyMonthlyMetrics = finalizeBucket(createEmptyBucket());
 
 export function usePropertyFinance(
     sheetPropertyFinances: ShallowRef<PropertyFinance[]>,
@@ -119,7 +117,7 @@ export function usePropertyFinance(
             .filter((item) => isDateInMonth(item.date, selectedMonth.value))
             .sort(sortNewestFirst)
     );
-    const propertyMetricsMap = computed<Map<string, PropertyMonthlyMetrics>>(() => {
+    const propertyMetrics = computed<Map<string, PropertyMonthlyMetrics>>(() => {
         const currentCycle = selectedMonth.value;
         const prevCycle = previousMonth.value;
         const list = unifiedPropertyFinances.value;
@@ -178,11 +176,14 @@ export function usePropertyFinance(
         });
         return result;
     });
+    const allPropertyMetrics = computed<PropertyMonthlyMetrics>(() =>
+        getPropertyFinancialMetrics('all')
+    );
 
     function getPropertyFinancialMetrics(
         propertyId: PropertyId | 'all' | string = 'all'
     ): PropertyMonthlyMetrics {
-        return propertyMetricsMap.value.get(propertyId) ?? EMPTY_PROPERTY_METRICS;
+        return propertyMetrics.value.get(propertyId) ?? EMPTY_PROPERTY_METRICS;
     }
     async function addPropertyTransaction(payload: Omit<PropertyFinance, 'id'>): Promise<void> {
         const id = crypto.randomUUID();
@@ -290,5 +291,6 @@ export function usePropertyFinance(
         addPropertyTransaction,
         updatePropertyTransaction,
         persistDexieBookingsToRemoteSheet,
+        allPropertyMetrics,
     };
 }

@@ -1,4 +1,4 @@
-import { computed, type Ref, type ShallowRef } from 'vue';
+import { computed, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { db } from '@/db';
 import { normalizeDate } from '@/utils/date';
@@ -8,7 +8,9 @@ import type {
     AggregatedSavingsAccount,
     PersonalOwner,
     OwnerMonthlyMetrics,
+    PropertyMonthlyMetrics,
     LoanAccount,
+    OwnerTransfer,
 } from '@/types/finance';
 import {
     REGEX_SAVINGS_TAG,
@@ -18,13 +20,28 @@ import {
 } from '@/utils/finance';
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
+const PERSONAL_PAYOUT_TARGETS = new Set<string>(['Danh Nguyen', 'Citra Ayu Wardani']);
 
+function sumPersonalOwnerPayouts(transfers: OwnerTransfer[], cycle: string): number {
+    let total = 0;
+
+    for (let i = 0; i < transfers.length; i++) {
+        const transfer = transfers[i];
+        if (!transfer?.date || !isDateInMonth(transfer.date, cycle)) continue;
+        if (!PERSONAL_PAYOUT_TARGETS.has(transfer.targetAccount)) continue;
+        total += Number(transfer.amount) || 0;
+    }
+
+    return total;
+}
 function calculateOwnerMetrics(
     personalList: PersonalFinance[],
     sharedList: SharedFinance[],
     owner: PersonalOwner | 'Shared',
     currentCycle: string,
-    prevCycle: string
+    prevCycle: string,
+    propertyMetrics?: PropertyMonthlyMetrics,
+    transfers: OwnerTransfer[] = []
 ): OwnerMonthlyMetrics {
     let inflow = 0;
     let outflow = 0;
@@ -41,6 +58,8 @@ function calculateOwnerMetrics(
         if (!item?.date) continue;
 
         const category = item.category?.toLowerCase().trim();
+        if (owner === 'Shared' && category === 'mai house jogja share') continue;
+
         const amount = Number(item.amount) || 0;
         const isCurrent = isDateInMonth(item.date, currentCycle);
         const isPrev = isDateInMonth(item.date, prevCycle);
@@ -70,6 +89,15 @@ function calculateOwnerMetrics(
         }
     }
 
+    if (owner === 'Shared' && propertyMetrics) {
+        const currentPersonalPayouts = sumPersonalOwnerPayouts(transfers, currentCycle);
+        const prevPersonalPayouts = sumPersonalOwnerPayouts(transfers, prevCycle);
+        const prevPropertyNet = propertyMetrics.prevRevenue - propertyMetrics.prevExpenses;
+
+        inflow += propertyMetrics.netProfit - currentPersonalPayouts;
+        prevInflow += prevPropertyNet - prevPersonalPayouts;
+    }
+
     return {
         inflow,
         outflow,
@@ -87,7 +115,9 @@ export function usePersonalFinance(
     personalFinances: ShallowRef<PersonalFinance[]>,
     sharedFinances: ShallowRef<SharedFinance[]>,
     selectedMonth: Ref<string>,
-    previousMonth: Ref<string>
+    previousMonth: Ref<string>,
+    propertyMetrics: ComputedRef<PropertyMonthlyMetrics>,
+    transfers: ShallowRef<OwnerTransfer[]>
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
 
@@ -172,7 +202,9 @@ export function usePersonalFinance(
             sharedFinances.value,
             'Shared',
             selectedMonth.value,
-            previousMonth.value
+            previousMonth.value,
+            propertyMetrics.value,
+            transfers.value
         )
     );
     const allHouseholdMetrics = computed<OwnerMonthlyMetrics>(() => {

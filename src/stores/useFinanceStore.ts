@@ -58,7 +58,6 @@ function loadCachedJson<T>(key: string, fallback: T): T {
         return fallback;
     }
 }
-
 function getAssetBuybackValuation(
     asset: GoldAsset,
     fallbackPerGram: number,
@@ -81,7 +80,6 @@ function getAssetBuybackValuation(
 
     return Math.round(weight * fallbackPerGram);
 }
-
 function computeBrandDistribution(
     assets: GoldAsset[],
     fallbackPerGram: number,
@@ -162,7 +160,9 @@ export const useFinanceStore = defineStore('finance', () => {
         personalFinances,
         sharedFinances,
         selectedMonth,
-        previousMonth
+        previousMonth,
+        propertyDomain.allPropertyMetrics,
+        transfers
     );
 
     const filteredTransfers = computed<OwnerTransfer[]>(() =>
