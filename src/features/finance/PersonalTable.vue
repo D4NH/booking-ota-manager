@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { BanknoteArrowDown, PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
+import { PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -8,13 +8,12 @@ import type {
     PersonalFinance,
     SharedFinance,
     PersonalOwner,
-    OwnerTransfer,
     ProjectedRecurringItem,
     LoanAccount,
     LoanActionMode,
     OwnerLoanSummary,
 } from '@/types/finance';
-import { formatDate, getCurrentDate } from '@/utils/date';
+import { formatDate } from '@/utils/date';
 import { sortNewestFirst } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
@@ -42,8 +41,7 @@ const REGEX_EXPLICIT_REPAY_PREFIX = /^\[LOAN(?::[^\]]+)?\]\s*Repayment\b/i;
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const { removePersonalTransaction, removeSharedTransaction, executeOwnerTransfer } =
-    useFinanceSync();
+const { removePersonalTransaction, removeSharedTransaction } = useFinanceSync();
 
 useEscapeKey(closeSharedTransferModal, {
     enabled: () => isTransferModalOpen.value,
@@ -54,9 +52,6 @@ const isModalOpen = ref<boolean>(false);
 const editingItem = ref<PersonalFinance | SharedFinance | null>(null);
 const showRecurring = ref<boolean>(false);
 const isTransferModalOpen = ref<boolean>(false);
-const transferAmount = ref<number>(0);
-const transferDate = ref<string>(getCurrentDate());
-const transferNotes = ref<string>('Remaining property profit allocation');
 const isTransferring = ref<boolean>(false);
 const loanPreset = ref<{ mode: LoanActionMode; loanKey?: string } | null>(null);
 
@@ -169,29 +164,6 @@ const totalRecurringCount = computed<number>(() => {
         return i.targetLedger === 'Personal' && i.owner === owner;
     }).length;
 });
-const propertyProfitTotal = computed<number>(() =>
-    Math.max(0, financeStore.getPropertyFinancialMetrics('all').netProfit)
-);
-const danhTransfersTotal = computed<number>(() =>
-    financeStore.filteredTransfers
-        .filter((t: OwnerTransfer) => t.targetAccount === 'Danh Nguyen')
-        .reduce((sum: number, t: OwnerTransfer) => sum + Number(t.amount || 0), 0)
-);
-const citraTransfersTotal = computed<number>(() =>
-    financeStore.filteredTransfers
-        .filter((t: OwnerTransfer) => t.targetAccount === 'Citra Ayu Wardani')
-        .reduce((sum: number, t: OwnerTransfer) => sum + Number(t.amount || 0), 0)
-);
-const sharedTransfersTotal = computed<number>(() =>
-    financeStore.filteredTransfers
-        .filter((t: OwnerTransfer) => t.targetAccount === 'Shared')
-        .reduce((sum: number, t: OwnerTransfer) => sum + Number(t.amount || 0), 0)
-);
-const remainingPayoutForShared = computed<number>(() => {
-    const distributed =
-        danhTransfersTotal.value + citraTransfersTotal.value + sharedTransfersTotal.value;
-    return Math.max(0, propertyProfitTotal.value - distributed);
-});
 
 function matchLoanAccount(raw: string | undefined, activeAccount: LoanAccount): LoanAccount | null {
     const clean = (raw || '').trim();
@@ -276,33 +248,9 @@ function handleCloseModal(): void {
     editingItem.value = null;
     loanPreset.value = null;
 }
-function openSharedTransferModal(): void {
-    transferAmount.value = remainingPayoutForShared.value;
-    transferDate.value = getCurrentDate();
-    transferNotes.value = 'Remaining property net profit allocation';
-    isTransferModalOpen.value = true;
-}
+
 function closeSharedTransferModal(): void {
     isTransferModalOpen.value = false;
-}
-async function handleConfirmSharedTransfer(): Promise<void> {
-    if (transferAmount.value <= 0 || !transferDate.value || isTransferring.value) return;
-
-    isTransferring.value = true;
-    try {
-        const success = await executeOwnerTransfer({
-            sourcePropertyId: 'piyungan',
-            targetAccount: 'Shared',
-            amount: transferAmount.value,
-            date: transferDate.value,
-            notes: transferNotes.value.trim() || 'Remaining property payout',
-        });
-        if (success) {
-            closeSharedTransferModal();
-        }
-    } finally {
-        isTransferring.value = false;
-    }
 }
 </script>
 
@@ -332,57 +280,6 @@ async function handleConfirmSharedTransfer(): Promise<void> {
                         <Plus :stroke-width="3" />
                     </template>
                 </AppButton>
-            </div>
-        </div>
-
-        <!-- Surplus Card-->
-        <div
-            v-if="owner === 'Shared' && propertyProfitTotal > 0"
-            class="mb-3 shrink-0 rounded-md border border-mist-800 bg-mist-900/90 p-3 shadow-sm">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-mist-200">
-                            Property Payout Allocation
-                        </span>
-                        <span
-                            class="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold"
-                            :class="
-                                remainingPayoutForShared > 0
-                                    ? 'border border-amber-400/20 bg-amber-400/10 text-amber-300'
-                                    : 'border border-lime-400/20 bg-lime-400/10 text-lime-400'
-                            ">
-                            {{ remainingPayoutForShared > 0 ? 'Surplus Available' : 'Allocated' }}
-                        </span>
-                    </div>
-                    <p class="mt-1 font-mono text-[11px] text-mist-400">
-                        Net Profit:
-                        <span class="text-mist-200">{{ formatIDR(propertyProfitTotal) }}</span>
-                        &bull; Danh:
-                        <span class="text-lime-400">{{ formatIDR(danhTransfersTotal) }}</span>
-                        &bull; Citra:
-                        <span class="text-sky-300">{{ formatIDR(citraTransfersTotal) }}</span>
-                        &bull; Shared:
-                        <span class="text-amber-300">{{ formatIDR(sharedTransfersTotal) }}</span>
-                    </p>
-                </div>
-
-                <div
-                    v-if="remainingPayoutForShared > 0"
-                    class="flex items-center gap-2">
-                    <span class="font-mono text-xs font-semibold text-amber-300">
-                        {{ formatIDR(remainingPayoutForShared) }}
-                    </span>
-                    <AppButton
-                        label="Transfer to Shared"
-                        color="amber"
-                        variant="outline"
-                        @click="openSharedTransferModal">
-                        <template #icon>
-                            <BanknoteArrowDown />
-                        </template>
-                    </AppButton>
-                </div>
             </div>
         </div>
 
@@ -517,69 +414,5 @@ async function handleConfirmSharedTransfer(): Promise<void> {
             :initial-loan-preset="loanPreset"
             @delete-item="handleDelete"
             @closed="handleCloseModal" />
-
-        <!-- Surplus Modal -->
-        <Teleport to="body">
-            <div
-                v-if="isTransferModalOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-sm rounded-lg border border-mist-700 bg-mist-900 p-5 shadow-2xl">
-                    <h3 class="text-sm font-semibold text-mist-100">Transfer Surplus to Shared</h3>
-                    <p class="mt-1 text-xs text-mist-400">
-                        Allocate residual property profit to the Shared Household ledger.
-                    </p>
-
-                    <div class="mt-4 space-y-3">
-                        <div>
-                            <label class="block text-xs font-medium text-mist-300">
-                                Amount (IDR)
-                            </label>
-                            <input
-                                v-model.number="transferAmount"
-                                type="number"
-                                min="1"
-                                required
-                                class="mt-1 w-full rounded-md border border-mist-700 bg-mist-800 px-3 py-2 font-mono text-xs text-mist-100 transition outline-none focus:border-amber-400" />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-mist-300">
-                                Transfer Date
-                            </label>
-                            <input
-                                v-model="transferDate"
-                                type="date"
-                                required
-                                class="mt-1 w-full rounded-md border border-mist-700 bg-mist-800 px-3 py-2 text-xs text-mist-100 transition outline-none focus:border-amber-400" />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-mist-300">Notes</label>
-                            <input
-                                v-model="transferNotes"
-                                type="text"
-                                placeholder="Remaining property net profit allocation"
-                                class="mt-1 w-full rounded-md border border-mist-700 bg-mist-800 px-3 py-2 text-xs text-mist-100 transition outline-none focus:border-amber-400" />
-                        </div>
-                    </div>
-
-                    <div class="mt-4 flex justify-end gap-2">
-                        <AppButton
-                            label="Cancel"
-                            variant="text"
-                            :disabled="isTransferring"
-                            @click="closeSharedTransferModal" />
-                        <button
-                            type="button"
-                            :disabled="transferAmount <= 0 || !transferDate || isTransferring"
-                            class="cursor-pointer rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-mist-950 transition hover:bg-amber-300 disabled:opacity-50"
-                            @click="handleConfirmSharedTransfer">
-                            {{ isTransferring ? 'Transferring...' : 'Confirm Transfer' }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
     </div>
 </template>
