@@ -262,7 +262,7 @@ async function handleDeleteEntry(): Promise<void> {
                                     @click="closeModal" />
                                 <AppButton
                                     type="submit"
-                                    :disabled="isSubmitting"
+                                    :disabled="isSubmitting || !formPropertyId || !formAmount"
                                     :label="isEditing ? 'Update Record' : 'Add Record'">
                                     <template
                                         v-if="isSubmitting"

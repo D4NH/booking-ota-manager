@@ -454,7 +454,7 @@ async function submitRecord(): Promise<void> {
                                     @click="closeModal" />
                                 <AppButton
                                     type="submit"
-                                    :disabled="isLoading || isSubmitting"
+                                    :disabled="isLoading || isSubmitting || !formAmount"
                                     :label="submitButtonLabel">
                                     <template
                                         v-if="isSubmitting"
