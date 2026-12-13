@@ -143,8 +143,7 @@ const displayValue = computed<string>(() => {
 
     if (singleDate.value) {
         return formatDate(singleDate.value, {
-            shortWeekday: true,
-            shortMonth: true,
+            includeWeekday: true,
             includeYear: true,
         });
     }
@@ -387,7 +386,7 @@ function handleClickOutside(event: MouseEvent): void {
         <button
             ref="triggerButtonRef"
             type="button"
-            class="flex h-8.5 w-full cursor-pointer items-center rounded-md bg-mist-950/50 px-3 py-2 text-left font-mono text-xs text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden"
+            class="flex h-8.5 w-full cursor-pointer items-center rounded-md bg-mist-950/50 px-3 py-2 text-left font-mono text-[13px] text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden"
             :class="[
                 mode === 'month'
                     ? 'justify-center hover:text-lime-400'
