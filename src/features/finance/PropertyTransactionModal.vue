@@ -196,42 +196,42 @@ async function handleDeleteEntry(): Promise<void> {
                     <form
                         class="max-h-[80vh] space-y-4 overflow-y-auto text-xs"
                         @submit.prevent="submitTransaction">
-                        <div class="grid grid-cols-2 gap-3">
-                            <SelectDropdown
-                                v-model="formPropertyId"
-                                input-label="Property Unit"
-                                :options="PROPERTY_OPTIONS" />
+                        <SelectDropdown
+                            v-model="formPropertyId"
+                            input-label="Property Unit"
+                            :options="PROPERTY_OPTIONS" />
 
+                        <div class="grid grid-cols-2 gap-3">
                             <SelectDropdown
                                 v-model="formType"
                                 input-label="Transaction Type"
                                 :options="TRANSACTION_OPTIONS" />
-                        </div>
 
-                        <div class="grid grid-cols-2 gap-3">
                             <SelectDropdown
                                 v-model="formCategory"
                                 input-label="Category"
                                 :options="CATEGORY_OPTIONS" />
+                        </div>
 
+                        <div class="grid grid-cols-2 gap-3">
                             <DatePicker
                                 v-model="formDate"
                                 input-label="Date"
                                 :width="261"
                                 :select-today-by-default="true" />
-                        </div>
 
-                        <TextInput
-                            id="propertyAmount"
-                            v-model.number="formAmount"
-                            input-label="Amount"
-                            type="number"
-                            placeholder="150.000"
-                            required>
-                            <template #icon>
-                                <Coins />
-                            </template>
-                        </TextInput>
+                            <TextInput
+                                id="propertyAmount"
+                                v-model.number="formAmount"
+                                input-label="Amount"
+                                type="number"
+                                placeholder="150.000"
+                                required>
+                                <template #icon>
+                                    <Coins />
+                                </template>
+                            </TextInput>
+                        </div>
 
                         <TextInput
                             id="propertyNotes"

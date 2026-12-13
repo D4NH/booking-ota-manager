@@ -407,7 +407,7 @@ function handleEditProperty(): void {
 
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:grid-rows-2">
             <UpcomingBookings
-                class="xl:row-span-2"
+                class="max-h-[70vh] xl:row-span-2"
                 :limit="15"
                 :bookings="unitBookings"
                 :show-property="false"
