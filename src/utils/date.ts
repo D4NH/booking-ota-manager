@@ -174,7 +174,7 @@ export function formatDate(isoDateStr: string, options: FormatDateOptions = {}):
         const weekdayStyle: 'short' | 'long' =
             options.weekday ?? (options.shortWeekday ? 'short' : 'long');
         const weekdayName = date.toLocaleDateString('en-US', { weekday: weekdayStyle });
-        weekdayPrefix = `${weekdayName} `;
+        weekdayPrefix = `${weekdayName}, `;
     }
 
     const yearSuffix = options.includeYear ? ` ${date.getFullYear()}` : '';
