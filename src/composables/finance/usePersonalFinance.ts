@@ -22,17 +22,66 @@ import {
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
 const PERSONAL_PAYOUT_TARGETS = new Set<string>(['Danh Nguyen', 'Citra Ayu Wardani']);
 
-function sumPersonalOwnerPayouts(transfers: OwnerTransfer[], cycle: string): number {
+function sumPersonalOwnerPayouts(
+    transfers: OwnerTransfer[],
+    cycle?: string,
+    maxCycle?: string
+): number {
     let total = 0;
 
     for (let i = 0; i < transfers.length; i++) {
         const transfer = transfers[i];
-        if (!transfer?.date || !isDateInMonth(transfer.date, cycle)) continue;
+        if (!transfer?.date) continue;
+        if (cycle && !isDateInMonth(transfer.date, cycle)) continue;
+        if (maxCycle && normalizeDate(transfer.date).slice(0, 7) > maxCycle) continue;
         if (!PERSONAL_PAYOUT_TARGETS.has(transfer.targetAccount)) continue;
         total += Number(transfer.amount) || 0;
     }
 
     return total;
+}
+
+function calculateCumulativeNet(
+    personalList: PersonalFinance[],
+    sharedList: SharedFinance[],
+    owner: PersonalOwner | 'Shared',
+    maxCycle: string,
+    allTimePropertyNet = 0,
+    transfers: OwnerTransfer[] = []
+): number {
+    let inflow = 0;
+    let outflow = 0;
+    let savings = 0;
+
+    const items: (PersonalFinance | SharedFinance)[] =
+        owner === 'Shared' ? sharedList : personalList.filter((item) => item.owner === owner);
+
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (!item?.date) continue;
+        if (normalizeDate(item.date).slice(0, 7) > maxCycle) continue;
+
+        const category = item.category?.toLowerCase().trim();
+        if (owner === 'Shared' && category === 'mai house jogja share') continue;
+
+        const amount = Number(item.amount) || 0;
+        if (category === 'savings') {
+            savings += amount;
+        } else if (category !== 'gold' && category !== 'loan') {
+            if (item.type === 'income') {
+                inflow += amount;
+            } else if (item.type === 'expense' || item.type === 'fixed_cost') {
+                outflow += amount;
+            }
+        }
+    }
+
+    if (owner === 'Shared') {
+        const personalPayouts = sumPersonalOwnerPayouts(transfers, undefined, maxCycle);
+        inflow += allTimePropertyNet - personalPayouts;
+    }
+
+    return inflow - outflow - savings;
 }
 function calculateOwnerMetrics(
     personalList: PersonalFinance[],
@@ -117,6 +166,7 @@ export function usePersonalFinance(
     selectedMonth: Ref<string>,
     previousMonth: Ref<string>,
     propertyMetrics: ComputedRef<PropertyMonthlyMetrics>,
+    allTimePropertyNet: ComputedRef<number>,
     transfers: ShallowRef<OwnerTransfer[]>
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
@@ -231,6 +281,37 @@ export function usePersonalFinance(
         };
     });
 
+    const remainingNetByOwner = computed<Record<PersonalOwner | 'Shared', number>>(() => ({
+        'Danh Nguyen': calculateCumulativeNet(
+            personalFinances.value,
+            sharedFinances.value,
+            'Danh Nguyen',
+            selectedMonth.value
+        ),
+        'Citra Ayu Wardani': calculateCumulativeNet(
+            personalFinances.value,
+            sharedFinances.value,
+            'Citra Ayu Wardani',
+            selectedMonth.value
+        ),
+        Shared: calculateCumulativeNet(
+            personalFinances.value,
+            sharedFinances.value,
+            'Shared',
+            selectedMonth.value,
+            allTimePropertyNet.value,
+            transfers.value
+        ),
+    }));
+    const totalRemainingNet = computed<number>(() => {
+        const byOwner = remainingNetByOwner.value;
+        return byOwner['Danh Nguyen'] + byOwner['Citra Ayu Wardani'] + byOwner.Shared;
+    });
+
+    function getOwnerRemainingNet(owner: PersonalOwner | 'Shared' | 'All' = 'All'): number {
+        if (owner === 'All') return totalRemainingNet.value;
+        return remainingNetByOwner.value[owner];
+    }
     function getOwnerFinancialMetrics(
         owner: PersonalOwner | 'Shared' | 'All' = 'All'
     ): OwnerMonthlyMetrics {
@@ -484,6 +565,9 @@ export function usePersonalFinance(
         dynamicSavingsTransactions,
         dynamicSavingsAccounts,
         dynamicTotalSavings,
+        remainingNetByOwner,
+        totalRemainingNet,
+        getOwnerRemainingNet,
         getOwnerFinancialMetrics,
         addPersonalTransaction,
         addSharedTransaction,

@@ -162,6 +162,7 @@ export const useFinanceStore = defineStore('finance', () => {
         selectedMonth,
         previousMonth,
         propertyDomain.allPropertyMetrics,
+        propertyDomain.allTimePropertyNet,
         transfers
     );
 
@@ -1241,6 +1242,9 @@ export const useFinanceStore = defineStore('finance', () => {
         deletePersonalTransaction: personalDomain.deletePersonalTransaction,
         deleteSharedTransaction: personalDomain.deleteSharedTransaction,
         recordPeerLoan: personalDomain.recordPeerLoan,
+        remainingNetByOwner: personalDomain.remainingNetByOwner,
+        totalRemainingNet: personalDomain.totalRemainingNet,
+        getOwnerRemainingNet: personalDomain.getOwnerRemainingNet,
 
         filteredTransfers,
         totalOwnerDraws,

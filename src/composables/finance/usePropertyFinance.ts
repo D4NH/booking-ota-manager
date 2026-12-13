@@ -179,6 +179,27 @@ export function usePropertyFinance(
     const allPropertyMetrics = computed<PropertyMonthlyMetrics>(() =>
         getPropertyFinancialMetrics('all')
     );
+    const allTimePropertyNet = computed<number>(() => {
+        const maxCycle = selectedMonth.value;
+        const list = unifiedPropertyFinances.value;
+        let net = 0;
+
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (!item?.date) continue;
+            if (normalizeDate(item.date).slice(0, 7) > maxCycle) continue;
+
+            const isDraw =
+                item.category === 'Owner Payout Outflow' ||
+                item.category === 'Mai House Jogja Share';
+            if (isDraw) continue;
+
+            const amount = Number(item.amount) || 0;
+            net += item.type === 'income' ? amount : -amount;
+        }
+
+        return net;
+    });
 
     function getPropertyFinancialMetrics(
         propertyId: PropertyId | 'all' | string = 'all'
@@ -292,5 +313,6 @@ export function usePropertyFinance(
         updatePropertyTransaction,
         persistDexieBookingsToRemoteSheet,
         allPropertyMetrics,
+        allTimePropertyNet,
     };
 }
