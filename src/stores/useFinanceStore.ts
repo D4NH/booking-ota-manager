@@ -486,7 +486,7 @@ export const useFinanceStore = defineStore('finance', () => {
         const trimmedNotes = payload.notes?.trim() || '';
         const targetNote = [`Payout from ${sourceProperty}`, trimmedNotes]
             .filter(Boolean)
-            .join(' | ');
+            .join(' - ');
 
         if (payload.targetAccount === 'Split') {
             const owners: PersonalFinance['owner'][] = ['Danh Nguyen', 'Citra Ayu Wardani'];
@@ -496,7 +496,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 const outflowId = crypto.randomUUID();
                 const transferId = crypto.randomUUID();
                 const entryId = crypto.randomUUID();
-                const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' | ');
+                const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' - ');
 
                 tasks.push(
                     appendSheetRow(
@@ -545,7 +545,7 @@ export const useFinanceStore = defineStore('finance', () => {
         const entryId = crypto.randomUUID();
         const noteText = [`Payout to ${payload.targetAccount}`, trimmedNotes]
             .filter(Boolean)
-            .join(' | ');
+            .join(' - ');
 
         const targetTask =
             payload.targetAccount === 'Shared'

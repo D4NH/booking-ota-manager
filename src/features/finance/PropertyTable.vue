@@ -5,6 +5,7 @@ import {
     ArrowRightLeft,
     ChevronLeft,
     ChevronRight,
+    Check,
     ListX,
     PenSquare,
     Plus,
@@ -49,7 +50,7 @@ const { propertyId = 'piyungan' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
 const { removePropertyTransaction } = useFinanceSync();
-const { filteredPropertyFinances } = storeToRefs(financeStore);
+const { filteredPropertyFinances, sheetPropertyFinances } = storeToRefs(financeStore);
 
 const isModalOpen = ref<boolean>(false);
 const isTransferModalOpen = ref<boolean>(false);
@@ -103,18 +104,23 @@ function openEditModal(item: PropertyFinance): void {
     editingItem.value = item;
     isModalOpen.value = true;
 }
-function openTransferModal(): void {
-    transferPrefill.value = propertyId !== 'all' ? { sourcePropertyId: propertyId } : null;
-    isTransferModalOpen.value = true;
+function getCompletedPayout(item: PropertyFinance): PropertyFinance | undefined {
+    const bookingId = item.bookingId?.trim();
+    if (!bookingId) return undefined;
+
+    return sheetPropertyFinances.value.find(
+        (t) => t.category === 'Owner Payout Outflow' && t.notes.includes(bookingId)
+    );
 }
 function openDexieTransferModal(item: PropertyFinance): void {
     const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
+    const bookingId = item.bookingId?.trim();
 
     transferPrefill.value = {
         sourcePropertyId: item.propertyId,
         amount: ownerCut,
         date: item.date,
-        notes: item.notes.trim(),
+        notes: bookingId,
     };
     isTransferModalOpen.value = true;
 }
@@ -145,13 +151,6 @@ function handleCloseTransferModal(): void {
                     @click="openAddModal">
                     <template #icon>
                         <Plus :stroke-width="3" />
-                    </template>
-                </AppButton>
-                <AppButton
-                    label="Transfer Funds"
-                    @click="openTransferModal">
-                    <template #icon>
-                        <ArrowRightLeft />
                     </template>
                 </AppButton>
             </div>
@@ -275,7 +274,14 @@ function handleCloseTransferModal(): void {
                             <div
                                 v-else
                                 class="flex items-center justify-end">
+                                <span
+                                    v-if="getCompletedPayout(item)"
+                                    class="inline-flex items-center gap-1 rounded-xs bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                                    <Check class="h-3 w-3" />
+                                    PAID
+                                </span>
                                 <AppButton
+                                    v-else
                                     variant="icon"
                                     color="lime"
                                     title="Transfer 15% Owner Payout"

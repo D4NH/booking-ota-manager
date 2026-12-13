@@ -102,7 +102,7 @@ export function usePropertyFinance(
                 category: 'Property Payout',
                 amount: payout,
                 date: normalizeDate(b.checkIn),
-                notes: `${b.listing} | ${b.guestName}`,
+                notes: `${b.listing} - ${b.guestName}`,
             });
         }
 
