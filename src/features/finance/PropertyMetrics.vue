@@ -113,9 +113,9 @@ const metrics = computed<PropertyMonthlyMetrics>(() =>
                     class="font-medium"
                     :class="
                         metrics.revenue > 0
-                            ? 'text-rose-400'
+                            ? 'text-emerald-400'
                             : metrics.revenue < 0
-                              ? 'text-emerald-400'
+                              ? 'text-rose-400'
                               : 'text-mist-400'
                     ">
                     {{ metrics.revenue > 0 ? '+' : metrics.revenue < 0 ? '-' : '' }}
