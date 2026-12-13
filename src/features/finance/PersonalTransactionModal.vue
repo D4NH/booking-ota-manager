@@ -189,7 +189,10 @@ watch(
                     : 'BCA';
         } else if (preset) {
             formCategory.value = 'Loan';
-            formLoanMode.value = preset.mode;
+            formLoanMode.value =
+                preset.mode === 'payback' && mappedActiveLoans.value.length === 0
+                    ? 'lend'
+                    : preset.mode;
             formLoanCounterparty.value = getDefaultLoanCounterparty(currentOwner);
             formSelectedLoanKey.value = preset.loanKey ?? mappedActiveLoans.value[0]?.id ?? null;
             formAmount.value = null;
@@ -199,7 +202,7 @@ watch(
             formType.value = 'expense';
             formCategory.value = defaultCategory.value;
             formSavingsInstitution.value = 'BCA';
-            formLoanMode.value = 'payback';
+            formLoanMode.value = mappedActiveLoans.value.length > 0 ? 'payback' : 'lend';
             formLoanCounterparty.value = getDefaultLoanCounterparty(currentOwner);
             formSelectedLoanKey.value = mappedActiveLoans.value[0]?.id ?? null;
             formAmount.value = null;
