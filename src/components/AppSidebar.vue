@@ -286,7 +286,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     v-show="isSidebarOpen && isFinanceOpen"
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
                     <RouterLink
-                        :to="{ name: 'finance-property' }"
+                        to="/finance/property?property=piyungan"
                         class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
                         :class="[
                             route.path === `/finance/property`
