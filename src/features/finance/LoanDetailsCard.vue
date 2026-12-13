@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import type { LoanActionMode, ActiveLoan } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
 
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
+
+interface LoanTab {
+    id: LoanActionMode;
+    label: string;
+}
+
+const BASE_LOAN_TABS: readonly LoanTab[] = [
+    { id: 'lend', label: 'Lend' },
+    { id: 'borrow', label: 'Borrow' },
+];
 
 interface Props {
     activeLoans: ActiveLoan[];
@@ -16,6 +26,9 @@ const mode = defineModel<LoanActionMode>('mode', { default: 'lend' });
 const counterpartyId = defineModel<string>('counterpartyId', { default: '' });
 const selectedLoanId = defineModel<string | null>('selectedLoanId', { default: null });
 
+const loanTabs = computed<readonly LoanTab[]>(() =>
+    activeLoans.length > 0 ? [{ id: 'payback', label: 'Pay' }, ...BASE_LOAN_TABS] : BASE_LOAN_TABS
+);
 const selectedLoan = computed<ActiveLoan | undefined>(() =>
     activeLoans.find((loan) => loan.id === selectedLoanId.value)
 );
@@ -31,17 +44,25 @@ const activeLoanOptions = computed(() =>
         value: property.id,
     }))
 );
+
+watch(
+    [() => activeLoans.length, mode],
+    ([loanCount, currentMode]) => {
+        if (loanCount === 0 && currentMode === 'payback') {
+            mode.value = 'lend';
+        }
+    },
+    { immediate: true }
+);
 </script>
 
 <template>
     <div class="space-y-4 rounded-lg border border-mist-800 bg-mist-950/60 p-4">
-        <div class="-mx-4 -mt-4 grid grid-cols-3 gap-1 rounded-md bg-mist-900 p-1">
+        <div
+            class="-mx-4 -mt-4 grid gap-1 rounded-md bg-mist-900 p-1"
+            :class="`grid-cols-${loanTabs.length}`">
             <button
-                v-for="tab in [
-                    { id: 'payback', label: 'Payback' },
-                    { id: 'lend', label: 'Lend' },
-                    { id: 'borrow', label: 'Borrow' },
-                ] as const"
+                v-for="tab in loanTabs"
                 :key="tab.id"
                 type="button"
                 class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
