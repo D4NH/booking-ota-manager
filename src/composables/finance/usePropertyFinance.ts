@@ -6,7 +6,6 @@ import { normalizeDate } from '@/utils/date';
 import {
     REGEX_MHJ_BOOKING,
     getPreviousMonthStr,
-    isDateInMonth,
     sortNewestFirst,
     calculateGrowthPct,
     calculateTotalOwnerPayout,
@@ -15,42 +14,52 @@ import type { Booking } from '@/types/booking';
 import type { PropertyFinance, PropertyMonthlyMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 
-interface RawPropertyBucket {
+interface MonthlyPropertyBucket {
     revenue: number;
     expenses: number;
     ownerDraws: number;
-    prevRevenue: number;
-    prevExpenses: number;
 }
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
-const EMPTY_PROPERTY_METRICS: PropertyMonthlyMetrics = finalizeBucket(createEmptyBucket());
+const EMPTY_BUCKET: MonthlyPropertyBucket = {
+    revenue: 0,
+    expenses: 0,
+    ownerDraws: 0,
+};
+const EMPTY_PROPERTY_METRICS: PropertyMonthlyMetrics = finalizeBucket(EMPTY_BUCKET, EMPTY_BUCKET);
 
-function createEmptyBucket(): RawPropertyBucket {
+function getMonthKey(dateStr: string): string {
+    if (dateStr.length >= 7 && dateStr[4] === '-') {
+        return dateStr.slice(0, 7);
+    }
+    return normalizeDate(dateStr).slice(0, 7);
+}
+function createEmptyMonthlyBucket(): MonthlyPropertyBucket {
     return {
         revenue: 0,
         expenses: 0,
         ownerDraws: 0,
-        prevRevenue: 0,
-        prevExpenses: 0,
     };
 }
-function finalizeBucket(b: RawPropertyBucket): PropertyMonthlyMetrics {
-    const revenueAfterDraws = b.revenue - calculateTotalOwnerPayout(b.revenue);
-    const prevRevenueAfterDraws = b.prevRevenue - calculateTotalOwnerPayout(b.prevRevenue);
+function finalizeBucket(
+    curr: MonthlyPropertyBucket,
+    prev: MonthlyPropertyBucket
+): PropertyMonthlyMetrics {
+    const revenueAfterDraws = curr.revenue - calculateTotalOwnerPayout(curr.revenue);
+    const prevRevenueAfterDraws = prev.revenue - calculateTotalOwnerPayout(prev.revenue);
 
     return {
-        revenue: b.revenue,
-        expenses: b.expenses,
-        netProfit: b.revenue - b.expenses,
-        ownerDraws: b.ownerDraws,
-        prevRevenue: b.prevRevenue,
-        prevExpenses: b.prevExpenses,
+        revenue: curr.revenue,
+        expenses: curr.expenses,
+        netProfit: curr.revenue - curr.expenses,
+        ownerDraws: curr.ownerDraws,
+        prevRevenue: prev.revenue,
+        prevExpenses: prev.expenses,
         revenueAfterDraws,
-        netProfitAfterDraws: revenueAfterDraws - b.expenses,
-        revenueGrowthPct: calculateGrowthPct(b.revenue, b.prevRevenue),
+        netProfitAfterDraws: revenueAfterDraws - curr.expenses,
+        revenueGrowthPct: calculateGrowthPct(curr.revenue, prev.revenue),
         revenueAfterDrawsGrowthPct: calculateGrowthPct(revenueAfterDraws, prevRevenueAfterDraws),
-        expenseGrowthPct: calculateGrowthPct(b.expenses, b.prevExpenses),
+        expenseGrowthPct: calculateGrowthPct(curr.expenses, prev.expenses),
     };
 }
 function isPropertyDrawOrTransfer(item: PropertyFinance): boolean {
@@ -60,62 +69,21 @@ function isPropertyDrawOrTransfer(item: PropertyFinance): boolean {
         item.category === 'Mai House Jogja Share'
     );
 }
-function computePropertyMetricsMap(
-    list: PropertyFinance[],
-    currentCycle: string,
-    prevCycle: string
-): Map<string, PropertyMonthlyMetrics> {
-    const buckets = new Map<string, RawPropertyBucket>();
-    const allBucket = createEmptyBucket();
-    buckets.set('all', allBucket);
-
-    for (let i = 0; i < list.length; i++) {
-        const item = list[i];
-        if (!item?.date) continue;
-
-        const isCurrent = isDateInMonth(item.date, currentCycle);
-        const isPrev = !isCurrent && isDateInMonth(item.date, prevCycle);
-        if (!isCurrent && !isPrev) continue;
-
-        const propKey = item.propertyId || 'other';
-        let propBucket = buckets.get(propKey);
-        if (!propBucket) {
-            propBucket = createEmptyBucket();
-            buckets.set(propKey, propBucket);
-        }
-
-        const amount = Number(item.amount) || 0;
-        const isDraw = isPropertyDrawOrTransfer(item);
-
-        if (isCurrent) {
-            if (item.category === 'Owner Payout Outflow') {
-                allBucket.ownerDraws += amount;
-                propBucket.ownerDraws += amount;
-            } else if (!isDraw) {
-                if (item.type === 'income') {
-                    allBucket.revenue += amount;
-                    propBucket.revenue += amount;
-                } else if (item.type === 'expense') {
-                    allBucket.expenses += amount;
-                    propBucket.expenses += amount;
-                }
-            }
-        } else if (isPrev && !isDraw) {
-            if (item.type === 'income') {
-                allBucket.prevRevenue += amount;
-                propBucket.prevRevenue += amount;
-            } else if (item.type === 'expense') {
-                allBucket.prevExpenses += amount;
-                propBucket.prevExpenses += amount;
-            }
+function addToMonthlyBucket(
+    bucket: MonthlyPropertyBucket,
+    item: PropertyFinance,
+    amount: number,
+    isDraw: boolean
+): void {
+    if (item.category === 'Owner Payout Outflow') {
+        bucket.ownerDraws += amount;
+    } else if (!isDraw) {
+        if (item.type === 'income') {
+            bucket.revenue += amount;
+        } else if (item.type === 'expense') {
+            bucket.expenses += amount;
         }
     }
-
-    const result = new Map<string, PropertyMonthlyMetrics>();
-    buckets.forEach((bucket, key) => {
-        result.set(key, finalizeBucket(bucket));
-    });
-    return result;
 }
 
 export function usePropertyFinance(
@@ -136,39 +104,11 @@ export function usePropertyFinance(
         }
         return map;
     });
-    const filteredPropertyFinances = computed<PropertyFinance[]>(() =>
-        unifiedPropertyFinances.value
-            .filter((item) => isDateInMonth(item.date, selectedMonth.value))
-            .sort(sortNewestFirst)
-    );
-    const allPropertyMetrics = computed<PropertyMonthlyMetrics>(() =>
-        getPropertyFinancialMetrics('all')
-    );
-    const allTimePropertyNet = computed<number>(() => {
-        const maxCycle = selectedMonth.value;
-        const list = unifiedPropertyFinances.value;
-        let net = 0;
-
-        for (let i = 0; i < list.length; i++) {
-            const item = list[i];
-            if (!item?.date) continue;
-            if (normalizeDate(item.date).slice(0, 7) > maxCycle) continue;
-
-            const isDraw =
-                item.category === 'Owner Payout Outflow' ||
-                item.category === 'Mai House Jogja Share';
-            if (isDraw) continue;
-
-            const amount = Number(item.amount) || 0;
-            net += item.type === 'income' ? amount : -amount;
-        }
-
-        return net;
-    });
-    const syncedSheetPropertyFinances = computed<PropertyFinance[]>(() => {
+    const syncedSheetData = computed<{ items: PropertyFinance[]; recordedIds: Set<string> }>(() => {
         const liveMap = bookingsById.value;
         const list = sheetPropertyFinances.value;
-        const result: PropertyFinance[] = [];
+        const items: PropertyFinance[] = [];
+        const recordedIds = new Set<string>();
 
         for (let i = 0; i < list.length; i++) {
             const item = list[i];
@@ -177,12 +117,16 @@ export function usePropertyFinance(
             const taggedId =
                 item.bookingId?.trim() || REGEX_MHJ_BOOKING.exec(item.notes || '')?.[1]?.trim();
 
+            if (taggedId) {
+                recordedIds.add(taggedId);
+            }
+
             if (item.type === 'income' && taggedId) {
                 const liveBooking = liveMap.get(taggedId);
                 if (liveBooking) {
                     if (liveBooking.status === 'Unavailable') continue;
 
-                    result.push({
+                    items.push({
                         ...item,
                         bookingId: taggedId,
                         propertyId: liveBooking.propertyId,
@@ -193,32 +137,13 @@ export function usePropertyFinance(
                 }
             }
 
-            result.push(item);
+            items.push(item);
         }
 
-        return result;
-    });
-    const recordedBookingIds = computed<Set<string>>(() => {
-        const ids = new Set<string>();
-        const list = sheetPropertyFinances.value;
-
-        for (let i = 0; i < list.length; i++) {
-            const item = list[i];
-            if (!item) continue;
-
-            if (item.bookingId && item.bookingId.trim()) {
-                ids.add(item.bookingId.trim());
-            } else if (item.notes && item.notes.includes('[MHJ-BOOKING:')) {
-                const match = REGEX_MHJ_BOOKING.exec(item.notes);
-                if (match?.[1]?.trim()) {
-                    ids.add(match[1].trim());
-                }
-            }
-        }
-        return ids;
+        return { items, recordedIds };
     });
     const unrecordedBookingRecords = computed<PropertyFinance[]>(() => {
-        const recorded = recordedBookingIds.value;
+        const recorded = syncedSheetData.value.recordedIds;
         const bookings = bookingStore.bookings;
         const result: PropertyFinance[] = [];
 
@@ -247,15 +172,99 @@ export function usePropertyFinance(
         return result;
     });
     const unifiedPropertyFinances = computed<PropertyFinance[]>(() => [
-        ...syncedSheetPropertyFinances.value,
+        ...syncedSheetData.value.items,
         ...unrecordedBookingRecords.value,
     ]);
-    const propertyMetrics = computed<Map<string, PropertyMonthlyMetrics>>(() =>
-        computePropertyMetricsMap(
-            unifiedPropertyFinances.value,
-            selectedMonth.value,
-            previousMonth.value
-        )
+    const filteredPropertyFinances = computed<PropertyFinance[]>(() => {
+        const activeCycle = selectedMonth.value;
+        return unifiedPropertyFinances.value
+            .filter((item) => item.date && getMonthKey(item.date) === activeCycle)
+            .sort(sortNewestFirst);
+    });
+    const metricsByMonth = computed<Map<string, Map<string, MonthlyPropertyBucket>>>(() => {
+        const byMonth = new Map<string, Map<string, MonthlyPropertyBucket>>();
+        const list = unifiedPropertyFinances.value;
+
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (!item?.date) continue;
+
+            const monthKey = getMonthKey(item.date);
+            let monthBuckets = byMonth.get(monthKey);
+            if (!monthBuckets) {
+                monthBuckets = new Map<string, MonthlyPropertyBucket>();
+                monthBuckets.set('all', createEmptyMonthlyBucket());
+                byMonth.set(monthKey, monthBuckets);
+            }
+
+            const propKey = item.propertyId || 'other';
+            let propBucket = monthBuckets.get(propKey);
+            if (!propBucket) {
+                propBucket = createEmptyMonthlyBucket();
+                monthBuckets.set(propKey, propBucket);
+            }
+
+            const allBucket = monthBuckets.get('all')!;
+            const amount = Number(item.amount) || 0;
+            const isDraw = isPropertyDrawOrTransfer(item);
+
+            addToMonthlyBucket(allBucket, item, amount, isDraw);
+            addToMonthlyBucket(propBucket, item, amount, isDraw);
+        }
+
+        return byMonth;
+    });
+    const propertyMetrics = computed<Map<string, PropertyMonthlyMetrics>>(() => {
+        const currMap = metricsByMonth.value.get(selectedMonth.value);
+        const prevMap = metricsByMonth.value.get(previousMonth.value);
+        const result = new Map<string, PropertyMonthlyMetrics>();
+
+        const keys = new Set<string>([
+            ...(currMap ? currMap.keys() : []),
+            ...(prevMap ? prevMap.keys() : []),
+        ]);
+
+        keys.forEach((key) => {
+            result.set(
+                key,
+                finalizeBucket(currMap?.get(key) ?? EMPTY_BUCKET, prevMap?.get(key) ?? EMPTY_BUCKET)
+            );
+        });
+
+        return result;
+    });
+    const allPropertyMetrics = computed<PropertyMonthlyMetrics>(() =>
+        getPropertyFinancialMetrics('all')
+    );
+    const allTimePropertyTotals = computed<{ net: number; netAfterDraws: number }>(() => {
+        const maxCycle = selectedMonth.value;
+        const list = unifiedPropertyFinances.value;
+        let grossRevenue = 0;
+        let expenses = 0;
+
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (!item?.date) continue;
+            if (getMonthKey(item.date) > maxCycle) continue;
+            if (isPropertyDrawOrTransfer(item)) continue;
+
+            const amount = Number(item.amount) || 0;
+            if (item.type === 'income') {
+                grossRevenue += amount;
+            } else if (item.type === 'expense') {
+                expenses += amount;
+            }
+        }
+
+        const revenueAfterDraws = grossRevenue - calculateTotalOwnerPayout(grossRevenue);
+        return {
+            net: grossRevenue - expenses,
+            netAfterDraws: revenueAfterDraws - expenses,
+        };
+    });
+    const allTimePropertyNet = computed<number>(() => allTimePropertyTotals.value.net);
+    const allTimePropertyNetAfterDraws = computed<number>(
+        () => allTimePropertyTotals.value.netAfterDraws
     );
 
     function getPropertyFinancialMetrics(
@@ -265,12 +274,16 @@ export function usePropertyFinance(
         if (!targetMonth || targetMonth === selectedMonth.value) {
             return propertyMetrics.value.get(propertyId) ?? EMPTY_PROPERTY_METRICS;
         }
+
         const prevMonth = getPreviousMonthStr(targetMonth);
-        return (
-            computePropertyMetricsMap(unifiedPropertyFinances.value, targetMonth, prevMonth).get(
-                propertyId
-            ) ?? EMPTY_PROPERTY_METRICS
-        );
+        const currBucket = metricsByMonth.value.get(targetMonth)?.get(propertyId);
+        const prevBucket = metricsByMonth.value.get(prevMonth)?.get(propertyId);
+
+        if (!currBucket && !prevBucket) {
+            return EMPTY_PROPERTY_METRICS;
+        }
+
+        return finalizeBucket(currBucket ?? EMPTY_BUCKET, prevBucket ?? EMPTY_BUCKET);
     }
     function getAnnualRevenueAfterDraws(
         propertyId: PropertyId | 'all' | string = 'all',
@@ -283,7 +296,7 @@ export function usePropertyFinance(
             const item = list[i];
             if (!item?.date) continue;
             if (propertyId !== 'all' && item.propertyId !== propertyId) continue;
-            if (normalizeDate(item.date).slice(0, 4) !== year) continue;
+            if (getMonthKey(item.date).slice(0, 4) !== year) continue;
 
             if (item.type === 'income' && !isPropertyDrawOrTransfer(item)) {
                 grossTotal += Number(item.amount) || 0;
@@ -401,5 +414,6 @@ export function usePropertyFinance(
         persistDexieBookingsToRemoteSheet,
         allPropertyMetrics,
         allTimePropertyNet,
+        allTimePropertyNetAfterDraws,
     };
 }
