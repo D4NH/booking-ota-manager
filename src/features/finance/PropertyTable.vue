@@ -19,7 +19,6 @@ import type { PropertyId } from '@/types/property';
 import { formatDate } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
-
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import CardTitle from '@/components/CardTitle.vue';
@@ -45,6 +44,7 @@ const CATEGORY_OPTIONS: readonly string[] = [
     'Furniture',
     'Taxes, Permits & Insurance',
 ];
+const PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 20, 50];
 
 const { propertyId = 'piyungan' } = defineProps<Props>();
 
@@ -60,6 +60,9 @@ const transferPrefill = ref<Partial<Omit<OwnerTransfer, 'id'>> | null>(null);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(10);
 
+const ownerPayoutOutflows = computed<PropertyFinance[]>(() =>
+    sheetPropertyFinances.value.filter((t) => t.category === 'Owner Payout Outflow')
+);
 const scopedPropertyFinances = computed<PropertyFinance[]>(() => {
     const list = filteredPropertyFinances.value || [];
     if (propertyId === 'all') return list;
@@ -108,9 +111,7 @@ function getCompletedPayout(item: PropertyFinance): PropertyFinance | undefined 
     const bookingId = item.bookingId?.trim();
     if (!bookingId) return undefined;
 
-    return sheetPropertyFinances.value.find(
-        (t) => t.category === 'Owner Payout Outflow' && t.notes.includes(bookingId)
-    );
+    return ownerPayoutOutflows.value.find((t) => t.notes.includes(bookingId));
 }
 function openDexieTransferModal(item: PropertyFinance): void {
     const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
@@ -134,7 +135,7 @@ function handleCloseTransferModal(): void {
 
 <template>
     <div class="flex min-h-0 flex-col">
-        <div class="flex shrink-0 items-center justify-between">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <CardTitle>
                 <template #title>Transaction Overview</template>
                 <template #subtitle>
@@ -157,7 +158,7 @@ function handleCloseTransferModal(): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="displayedTransactions.length === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
@@ -166,9 +167,9 @@ function handleCloseTransferModal(): void {
             </div>
             <table
                 v-else
-                class="w-full table-fixed border-collapse text-left text-sm text-mist-300">
+                class="w-full min-w-[760px] table-fixed border-collapse text-left text-sm text-mist-300">
                 <thead
-                    class="border-b border-mist-800 bg-mist-950/40 text-xs font-bold text-mist-400 uppercase">
+                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-bold text-mist-400 uppercase backdrop-blur-sm">
                     <tr class="h-12">
                         <th class="w-30 px-4 py-2.5">Date</th>
                         <th class="w-30 px-4 py-2.5">Property</th>
@@ -318,7 +319,7 @@ function handleCloseTransferModal(): void {
                         v-model="pageSize"
                         class="rounded-md border border-mist-800 bg-mist-950/50 py-0.5 pr-1.5 pl-1 font-mono text-xs text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden">
                         <option
-                            v-for="opt in [5, 10, 20, 50]"
+                            v-for="opt in PAGE_SIZE_OPTIONS"
                             :key="opt"
                             :value="opt">
                             {{ opt }}
