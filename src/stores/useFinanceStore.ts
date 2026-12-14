@@ -49,6 +49,8 @@ const GOLD_PRICE_TIME_KEY = 'app_gold_price_time';
 const GOLD_RATES_CACHE_KEY = 'app_gold_buyback_rates';
 const GOLD_TABLES_CACHE_KEY = 'app_gold_buyback_tables';
 const DEFAULT_GOLD_PRICE = 2199000;
+const REGEX_SBN_TAG = /SR022|SR021|ORI|SBN/i;
+const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
 
 function loadCachedJson<T>(key: string, fallback: T): T {
     try {
@@ -162,8 +164,7 @@ export const useFinanceStore = defineStore('finance', () => {
         selectedMonth,
         previousMonth,
         propertyDomain.allPropertyMetrics,
-        propertyDomain.allTimePropertyNet,
-        transfers
+        propertyDomain.allTimePropertyNetAfterDraws
     );
 
     const filteredTransfers = computed<OwnerTransfer[]>(() =>
@@ -175,31 +176,57 @@ export const useFinanceStore = defineStore('finance', () => {
         filteredTransfers.value.reduce((sum, item) => sum + Number(item.amount), 0)
     );
 
+    const activeSbnInvestments = computed<SbnInvestment[]>(() =>
+        sbnInvestments.value.filter((s) => s.active)
+    );
     const sbnTotalPrincipal = computed<number>(() =>
-        sbnInvestments.value.filter((s) => s.active).reduce((sum, s) => sum + s.principalAmount, 0)
+        activeSbnInvestments.value.reduce((sum, s) => sum + s.principalAmount, 0)
     );
     const sbnMonthlyGrossYield = computed<number>(() =>
-        sbnInvestments.value
-            .filter((s) => s.active)
-            .reduce((sum, s) => sum + (s.principalAmount * (s.couponRatePct / 100)) / 12, 0)
+        activeSbnInvestments.value.reduce(
+            (sum, s) => sum + (s.principalAmount * (s.couponRatePct / 100)) / 12,
+            0
+        )
     );
     const sbnMonthlyNetYield = computed<number>(() =>
-        sbnInvestments.value
-            .filter((s) => s.active)
-            .reduce((sum, s) => {
-                const gross = (s.principalAmount * (s.couponRatePct / 100)) / 12;
-                return sum + gross * (1 - s.taxRatePct / 100);
-            }, 0)
+        activeSbnInvestments.value.reduce((sum, s) => {
+            const gross = (s.principalAmount * (s.couponRatePct / 100)) / 12;
+            return sum + gross * (1 - s.taxRatePct / 100);
+        }, 0)
     );
+    const sbnCollectedYieldByOwner = computed<Record<PersonalOwner | 'Shared', number>>(() => {
+        const totals: Record<PersonalOwner | 'Shared', number> = {
+            'Danh Nguyen': 0,
+            'Citra Ayu Wardani': 0,
+            Shared: 0,
+        };
+
+        const sharedList = sharedFinances.value;
+        for (let i = 0; i < sharedList.length; i++) {
+            const s = sharedList[i];
+            if (s && s.type === 'income' && REGEX_SBN_TAG.test(`${s.category} ${s.notes}`)) {
+                totals.Shared += Number(s.amount) || 0;
+            }
+        }
+
+        const personalList = personalFinances.value;
+        for (let i = 0; i < personalList.length; i++) {
+            const p = personalList[i];
+            if (p && p.type === 'income' && REGEX_SBN_TAG.test(`${p.category} ${p.notes}`)) {
+                totals[p.owner] += Number(p.amount) || 0;
+            }
+        }
+
+        return totals;
+    });
     const sbnTotalCollectedYield = computed<number>(() => {
-        return (
-            getCollectedYieldForOwner('Shared') +
-            getCollectedYieldForOwner('Danh Nguyen') +
-            getCollectedYieldForOwner('Citra Ayu Wardani')
-        );
+        const byOwner = sbnCollectedYieldByOwner.value;
+        return byOwner.Shared + byOwner['Danh Nguyen'] + byOwner['Citra Ayu Wardani'];
     });
     const sbnAccountAllocation = computed<AccountSbnBreakdown[]>(() => {
         const totalPrincipal = sbnTotalPrincipal.value || 0;
+        const activeItemsAll = activeSbnInvestments.value;
+        const collectedByOwner = sbnCollectedYieldByOwner.value;
 
         const accountsConfig: {
             owner: PersonalOwner | 'Shared';
@@ -224,22 +251,20 @@ export const useFinanceStore = defineStore('finance', () => {
         ];
 
         return accountsConfig.map(({ owner, label, badgeClass }) => {
-            const activeItems = sbnInvestments.value.filter((s) => s.active && s.owner === owner);
+            const activeItems = activeItemsAll.filter((s) => s.owner === owner);
             const principal = activeItems.reduce(
                 (sum, s) => sum + (Number(s.principalAmount) || 0),
                 0
             );
-
-            const grossYield = activeItems.reduce((sum, s) => {
-                return sum + (s.principalAmount * (s.couponRatePct / 100)) / 12;
-            }, 0);
-
+            const grossYield = activeItems.reduce(
+                (sum, s) => sum + (s.principalAmount * (s.couponRatePct / 100)) / 12,
+                0
+            );
             const netYield = activeItems.reduce((sum, s) => {
                 const gross = (s.principalAmount * (s.couponRatePct / 100)) / 12;
                 return sum + gross * (1 - s.taxRatePct / 100);
             }, 0);
 
-            const collectedYield = getCollectedYieldForOwner(owner);
             const pctOfTotal =
                 totalPrincipal > 0 ? Number(((principal / totalPrincipal) * 100).toFixed(1)) : 0;
 
@@ -250,7 +275,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 principalAmount: principal,
                 monthlyGrossYield: Math.round(grossYield),
                 monthlyNetYield: Math.round(netYield),
-                totalCollectedYield: collectedYield,
+                totalCollectedYield: collectedByOwner[owner],
                 pctOfTotal,
                 activeCount: activeItems.length,
                 investments: activeItems,
@@ -485,19 +510,53 @@ export const useFinanceStore = defineStore('finance', () => {
         const sourceProperty = capitalize(payload.sourcePropertyId);
         const amount = Number(payload.amount);
         const trimmedNotes = payload.notes?.trim() || '';
+        const createdAt = new Date().toISOString();
         const targetNote = [`Payout from ${sourceProperty}`, trimmedNotes]
             .filter(Boolean)
             .join(' - ');
 
         if (payload.targetAccount === 'Split') {
-            const owners: PersonalFinance['owner'][] = ['Danh Nguyen', 'Citra Ayu Wardani'];
+            const owners: PersonalOwner[] = ['Danh Nguyen', 'Citra Ayu Wardani'];
             const tasks: Promise<unknown>[] = [];
+            const newPropEntries: PropertyFinance[] = [];
+            const newTransfers: OwnerTransfer[] = [];
+            const newPersonalEntries: PersonalFinance[] = [];
 
             for (const owner of owners) {
                 const outflowId = crypto.randomUUID();
                 const transferId = crypto.randomUUID();
                 const entryId = crypto.randomUUID();
                 const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' - ');
+
+                newPropEntries.push({
+                    id: outflowId,
+                    propertyId: payload.sourcePropertyId,
+                    type: 'expense',
+                    category: 'Owner Payout Outflow',
+                    amount,
+                    date: cleanDate,
+                    notes: noteText,
+                    createdAt,
+                });
+                newTransfers.push({
+                    id: transferId,
+                    sourcePropertyId: payload.sourcePropertyId,
+                    targetAccount: owner,
+                    amount,
+                    date: cleanDate,
+                    notes: noteText,
+                });
+                newPersonalEntries.push({
+                    id: entryId,
+                    owner,
+                    type: 'income',
+                    category: 'Owner Payout',
+                    amount,
+                    date: cleanDate,
+                    notes: targetNote,
+                    savingsInstitution: '',
+                    createdAt,
+                });
 
                 tasks.push(
                     appendSheetRow(
@@ -537,7 +596,15 @@ export const useFinanceStore = defineStore('finance', () => {
             }
 
             await Promise.all(tasks);
-            await fetchFinancialData();
+            sheetPropertyFinances.value = [...sheetPropertyFinances.value, ...newPropEntries];
+            transfers.value = [...transfers.value, ...newTransfers];
+            personalFinances.value = [...personalFinances.value, ...newPersonalEntries];
+
+            await Promise.all([
+                db.propertyFinances.bulkPut(newPropEntries),
+                db.transfers.bulkPut(newTransfers),
+                db.personalFinances.bulkPut(newPersonalEntries),
+            ]);
             return;
         }
 
@@ -547,6 +614,25 @@ export const useFinanceStore = defineStore('finance', () => {
         const noteText = [`Payout to ${payload.targetAccount}`, trimmedNotes]
             .filter(Boolean)
             .join(' - ');
+
+        const newTransfer: OwnerTransfer = {
+            id: transferId,
+            sourcePropertyId: payload.sourcePropertyId,
+            targetAccount: payload.targetAccount,
+            amount,
+            date: cleanDate,
+            notes: trimmedNotes,
+        };
+        const newPropEntry: PropertyFinance = {
+            id: outflowId,
+            propertyId: payload.sourcePropertyId,
+            type: 'expense',
+            category: 'Owner Payout Outflow',
+            amount,
+            date: cleanDate,
+            notes: noteText,
+            createdAt,
+        };
 
         const targetTask =
             payload.targetAccount === 'Shared'
@@ -600,7 +686,44 @@ export const useFinanceStore = defineStore('finance', () => {
             targetTask,
         ]);
 
-        await fetchFinancialData();
+        transfers.value = [...transfers.value, newTransfer];
+        sheetPropertyFinances.value = [...sheetPropertyFinances.value, newPropEntry];
+
+        if (payload.targetAccount === 'Shared') {
+            const newSharedEntry: SharedFinance = {
+                id: entryId,
+                type: 'income',
+                category: 'Mai House Jogja Share',
+                amount,
+                date: cleanDate,
+                notes: targetNote,
+                createdAt,
+            };
+            sharedFinances.value = [...sharedFinances.value, newSharedEntry];
+            await Promise.all([
+                db.transfers.put(newTransfer),
+                db.propertyFinances.put(newPropEntry),
+                db.sharedFinances.put(newSharedEntry),
+            ]);
+        } else {
+            const newPersonalEntry: PersonalFinance = {
+                id: entryId,
+                owner: payload.targetAccount,
+                type: 'income',
+                category: 'Owner Payout',
+                amount,
+                date: cleanDate,
+                notes: targetNote,
+                savingsInstitution: '',
+                createdAt,
+            };
+            personalFinances.value = [...personalFinances.value, newPersonalEntry];
+            await Promise.all([
+                db.transfers.put(newTransfer),
+                db.propertyFinances.put(newPropEntry),
+                db.personalFinances.put(newPersonalEntry),
+            ]);
+        }
     }
     async function deletePropertyTransaction(id: string): Promise<void> {
         if (id.startsWith('dexie-')) {
@@ -939,11 +1062,8 @@ export const useFinanceStore = defineStore('finance', () => {
         error.value = null;
 
         try {
-            await Promise.all([
-                bookingStore.loadBookings(),
-                loadLocalFinanceData(),
-                fetchLiveGoldPrice(),
-            ]);
+            await loadLocalFinanceData();
+            await bookingStore.loadBookings();
 
             const financeRanges = [
                 "'Properties'!A2:C",
@@ -957,7 +1077,10 @@ export const useFinanceStore = defineStore('finance', () => {
                 "'SBN_Investments'!A2:K",
             ];
 
-            const batchResults = await batchFetchSheetRows(SPREADSHEET_ID, financeRanges);
+            const [, batchResults] = await Promise.all([
+                fetchLiveGoldPrice(),
+                batchFetchSheetRows(SPREADSHEET_ID, financeRanges),
+            ]);
 
             if (batchResults[0]?.length) {
                 properties.value = batchResults[0]
@@ -968,8 +1091,6 @@ export const useFinanceStore = defineStore('finance', () => {
                         address: String(r[2] || ''),
                     }));
             }
-
-            const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
 
             const existingPropTimestamps = new Map(
                 sheetPropertyFinances.value.map((i) => [i.id, i.createdAt])
@@ -1187,27 +1308,6 @@ export const useFinanceStore = defineStore('finance', () => {
         } finally {
             isLoading.value = false;
         }
-    }
-
-    function getCollectedYieldForOwner(ownerName: PersonalOwner | 'Shared'): number {
-        if (ownerName === 'Shared') {
-            return sharedFinances.value
-                .filter(
-                    (s) =>
-                        s.type === 'income' &&
-                        /SR022|SR021|ORI|SBN/i.test(s.category + ' ' + s.notes)
-                )
-                .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-        }
-
-        return personalFinances.value
-            .filter(
-                (p) =>
-                    p.owner === ownerName &&
-                    p.type === 'income' &&
-                    /SR022|SR021|ORI|SBN/i.test(p.category + ' ' + p.notes)
-            )
-            .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     }
 
     return {
