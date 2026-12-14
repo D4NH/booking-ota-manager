@@ -1,12 +1,12 @@
 # Booking-ota-manager
 
-Summary of **Google Sheets backend** and **Vue 3 application** work together across your short-term rentals and personal finances.
+Summary of **Google Sheets backend** and **Vue 3 application** work together across short-term rentals and personal finances.
 
 ---
 
 # 1. High-Level Architecture & Operating Model
 
-The system uses a **Dual-Account, Offline-First** model where **Google Sheets is the authoritative Source of Truth**, **Dexie IndexedDB provides instant 0ms local client boot**, and **Cloudflare Workers act as the high-speed edge proxy**.
+The system uses a **Dual-Account** model where **Google Sheets is the Source of Truth**, **Dexie IndexedDB provides local data** and **Cloudflare Workers act as proxy**.
 
 ```
                            ┌──────────────────────────────────────────────┐
@@ -21,7 +21,7 @@ The system uses a **Dual-Account, Offline-First** model where **Google Sheets is
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                        GOOGLE SHEETS (Authoritative Database)                          │
 │                                                                                        │
-│  1. Property Booking Sheets (Piyungan 2025/2026/2027, etc.)                             │
+│  1. Property Booking Sheets (Mai House 2025/2026/2027, etc.)                             │
 │  2. Master Finance Spreadsheet (Property_Finances, Personal, Shared, Transfers, SBN)   │
 │  3. Staging Reservations Sheet                                                         │
 └───────────────────▲────────────────────────────────────────────────┬───────────────────┘
@@ -32,12 +32,12 @@ The system uses a **Dual-Account, Offline-First** model where **Google Sheets is
 │          ACCOUNT A: VUE 3 CLIENT APPLICATION       │   ┌───────────────────────────────┐
 │                                                    │   │   CLOUDFLARE WORKER PROXY     │
 │  - Pinia State Stores & VueUse Composables         │   │   (mhj-calendar-proxy)        │
-│  - Dexie IndexedDB (Local cache: version 7)        │   │                               │
+│  - Dexie IndexedDB                                 │   │                               │
 │  - Review & Approve Staged Reservations            │   │  - Sub-second RFC 5545 iCal   │
 │  - Personal & Shared Accounting Ledgers            │   │    stream to OTAs (Airbnb/    │
 │  - SBN, Gold Portfolio & Waterfall Savings Goals   │   │    Booking.com/Tiket.com)     │
-│  - Dark 'Mist' & 'Lime' Theme with SVG Charts      │   │  - Live Antam Gold Price API  │
-│  - Manual Persistent Lockbox PINs                  │   │  - On-demand cache purge      │
+│  - SVG Charts                                      │   │  - Live Antam Gold Price API  │
+│  - Auto generated Lockbox PINs                     │   │  - On-demand cache purge      │
 └────────────────────────────────────────────────────┘   └───────────────────────────────┘
 ```
 
@@ -140,7 +140,7 @@ To avoid manually copying rental earnings into the finance ledger:
 
 ### 4. Custom SVG Charting Engine
 
-The app uses custom reactive SVGs designed for the `mist` dark theme (`#18181b` / `#27272a`):
+The app uses custom reactive SVGs charts:
 
 - **Cash Flow Chart (`PersonalCashFlowChart.vue`)**:
   Paired SVG bars for **Income (Lime)** vs. **Expenses (Rose)** with dynamic Y-axis scaling, 6M/YTD range switching, and dynamic tooltip positioning tracking the hovered column.
@@ -153,7 +153,7 @@ The app uses custom reactive SVGs designed for the `mist` dark theme (`#18181b` 
 
 The Worker runs on Cloudflare's global edge network in pure JavaScript:
 
-1. **`/piyungan.ics` (and multi-unit variants)**:
+1. **`/{unit}.ics`**:
     - Fetches active bookings and pending staging holds from Account B's Google Apps Script.
     - Serves RFC 5545 `.ics` with `STATUS:CONFIRMED` and `TRANSP:OPAQUE`.
     - Enforces strict CRLF (`\r\n`) line terminators.
@@ -168,23 +168,6 @@ The Worker runs on Cloudflare's global edge network in pure JavaScript:
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-    - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-    - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-    - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-    - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
 
 ## Project Setup
 
@@ -202,12 +185,6 @@ pnpm dev
 
 ```sh
 pnpm build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-pnpm test:unit
 ```
 
 ### Lint with [ESLint](https://eslint.org/)
