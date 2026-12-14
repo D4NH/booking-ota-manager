@@ -44,7 +44,7 @@ const editingItem = ref<PersonalFinance | SharedFinance | null>(null);
 const showRecurring = ref<boolean>(false);
 const loanPreset = ref<{ mode: LoanActionMode; loanKey?: string } | null>(null);
 
-const loanMirrorsByKey = computed<Map<string, LoanLedgerEntry[]>>(() => {
+const loanEntriesByDateAmount = computed<Map<string, LoanLedgerEntry[]>>(() => {
     const map = new Map<string, LoanLedgerEntry[]>();
 
     for (let i = 0; i < financeStore.personalFinances.length; i++) {
@@ -73,7 +73,7 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
             ? financeStore.sharedFinances
             : financeStore.personalFinances.filter((tx: PersonalFinance) => tx.owner === owner);
 
-    const mirrors = loanMirrorsByKey.value;
+    const entriesByDateAmount = loanEntriesByDateAmount.value;
     const groups = new Map<
         string,
         {
@@ -89,7 +89,7 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
         const tx = source[i];
         if (!tx || tx.category.trim().toLowerCase() !== 'loan') continue;
 
-        const counterparty = resolveLoanCounterparty(tx, owner, mirrors);
+        const counterparty = resolveLoanCounterparty(tx, owner, entriesByDateAmount);
         if (!counterparty) continue;
 
         const key = `${owner}__${counterparty}`;
@@ -178,7 +178,7 @@ function matchLoanAccount(raw: string | undefined, activeAccount: LoanAccount): 
 function resolveLoanCounterparty(
     tx: PersonalFinance | SharedFinance,
     activeAccount: LoanAccount,
-    mirrorsByKey: Map<string, LoanLedgerEntry[]>
+    entriesByDateAmount: Map<string, LoanLedgerEntry[]>
 ): LoanAccount | null {
     const notes = tx.notes || '';
 
@@ -193,13 +193,13 @@ function resolveLoanCounterparty(
     const fromNotes = matchLoanAccount(notes, activeAccount);
     if (fromNotes) return fromNotes;
 
-    const mirrorKey = `${tx.date}_${Number(tx.amount) || 0}`;
-    const candidates = mirrorsByKey.get(mirrorKey);
+    const lookupKey = `${tx.date}_${Number(tx.amount) || 0}`;
+    const candidates = entriesByDateAmount.get(lookupKey);
     if (candidates) {
-        const mirrored = candidates.find(
+        const counterpartEntry = candidates.find(
             (entry) => entry.account !== activeAccount && entry.tx.type !== tx.type
         );
-        if (mirrored) return mirrored.account;
+        if (counterpartEntry) return counterpartEntry.account;
     }
 
     if (activeAccount === 'Danh Nguyen') return 'Citra Ayu Wardani';
@@ -320,7 +320,7 @@ function handleCloseModal(): void {
             </div>
             <table
                 v-else
-                class="w-full min-w-[640px] table-fixed border-collapse text-left text-sm text-mist-200">
+                class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-mist-200">
                 <thead
                     class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
                     <tr>

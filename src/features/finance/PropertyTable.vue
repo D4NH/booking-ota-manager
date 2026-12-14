@@ -167,7 +167,7 @@ function handleCloseTransferModal(): void {
             </div>
             <table
                 v-else
-                class="w-full min-w-[760px] table-fixed border-collapse text-left text-sm text-mist-300">
+                class="w-full min-w-190 table-fixed border-collapse text-left text-sm text-mist-300">
                 <thead
                     class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-bold text-mist-400 uppercase backdrop-blur-sm">
                     <tr class="h-12">
