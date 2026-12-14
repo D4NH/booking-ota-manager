@@ -17,10 +17,15 @@ import {
     isDateInMonth,
     sortNewestFirst,
     calculateGrowthPct,
+    calculateTotalOwnerPayout,
 } from '@/utils/finance';
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
 const PERSONAL_PAYOUT_TARGETS = new Set<string>(['Danh Nguyen', 'Citra Ayu Wardani']);
+const NOTE_TAG_BY_CATEGORY: Record<string, string> = {
+    loan: 'LOAN',
+    savings: 'SAVINGS',
+};
 
 function sumPersonalOwnerPayouts(
     transfers: OwnerTransfer[],
@@ -89,8 +94,7 @@ function calculateOwnerMetrics(
     owner: PersonalOwner | 'Shared',
     currentCycle: string,
     prevCycle: string,
-    propertyMetrics?: PropertyMonthlyMetrics,
-    transfers: OwnerTransfer[] = []
+    propertyMetrics?: PropertyMonthlyMetrics
 ): OwnerMonthlyMetrics {
     let inflow = 0;
     let outflow = 0;
@@ -139,12 +143,13 @@ function calculateOwnerMetrics(
     }
 
     if (owner === 'Shared' && propertyMetrics) {
-        const currentPersonalPayouts = sumPersonalOwnerPayouts(transfers, currentCycle);
-        const prevPersonalPayouts = sumPersonalOwnerPayouts(transfers, prevCycle);
-        const prevPropertyNet = propertyMetrics.prevRevenue - propertyMetrics.prevExpenses;
+        const prevPropertyNetAfterDraws =
+            propertyMetrics.prevRevenue -
+            calculateTotalOwnerPayout(propertyMetrics.prevRevenue) -
+            propertyMetrics.prevExpenses;
 
-        inflow += propertyMetrics.netProfit - currentPersonalPayouts;
-        prevInflow += prevPropertyNet - prevPersonalPayouts;
+        inflow += propertyMetrics.netProfitAfterDraws;
+        prevInflow += prevPropertyNetAfterDraws;
     }
 
     return {
@@ -253,8 +258,7 @@ export function usePersonalFinance(
             'Shared',
             selectedMonth.value,
             previousMonth.value,
-            propertyMetrics.value,
-            transfers.value
+            propertyMetrics.value
         )
     );
     const allHouseholdMetrics = computed<OwnerMonthlyMetrics>(() => {
@@ -324,26 +328,14 @@ export function usePersonalFinance(
         category: PersonalFinance['category'],
         existingNotes?: string
     ): string {
-        const normalizedCategory = category.trim().toLowerCase();
         const trimmedNotes = existingNotes?.trim() || '';
+        const tag = NOTE_TAG_BY_CATEGORY[category.trim().toLowerCase()];
+        if (!tag) return trimmedNotes;
 
-        let prefix = '';
+        const hasExistingTag = new RegExp(`^\\[${tag}(?::|\\])`, 'i').test(trimmedNotes);
+        if (hasExistingTag) return trimmedNotes;
 
-        if (normalizedCategory === 'loan') {
-            prefix = '[LOAN]';
-        } else if (normalizedCategory === 'savings') {
-            prefix = '[SAVINGS]';
-        }
-
-        if (!prefix) return trimmedNotes;
-        if (
-            (prefix === '[LOAN]' && /^\[LOAN(?::|\])/i.test(trimmedNotes)) ||
-            (prefix === '[SAVINGS]' && /^\[SAVINGS(?::|\])/i.test(trimmedNotes))
-        ) {
-            return trimmedNotes;
-        }
-
-        return trimmedNotes ? `${prefix} ${trimmedNotes}` : prefix;
+        return trimmedNotes ? `[${tag}] ${trimmedNotes}` : `[${tag}]`;
     }
 
     async function appendLoanLedgerEntry(

@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { normalizeDate } from '@/utils/date';
-import { calculateOwnerPayout } from '@/utils/finance';
+import { calculateTotalOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 import CardTitle from '@/components/CardTitle.vue';
 import type { PropertyId } from '@/types/property';
@@ -106,7 +106,7 @@ const chartData = computed<MonthlyPoint[]>(() => {
             }
         }
 
-        const netIncome = inc - calculateOwnerPayout(inc);
+        const netIncome = inc - calculateTotalOwnerPayout(inc);
         const [y, m] = cycle.split('-');
         const monthIdx = Number(m) - 1;
         const shortMonth = MONTH_NAMES_SHORT[monthIdx] || m;

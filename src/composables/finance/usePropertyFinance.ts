@@ -9,7 +9,7 @@ import {
     isDateInMonth,
     sortNewestFirst,
     calculateGrowthPct,
-    calculateOwnerPayout,
+    calculateTotalOwnerPayout,
 } from '@/utils/finance';
 import type { Booking } from '@/types/booking';
 import type { PropertyFinance, PropertyMonthlyMetrics } from '@/types/finance';
@@ -36,8 +36,8 @@ function createEmptyBucket(): RawPropertyBucket {
     };
 }
 function finalizeBucket(b: RawPropertyBucket): PropertyMonthlyMetrics {
-    const revenueAfterDraws = b.revenue - calculateOwnerPayout(b.revenue);
-    const prevRevenueAfterDraws = b.prevRevenue - calculateOwnerPayout(b.prevRevenue);
+    const revenueAfterDraws = b.revenue - calculateTotalOwnerPayout(b.revenue);
+    const prevRevenueAfterDraws = b.prevRevenue - calculateTotalOwnerPayout(b.prevRevenue);
 
     return {
         revenue: b.revenue,
@@ -290,7 +290,7 @@ export function usePropertyFinance(
             }
         }
 
-        return grossTotal - calculateOwnerPayout(grossTotal);
+        return grossTotal - calculateTotalOwnerPayout(grossTotal);
     }
     async function addPropertyTransaction(payload: Omit<PropertyFinance, 'id'>): Promise<void> {
         const id = crypto.randomUUID();

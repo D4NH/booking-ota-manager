@@ -43,11 +43,18 @@ export function calculateGrowthPct(curr: number, prev: number): number | null {
 }
 
 export const OWNER_PAYOUT_RATE = 0.15;
+export const OWNER_PAYOUT_RECIPIENT_COUNT = 2;
 
 export function calculateOwnerPayout(grossPayout: number | string | null | undefined): number {
     const num = Number(grossPayout);
     if (isNaN(num) || num <= 0) return 0;
     return Math.round(num * OWNER_PAYOUT_RATE);
+}
+
+export function calculateTotalOwnerPayout(
+    grossPayout: number | string | null | undefined
+): number {
+    return calculateOwnerPayout(grossPayout) * OWNER_PAYOUT_RECIPIENT_COUNT;
 }
 
 export interface SbnMaturityInfo {
