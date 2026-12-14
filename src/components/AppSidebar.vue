@@ -17,9 +17,10 @@ import {
 } from '@lucide/vue';
 import { useStorage, useWindowSize } from '@vueuse/core';
 import { useBookingSync } from '@/composables/useBookingSync';
-import { PROPERTY_CONFIGS, getPropertyStyle } from '@/config/properties';
+import { getPropertyStyle } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useModalStore } from '@/stores/useModalStore';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { Booking, StagedBooking } from '@/types/booking';
 import type { NavItem } from '@/types/navigation';
@@ -41,6 +42,8 @@ const stagingSpreadsheetId = (import.meta.env.VITE_STAGING_SPREADSHEET_ID as str
 const bookingStore = useBookingStore();
 const { bookings } = storeToRefs(bookingStore);
 const modalStore = useModalStore();
+const propertyStore = usePropertyStore();
+const { sortedProperties } = storeToRefs(propertyStore);
 const route = useRoute();
 const { markBookingComplete } = useBookingSync();
 const isSidebarOpen = useStorage<boolean>('sidebar-open', true);
@@ -226,7 +229,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     v-show="isSidebarOpen && isPropertiesOpen"
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
                     <RouterLink
-                        v-for="prop in PROPERTY_CONFIGS"
+                        v-for="prop in sortedProperties"
                         :key="prop.id"
                         :to="{ name: 'property-detail', params: { id: prop.id } }"
                         class="-ml-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
