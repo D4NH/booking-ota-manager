@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type {
@@ -14,12 +13,9 @@ import type {
     OwnerLoanSummary,
 } from '@/types/finance';
 import { formatDate } from '@/utils/date';
-import { sortNewestFirst } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
-
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
-
 import TransactionNote from '@/components/TransactionNote.vue';
 import RecurringChecklist from '@/features/finance/RecurringChecklist.vue';
 import PersonalTransactionModal from '@/features/finance/PersonalTransactionModal.vue';
@@ -43,36 +39,33 @@ const { owner = 'Danh Nguyen' } = defineProps<Props>();
 const financeStore = useFinanceStore();
 const { removePersonalTransaction, removeSharedTransaction } = useFinanceSync();
 
-useEscapeKey(closeSharedTransferModal, {
-    enabled: () => isTransferModalOpen.value,
-    disabled: () => isTransferring.value,
-});
-
 const isModalOpen = ref<boolean>(false);
 const editingItem = ref<PersonalFinance | SharedFinance | null>(null);
 const showRecurring = ref<boolean>(false);
-const isTransferModalOpen = ref<boolean>(false);
-const isTransferring = ref<boolean>(false);
 const loanPreset = ref<{ mode: LoanActionMode; loanKey?: string } | null>(null);
 
-const allLoanEntries = computed<LoanLedgerEntry[]>(() => {
-    const entries: LoanLedgerEntry[] = [];
+const loanMirrorsByKey = computed<Map<string, LoanLedgerEntry[]>>(() => {
+    const map = new Map<string, LoanLedgerEntry[]>();
 
     for (let i = 0; i < financeStore.personalFinances.length; i++) {
         const tx = financeStore.personalFinances[i];
-        if (tx && tx.category.trim().toLowerCase() === 'loan') {
-            entries.push({ account: tx.owner, tx });
-        }
+        if (!tx || tx.category.trim().toLowerCase() !== 'loan') continue;
+        const key = `${tx.date}_${Number(tx.amount) || 0}`;
+        const bucket = map.get(key) ?? [];
+        bucket.push({ account: tx.owner, tx });
+        map.set(key, bucket);
     }
 
     for (let i = 0; i < financeStore.sharedFinances.length; i++) {
         const tx = financeStore.sharedFinances[i];
-        if (tx && tx.category.trim().toLowerCase() === 'loan') {
-            entries.push({ account: 'Shared', tx });
-        }
+        if (!tx || tx.category.trim().toLowerCase() !== 'loan') continue;
+        const key = `${tx.date}_${Number(tx.amount) || 0}`;
+        const bucket = map.get(key) ?? [];
+        bucket.push({ account: 'Shared', tx });
+        map.set(key, bucket);
     }
 
-    return entries;
+    return map;
 });
 const activeLoans = computed<OwnerLoanSummary[]>(() => {
     const source: (PersonalFinance | SharedFinance)[] =
@@ -80,6 +73,7 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
             ? financeStore.sharedFinances
             : financeStore.personalFinances.filter((tx: PersonalFinance) => tx.owner === owner);
 
+    const mirrors = loanMirrorsByKey.value;
     const groups = new Map<
         string,
         {
@@ -95,7 +89,7 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
         const tx = source[i];
         if (!tx || tx.category.trim().toLowerCase() !== 'loan') continue;
 
-        const counterparty = resolveLoanCounterparty(tx, owner, allLoanEntries.value);
+        const counterparty = resolveLoanCounterparty(tx, owner, mirrors);
         if (!counterparty) continue;
 
         const key = `${owner}__${counterparty}`;
@@ -144,14 +138,11 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
 
     return result;
 });
-
 const currentList = computed<(PersonalFinance | SharedFinance)[]>(() => {
     if (owner === 'Shared') {
-        return [...financeStore.filteredSharedFinances].sort(sortNewestFirst);
+        return financeStore.filteredSharedFinances;
     }
-    return financeStore.filteredPersonalFinances
-        .filter((i: PersonalFinance) => i.owner === owner)
-        .sort(sortNewestFirst);
+    return financeStore.filteredPersonalFinances.filter((i: PersonalFinance) => i.owner === owner);
 });
 const totalRecurringCount = computed<number>(() => {
     const recurringItems: ProjectedRecurringItem[] = [
@@ -187,7 +178,7 @@ function matchLoanAccount(raw: string | undefined, activeAccount: LoanAccount): 
 function resolveLoanCounterparty(
     tx: PersonalFinance | SharedFinance,
     activeAccount: LoanAccount,
-    loanEntries: LoanLedgerEntry[]
+    mirrorsByKey: Map<string, LoanLedgerEntry[]>
 ): LoanAccount | null {
     const notes = tx.notes || '';
 
@@ -202,15 +193,14 @@ function resolveLoanCounterparty(
     const fromNotes = matchLoanAccount(notes, activeAccount);
     if (fromNotes) return fromNotes;
 
-    const txAmount = Number(tx.amount) || 0;
-    const mirrored = loanEntries.find(
-        (entry) =>
-            entry.account !== activeAccount &&
-            entry.tx.date === tx.date &&
-            Number(entry.tx.amount) === txAmount &&
-            entry.tx.type !== tx.type
-    );
-    if (mirrored) return mirrored.account;
+    const mirrorKey = `${tx.date}_${Number(tx.amount) || 0}`;
+    const candidates = mirrorsByKey.get(mirrorKey);
+    if (candidates) {
+        const mirrored = candidates.find(
+            (entry) => entry.account !== activeAccount && entry.tx.type !== tx.type
+        );
+        if (mirrored) return mirrored.account;
+    }
 
     if (activeAccount === 'Danh Nguyen') return 'Citra Ayu Wardani';
     if (activeAccount === 'Citra Ayu Wardani') return 'Danh Nguyen';
@@ -226,7 +216,6 @@ function formatAccountName(account: LoanAccount): string {
     if (account === 'Shared') return 'Shared';
     return account.split(' ')[0] || account;
 }
-
 function openAddModal(): void {
     editingItem.value = null;
     loanPreset.value = null;
@@ -248,15 +237,11 @@ function handleCloseModal(): void {
     editingItem.value = null;
     loanPreset.value = null;
 }
-
-function closeSharedTransferModal(): void {
-    isTransferModalOpen.value = false;
-}
 </script>
 
 <template>
     <div class="flex h-full min-h-0 flex-col">
-        <div class="flex shrink-0 items-center justify-between">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <CardTitle>
                 <template #title>Budget Overview</template>
                 <template #subtitle> Operating ledger &amp; commitments for {{ owner }} </template>
@@ -289,15 +274,16 @@ function closeSharedTransferModal(): void {
             class="h-full" />
         <div
             v-else
-            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
-            <!-- Loan Bar -->
+            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-for="loan in activeLoans"
                 :key="loan.key"
-                class="flex h-12.75 items-center justify-between border-b border-mist-800 px-4 py-2.5">
+                class="flex min-h-12.75 shrink-0 flex-col justify-between gap-2 border-b border-mist-800 px-4 py-2.5 sm:flex-row sm:items-center">
                 <div class="flex items-center gap-2.5">
-                    <span class="h-2 w-2 rounded-full bg-lime-400"></span>
-                    <span class="text-xs font-medium text-zinc-200">
+                    <span
+                        class="h-2 w-2 shrink-0 rounded-full"
+                        :class="loan.remainingBalance < 0 ? 'bg-amber-400' : 'bg-lime-400'" />
+                    <span class="text-xs font-medium text-mist-200">
                         {{
                             loan.remainingBalance < 0
                                 ? `${owner === 'Shared' ? 'Shared owes' : 'You owe'} ${formatAccountName(loan.counterparty)}`
@@ -306,7 +292,7 @@ function closeSharedTransferModal(): void {
                     </span>
                 </div>
 
-                <div class="flex max-w-md flex-1 items-center gap-3">
+                <div class="flex w-full max-w-md flex-1 items-center gap-3">
                     <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950">
                         <div
                             class="h-full rounded-full transition-all duration-500"
@@ -328,15 +314,15 @@ function closeSharedTransferModal(): void {
             </div>
             <div
                 v-if="currentList.length === 0"
-                class="flex h-full flex-col items-center justify-center space-y-1 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
                 <ListX :size="24" />
                 <p>No matching ledger entries logged for {{ owner }}.</p>
             </div>
             <table
                 v-else
-                class="w-full table-fixed border-collapse text-left text-sm text-mist-200">
+                class="w-full min-w-[640px] table-fixed border-collapse text-left text-sm text-mist-200">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/50 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
                     <tr>
                         <th class="w-28 px-4 py-2.5">Date</th>
                         <th class="w-40 px-4 py-2.5">Category</th>
