@@ -19,10 +19,11 @@ import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { getStatusStyle } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useModalStore } from '@/stores/useModalStore';
 import type { Booking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
-import { formatDate, getCurrentWeekNumber } from '@/utils/date';
+import { formatDate, getCurrentWeekNumber, getCurrentMonth } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -44,16 +45,15 @@ const { id } = defineProps<Props>();
 const bookingStore = useBookingStore();
 const { bookings } = storeToRefs(bookingStore);
 const modalStore = useModalStore();
+const financeStore = useFinanceStore();
+const currentMonth = getCurrentMonth();
 
-const {
-    totalPayout,
-    revenueGrowthPercent,
-    occupancyPercentage,
-    totalCapacityNights,
-    occupiedNights,
-} = useMonthlyMetrics(() => bookings.value, {
-    propertyId: () => id,
-});
+const { occupancyPercentage, totalCapacityNights, occupiedNights } = useMonthlyMetrics(
+    () => bookings.value,
+    {
+        propertyId: () => id,
+    }
+);
 
 const {
     selectedProperty,
@@ -65,6 +65,9 @@ const {
     staySections,
 } = usePropertyDetails(() => id);
 
+const monthlyFinance = computed(() => financeStore.getPropertyFinancialMetrics(id, currentMonth));
+const totalPayout = computed(() => monthlyFinance.value.revenue);
+const revenueGrowthPercent = computed(() => Math.round(monthlyFinance.value.revenueGrowthPct ?? 0));
 const activeBooking = computed<Booking | undefined>(() => {
     for (let i = 0; i < staySections.value.length; i++) {
         const section = staySections.value[i];
@@ -74,7 +77,6 @@ const activeBooking = computed<Booking | undefined>(() => {
     }
     return nextUpcoming.value;
 });
-
 const activeDoorCode = computed<string>(() => {
     return activeBooking.value?.doorCode || '----';
 });

@@ -14,6 +14,7 @@ import {
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useModalStore } from '@/stores/useModalStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Booking } from '@/types/booking';
@@ -28,23 +29,24 @@ import UpcomingBookings from '@/features/bookings/UpcomingBookings.vue';
 
 const bookingStore = useBookingStore();
 const { bookings } = storeToRefs(bookingStore);
+const financeStore = useFinanceStore();
 const modalStore = useModalStore();
 const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
 
 const { todaysTurnover } = useDailyOperations(bookings);
-const {
-    totalPayout,
-    occupiedNights,
-    totalCapacityNights,
-    occupancyPercentage,
-    totalBookingsCount,
-    revenueGrowthPercent,
-} = useMonthlyMetrics(bookings);
+const { occupiedNights, totalCapacityNights, occupancyPercentage, totalBookingsCount } =
+    useMonthlyMetrics(bookings);
 const { height } = useWindowSize();
+const currentMonth = getCurrentMonth();
 
 const isPropertiesExpanded = ref(false);
 
+const monthlyFinance = computed(() =>
+    financeStore.getPropertyFinancialMetrics('all', currentMonth)
+);
+const totalPayout = computed(() => monthlyFinance.value.revenue);
+const revenueGrowthPercent = computed(() => Math.round(monthlyFinance.value.revenueGrowthPct ?? 0));
 const visibleProperties = computed(() =>
     isPropertiesExpanded.value ? sortedProperties.value : sortedProperties.value.slice(0, 2)
 );

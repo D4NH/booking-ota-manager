@@ -11,9 +11,10 @@ import {
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { getStatusStyle } from '@/config/status';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
-import { formatDate, getCurrentDate } from '@/utils/date';
+import { formatDate, getCurrentDate, getCurrentMonth } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
 
 import OccupiedTag from '@/components/OccupiedTag.vue';
@@ -28,13 +29,18 @@ const {
     useDailyOps?: boolean;
 }>();
 
-const { occupancyPercentage, totalPayout, totalBookingsCount } = useMonthlyMetrics(() => bookings, {
+const financeStore = useFinanceStore();
+const currentMonth = getCurrentMonth();
+const { occupancyPercentage, totalBookingsCount } = useMonthlyMetrics(() => bookings, {
     propertyId: () => property.id,
 });
 const { staySections, isOccupied } = useDailyOperations(() => bookings, {
     propertyId: () => property.id,
 });
 
+const totalPayout = computed(
+    () => financeStore.getPropertyFinancialMetrics(property.id, currentMonth).revenue
+);
 const nextUpcoming = computed(
     () =>
         bookings

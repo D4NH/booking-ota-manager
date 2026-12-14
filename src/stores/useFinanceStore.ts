@@ -1224,6 +1224,7 @@ export const useFinanceStore = defineStore('finance', () => {
         unifiedPropertyFinances: propertyDomain.unifiedPropertyFinances,
         filteredPropertyFinances: propertyDomain.filteredPropertyFinances,
         getPropertyFinancialMetrics: propertyDomain.getPropertyFinancialMetrics,
+        getAnnualRevenueAfterDraws: propertyDomain.getAnnualRevenueAfterDraws,
         addPropertyTransaction: propertyDomain.addPropertyTransaction,
         updatePropertyTransaction: propertyDomain.updatePropertyTransaction,
         deletePropertyTransaction,

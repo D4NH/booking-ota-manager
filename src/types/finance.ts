@@ -277,7 +277,10 @@ export interface PropertyMonthlyMetrics {
     ownerDraws: number;
     prevRevenue: number;
     prevExpenses: number;
+    revenueAfterDraws: number;
+    netProfitAfterDraws: number;
     revenueGrowthPct: number | null;
+    revenueAfterDrawsGrowthPct: number | null;
     expenseGrowthPct: number | null;
 }
 

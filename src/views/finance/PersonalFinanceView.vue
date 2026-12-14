@@ -205,12 +205,20 @@ function handleUserTabChange(tabId: UserTabId): void {
                             class="grid grid-cols-2 gap-2 border-t border-mist-800/60 pt-2 font-mono text-xs">
                             <div>
                                 <span class="block text-xs text-mist-500">In</span>
-                                <span class="font-semibold text-emerald-400">+</span>
+                                <span
+                                    v-if="activeMetrics.inflow > 0"
+                                    class="font-semibold text-emerald-400">
+                                    +
+                                </span>
                                 {{ formatIDR(activeMetrics.inflow) }}
                             </div>
                             <div class="text-right">
                                 <span class="block text-xs text-mist-500">Out</span>
-                                <span class="font-semibold text-rose-400">-</span>
+                                <span
+                                    v-if="activeMetrics.outflow > 0"
+                                    class="font-semibold text-rose-400">
+                                    -
+                                </span>
                                 {{ formatIDR(activeMetrics.outflow + activeMetrics.savings) }}
                             </div>
                         </div>
