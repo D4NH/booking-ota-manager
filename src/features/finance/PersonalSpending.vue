@@ -75,11 +75,9 @@ const prevCycle = computed<string>(() => {
     const d = new Date(y!, m! - 2, 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 });
-
 const daysInCurrentMonth = computed<number>(() => getDaysInMonth(currentCycle.value));
 const daysInPrevMonth = computed<number>(() => getDaysInMonth(prevCycle.value));
 const maxCalendarDays = 31;
-
 const activeElapsedDay = computed<number>(() => {
     const today = new Date();
     const isThisActualMonth = getCurrentMonth() === currentCycle.value;
@@ -88,20 +86,16 @@ const activeElapsedDay = computed<number>(() => {
     }
     return daysInCurrentMonth.value;
 });
-
 const currentPoints = computed<number[]>(() =>
     calculateDailyCumulative(currentCycle.value, activeElapsedDay.value)
 );
-
 const previousPoints = computed<number[]>(() =>
     calculateDailyCumulative(prevCycle.value, daysInPrevMonth.value)
 );
-
 const currentTotal = computed<number>(() => {
     if (!currentPoints.value.length) return 0;
     return currentPoints.value[currentPoints.value.length - 1] ?? 0;
 });
-
 const pacingPercentage = computed<number>(() => {
     const elapsed = activeElapsedDay.value;
     const prevAtSameDay = previousPoints.value[elapsed - 1] ?? 0;
@@ -109,14 +103,12 @@ const pacingPercentage = computed<number>(() => {
     const diff = currentTotal.value - prevAtSameDay;
     return Number(((diff / prevAtSameDay) * 100).toFixed(1));
 });
-
 const maxVal = computed<number>(() => {
     const highest = Math.max(...currentPoints.value, ...previousPoints.value, 0);
     if (highest <= 0) return 1_000_000;
     const step = highest > 10_000_000 ? 5_000_000 : 1_000_000;
     return Math.ceil(highest / step) * step;
 });
-
 const yAxisTicks = computed<YAxisTick[]>(() => {
     const max = maxVal.value;
     const step = max / 4;
@@ -141,17 +133,14 @@ const yAxisTicks = computed<YAxisTick[]>(() => {
         },
     ];
 });
-
 const currentCoords = computed<CoordinatePoint[]>(() =>
     mapPointsToCoordinates(currentPoints.value)
 );
 const previousCoords = computed<CoordinatePoint[]>(() =>
     mapPointsToCoordinates(previousPoints.value)
 );
-
 const currentLinePath = computed<string>(() => generateSmoothPath(currentCoords.value));
 const previousLinePath = computed<string>(() => generateSmoothPath(previousCoords.value));
-
 const currentAreaPath = computed<string>(() => {
     if (!currentCoords.value.length) return '';
     const line = currentLinePath.value;
@@ -160,7 +149,6 @@ const currentAreaPath = computed<string>(() => {
     const bottomY = PADDING_TOP + chartPlotHeight;
     return `${line} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
 });
-
 const xAxisTickDays = [1, 5, 9, 13, 17, 21, 25, 29];
 const xAxisLabels = computed<XAxisTickLabel[]>(() => {
     const stepX = chartPlotWidth / (maxCalendarDays - 1);
@@ -256,7 +244,7 @@ function calculateDailyCumulative(cycleStr: string, upToDay: number): number[] {
         if (!normalized.startsWith(cycleStr)) return;
 
         const category = item.category?.toLowerCase().trim();
-        if (category === 'savings' || category === 'gold' || category === 'loan') return;
+        if (category === 'gold' || category === 'loan') return;
 
         if (item.type === 'expense' || item.type === 'fixed_cost') {
             const dayNum = Number(normalized.slice(8, 10));

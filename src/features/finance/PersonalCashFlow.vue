@@ -96,7 +96,7 @@ const chartData = computed<MonthlyPoint[]>(() => {
                 if (itemCycle !== cycle) continue;
 
                 const category = item.category?.toLowerCase().trim();
-                if (category === 'savings' || category === 'gold') continue;
+                if (category === 'gold' || category === 'loan') continue;
 
                 const amount = Number(item.amount) || 0;
                 if (item.type === 'income') inc += amount;
