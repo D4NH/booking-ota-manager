@@ -1,5 +1,11 @@
 export type PropertyId = 'piyungan' | 'wonosari' | 'banguntapan' | 'nusadua';
 
+export interface PropertySpreadsheet {
+    year: number;
+    spreadsheetId: string;
+    active: boolean;
+}
+
 export interface Property {
     id: PropertyId;
     name: string;
@@ -19,6 +25,10 @@ export interface Property {
         pwd: string;
     };
     available: boolean;
+    calendarId?: string;
+    calendarUrl?: string;
+    spreadsheetIds?: Record<number, string>;
+    spreadsheets?: PropertySpreadsheet[];
 }
 
 export type LiveStatus = 'Occupied' | 'Vacant';

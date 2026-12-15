@@ -2,8 +2,9 @@ import { ref, computed, watch } from 'vue';
 import { useDocumentVisibility, useWindowFocus, useOnline } from '@vueuse/core';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
-import { PROPERTY_CONFIGS } from '@/config/properties';
+import { PROPERTY_CONFIGS, getPropertyConfig } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { PropertyId } from '@/types/property';
 import type { SyncLogEntry } from '@/types/sync';
@@ -27,6 +28,7 @@ export interface SyncOptions {
 
 export function useAppAutoSync() {
     const bookingStore = useBookingStore();
+    const propertyStore = usePropertyStore();
     const stagingStore = useStagingStore();
     const { syncAllFinancialData } = useFinanceSync();
     const { fetchSheetRows, isAuthenticated, refreshAuthStatus } = useGoogleSheets();
