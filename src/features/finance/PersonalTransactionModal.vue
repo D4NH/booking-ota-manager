@@ -40,6 +40,10 @@ interface SelectOption<T = string> {
     value: T;
 }
 
+interface MappedActiveLoan extends ActiveLoan {
+    rawCounterparty: LoanAccount;
+}
+
 const DEFAULT_PERSONAL_CATEGORY = 'Food & Drinks';
 const DEFAULT_SHARED_CATEGORY = 'House';
 const FLEXIBLE_TYPE_CATEGORIES = new Set<string>(['loan', 'other', 'creditcard', 'investments']);
@@ -117,7 +121,7 @@ const loanCounterpartyList = computed<{ id: LoanAccount; name: string }[]>(() =>
         name: acc.label,
     }))
 );
-const mappedActiveLoans = computed<(ActiveLoan & { rawCounterparty: LoanAccount })[]>(() =>
+const mappedActiveLoans = computed<MappedActiveLoan[]>(() =>
     activeLoans.map((loan) => {
         const counterpartyLabel =
             LOAN_ACCOUNTS.find((acc) => acc.value === loan.counterparty)?.label ??
@@ -136,7 +140,7 @@ const mappedActiveLoans = computed<(ActiveLoan & { rawCounterparty: LoanAccount 
         };
     })
 );
-const selectedLoan = computed(() =>
+const selectedLoan = computed<MappedActiveLoan | undefined>(() =>
     mappedActiveLoans.value.find((loan) => loan.id === formSelectedLoanKey.value)
 );
 const availableEntryTypes = computed<SelectOption[]>(() => {
@@ -212,8 +216,9 @@ watch(
     },
     { immediate: true }
 );
-watch(formCategory, (newCat) => {
+watch(formCategory, (newCat, oldCat) => {
     const normalized = newCat?.trim().toLowerCase() || '';
+    const prevNormalized = oldCat?.trim().toLowerCase() || '';
 
     if (isEditing.value && newCat === itemToEdit?.category) {
         return;
@@ -223,9 +228,19 @@ watch(formCategory, (newCat) => {
         formType.value = 'expense';
     }
 
-    if (normalized === 'creditcard' && !isEditing.value) {
-        formNotes.value = `Debt ${getPreviousMonthName()}`;
-    } else if (normalized === 'loan') {
+    if (!isEditing.value) {
+        const autoNote = getCreditcardAutoNote();
+
+        if (normalized === 'creditcard') {
+            if (!formNotes.value.trim()) {
+                formNotes.value = autoNote;
+            }
+        } else if (prevNormalized === 'creditcard' && formNotes.value === autoNote) {
+            formNotes.value = '';
+        }
+    }
+
+    if (normalized === 'loan') {
         if (formLoanCounterparty.value === owner) {
             formLoanCounterparty.value = getDefaultLoanCounterparty(owner);
         }
@@ -254,6 +269,9 @@ function getDefaultLoanCounterparty(activeOwner: PersonalOwner | 'Shared'): Loan
     if (activeOwner === 'Danh Nguyen') return 'Citra Ayu Wardani';
     if (activeOwner === 'Citra Ayu Wardani') return 'Danh Nguyen';
     return 'Danh Nguyen';
+}
+function getCreditcardAutoNote(): string {
+    return `Debt ${getPreviousMonthName()}`;
 }
 function closeModal(): void {
     isOpen.value = false;
@@ -417,6 +435,7 @@ async function submitRecord(): Promise<void> {
                                 v-model.number="formAmount"
                                 :input-label="formCategory === 'Loan' ? 'Loan Amount' : 'Amount'"
                                 type="number"
+                                min="1"
                                 placeholder="100.000"
                                 required>
                                 <template #icon>
@@ -454,7 +473,9 @@ async function submitRecord(): Promise<void> {
                                     @click="closeModal" />
                                 <AppButton
                                     type="submit"
-                                    :disabled="isLoading || isSubmitting || !formAmount"
+                                    :disabled="
+                                        isLoading || isSubmitting || !(Number(formAmount) > 0)
+                                    "
                                     :label="submitButtonLabel">
                                     <template
                                         v-if="isSubmitting"
