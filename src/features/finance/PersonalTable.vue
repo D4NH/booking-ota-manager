@@ -323,7 +323,7 @@ function handleCloseModal(): void {
                 class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-mist-200">
                 <thead
                     class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
-                    <tr>
+                    <tr class="h-12">
                         <th class="w-28 px-4 py-2.5">Date</th>
                         <th class="w-40 px-4 py-2.5">Category</th>
                         <th class="w-auto px-4 py-2.5">Notes</th>
