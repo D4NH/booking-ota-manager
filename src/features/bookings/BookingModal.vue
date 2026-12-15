@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Coins, Hash, IdCard, Trash, X } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { BOOKING_STATUS } from '@/config/status';
@@ -16,7 +17,6 @@ import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
-import { Coins, Hash, IdCard, Trash, X } from '@lucide/vue';
 
 interface ListingOption {
     label: string;
@@ -43,6 +43,7 @@ interface Props {
 }
 
 const BOOKING_CHANNELS: readonly BookingChannel[] = [
+    'Agoda.com',
     'Airbnb',
     'Booking.com',
     'Tiket.com',
@@ -50,12 +51,10 @@ const BOOKING_CHANNELS: readonly BookingChannel[] = [
     'Unavailable',
     'Whatsapp',
 ];
-
 const LISTING_OPTIONS: ListingOption[] = BOOKING_CHANNELS.map((channel) => ({
     label: channel,
     value: channel,
 }));
-
 const STATUS_OPTIONS: ListingOption[] = BOOKING_STATUS.map((status) => ({
     label: status,
     value: status,
@@ -90,7 +89,6 @@ const form = ref<BookingFormState>({
 const ownerPayoutDisplay = computed<number>(() =>
     calculateOwnerPayout(Number(form.value.payout) || 0)
 );
-
 const stayDates = computed<[string, string]>({
     get: (): [string, string] => [form.value.checkIn, form.value.checkOut],
     set: ([start, end]: [string, string]) => {
@@ -123,19 +121,25 @@ const validationError = computed<string | null>(() => {
     return null;
 });
 const checkInMinDate = computed<string>(() => (bookingToEdit ? '' : getCurrentDate()));
-const propertyType = computed<ListingOption[]>(() =>
-    sortedProperties.value.map((property) => ({
-        label: property.name,
+const propertyOptions = computed<ListingOption[]>(() => {
+    const options: ListingOption[] = sortedProperties.value.map((property) => ({
+        label: property.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
         value: property.id,
-    }))
-);
+    }));
+
+    const currentId = form.value.propertyId;
+    if (currentId && !options.some((opt) => opt.value === currentId)) {
+        options.unshift({ label: currentId, value: currentId });
+    }
+
+    return options;
+});
 
 function resolveInitialProperty(): PropertyId | '' {
-    if (bookingToEdit?.propertyId) return bookingToEdit.propertyId as PropertyId;
+    if (bookingToEdit?.propertyId) return bookingToEdit.propertyId;
     if (currentProperty && currentProperty !== 'all') return currentProperty;
     return '';
 }
-
 function closeModal(): void {
     emit('close');
 }
@@ -172,12 +176,11 @@ function handleSubmit(): void {
 <template>
     <Teleport to="body">
         <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-sm">
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-sm">
             <div
-                class="w-full max-w-2xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
-                <!-- Modal Header -->
+                class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
                 <div
-                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                     <h2 class="font-semibold">
                         {{ bookingToEdit ? 'Edit Booking' : 'New Booking' }}
                     </h2>
@@ -192,19 +195,19 @@ function handleSubmit(): void {
 
                 <div
                     v-if="validationError"
-                    class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-4 text-xs text-rose-300">
+                    class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-300">
                     {{ validationError }}
                 </div>
 
                 <form
-                    class="max-h-[80vh] space-y-4 overflow-y-auto"
+                    class="space-y-4"
                     @submit.prevent="handleSubmit">
                     <!-- Property Selection -->
                     <SelectDropdown
                         v-model="form.propertyId"
                         input-label="Property"
                         placeholder="Select property"
-                        :options="propertyType" />
+                        :options="propertyOptions" />
                     <!-- Booking ID & Guest Name -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <TextInput

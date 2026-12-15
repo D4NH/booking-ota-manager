@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
 import { Coins, HardDrive, IdCard, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { PersonalOwner } from '@/types/finance';
+import type { AggregatedSavingsAccount, PersonalOwner } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
 import { getCurrentDate } from '@/utils/date';
 
@@ -15,23 +16,37 @@ import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 
-const SAVINGS_INSTITUTIONS = ['BCA', 'Bank Jago', 'Blu by BCA', 'Seabank', 'Mandiri', 'Bibit'];
-const targetOptions = [
+interface Props {
+    preselectedKey?: string;
+    owner?: PersonalOwner | 'Shared';
+}
+
+interface SelectOption<T = string> {
+    label: string;
+    value: T;
+}
+
+interface TransferFormState {
+    sourceKey: string;
+    targetOwner: PersonalOwner | 'Shared';
+    amount: number | '';
+    date: string;
+    notes: string;
+}
+
+const TARGET_OPTIONS: readonly SelectOption<PersonalOwner | 'Shared'>[] = [
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
     { label: 'Shared', value: 'Shared' },
 ];
 
-interface Props {
-    preselectedKey?: string;
-}
-
-const { preselectedKey = '' } = defineProps<Props>();
+const { preselectedKey = '', owner = 'Danh Nguyen' } = defineProps<Props>();
 const emit = defineEmits<{
     closed: [];
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
+const route = useRoute();
 useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isSubmitting.value,
@@ -40,41 +55,42 @@ const financeStore = useFinanceStore();
 const { dynamicSavingsAccounts } = storeToRefs(financeStore);
 const { addPersonalTransaction, addSharedTransaction } = useFinanceSync();
 
-const isSubmitting = ref(false);
-const transferForm = ref({
+const isSubmitting = ref<boolean>(false);
+const transferForm = ref<TransferFormState>({
     sourceKey: '',
-    destinationType: 'checking' as 'savings' | 'checking',
-    targetOwner: 'Danh Nguyen' as PersonalOwner | 'Shared',
-    targetInstitution: 'Bank Jago',
-    amount: '' as number | '',
+    targetOwner: resolveActiveOwner(),
+    amount: '',
     date: getCurrentDate(),
     notes: '',
 });
 
-const accountOptions = computed(() =>
-    dynamicSavingsAccounts.value.map((account) => ({
+const activeOwner = computed<PersonalOwner | 'Shared'>(() => resolveActiveOwner());
+const scopedSourceAccounts = computed<AggregatedSavingsAccount[]>(() => {
+    const allAccounts = dynamicSavingsAccounts.value;
+    const ownerAccounts = allAccounts.filter((acc) => acc.owner === activeOwner.value);
+    return ownerAccounts.length > 0 ? ownerAccounts : allAccounts;
+});
+const accountOptions = computed<SelectOption[]>(() =>
+    scopedSourceAccounts.value.map((account) => ({
         label: `${account.owner} (${account.institution}) - ${formatIDR(account.balance)}`,
         value: account.key,
     }))
 );
-const selectedSourceAccount = computed(() =>
+const selectedSourceAccount = computed<AggregatedSavingsAccount | undefined>(() =>
     dynamicSavingsAccounts.value.find((acc) => acc.key === transferForm.value.sourceKey)
 );
 
 watch(
-    () => isOpen.value,
-    (open) => {
+    () => [isOpen.value, preselectedKey, owner, route.query.user] as const,
+    ([open]) => {
         if (!open) return;
 
-        const defaultSource = preselectedKey || dynamicSavingsAccounts.value[0]?.key || '';
-        const firstAcc = dynamicSavingsAccounts.value.find((a) => a.key === defaultSource);
+        const targetOwner = resolveActiveOwner();
+        const defaultSource = preselectedKey || scopedSourceAccounts.value[0]?.key || '';
 
         transferForm.value = {
             sourceKey: defaultSource,
-            destinationType: 'checking',
-            targetOwner: (firstAcc?.owner as PersonalOwner | 'Shared') || 'Danh Nguyen',
-            targetInstitution:
-                SAVINGS_INSTITUTIONS.find((i) => i !== firstAcc?.institution) || 'Bank Jago',
+            targetOwner,
             amount: '',
             date: getCurrentDate(),
             notes: '',
@@ -83,11 +99,21 @@ watch(
     { immediate: true }
 );
 
+function resolveActiveOwner(): PersonalOwner | 'Shared' {
+    if (owner) return owner;
+
+    const queryUser = String(route.query.user || '').toLowerCase();
+    if (queryUser === 'citra') return 'Citra Ayu Wardani';
+    if (queryUser === 'shared') return 'Shared';
+    return 'Danh Nguyen';
+}
 function closeModal(): void {
     isOpen.value = false;
     emit('closed');
 }
 async function executeSavingsTransfer(): Promise<void> {
+    if (isSubmitting.value) return;
+
     const source = selectedSourceAccount.value;
     const amountNum = Number(transferForm.value.amount);
 
@@ -112,107 +138,50 @@ async function executeSavingsTransfer(): Promise<void> {
         const cleanDate = transferForm.value.date || getCurrentDate();
         const customNote = transferForm.value.notes?.trim();
 
-        if (transferForm.value.destinationType === 'savings') {
-            const targetInst = transferForm.value.targetInstitution;
-            const targetOwner = transferForm.value.targetOwner;
+        const debitNote = [`Withdrawal to ${transferForm.value.targetOwner} checking`, customNote]
+            .filter(Boolean)
+            .join(' | ');
 
-            // Debit Source Savings (negative amount decreases savings balance)
-            const debitNote = [`Transfer to [${targetInst}] (${targetOwner})`, customNote]
-                .filter(Boolean)
-                .join(' | ');
-
-            await addPersonalTransaction({
-                owner: source.owner as PersonalOwner,
-                type: 'expense',
-                category: 'Savings',
-                amount: -Math.abs(amountNum),
-                date: cleanDate,
-                notes: debitNote,
-                savingsInstitution: source.institution,
-            });
-
-            // Credit Target Savings (positive amount increases savings balance)
-            const creditNote = [
-                `Transfer from [${source.institution}] (${source.owner})`,
-                customNote,
-            ]
-                .filter(Boolean)
-                .join(' | ');
-
-            if (targetOwner === 'Shared') {
-                await addSharedTransaction({
-                    type: 'expense',
-                    category: 'Savings',
-                    amount: Math.abs(amountNum),
-                    date: cleanDate,
-                    notes: creditNote,
-                    savingsInstitution: targetInst,
-                });
-            } else {
-                await addPersonalTransaction({
-                    owner: targetOwner as PersonalOwner,
-                    type: 'expense',
-                    category: 'Savings',
-                    amount: Math.abs(amountNum),
-                    date: cleanDate,
-                    notes: creditNote,
-                    savingsInstitution: targetInst,
-                });
-            }
-        } else {
-            // Withdrawal from Savings into Personal or Shared Checking
-            const debitNote = [
-                `Withdrawal to ${transferForm.value.targetOwner} checking`,
-                customNote,
-            ]
-                .filter(Boolean)
-                .join(' | ');
-
-            await addPersonalTransaction({
-                owner: source.owner as PersonalOwner,
-                type: 'expense',
-                category: 'Savings',
-                amount: -Math.abs(amountNum),
-                date: cleanDate,
-                notes: debitNote,
-                savingsInstitution: source.institution,
-            });
-
-            const creditNote = [
-                `Transferred from ${source.owner} ${source.institution} savings`,
-                customNote,
-            ]
-                .filter(Boolean)
-                .join(' | ');
-
-            if (transferForm.value.targetOwner === 'Shared') {
-                await addSharedTransaction({
-                    type: 'income',
-                    category: 'Other',
-                    amount: Math.abs(amountNum),
-                    date: cleanDate,
-                    notes: creditNote,
-                });
-            } else {
-                await addPersonalTransaction({
-                    owner: transferForm.value.targetOwner as PersonalOwner,
-                    type: 'income',
-                    category: 'Other',
-                    amount: Math.abs(amountNum),
-                    date: cleanDate,
-                    notes: creditNote,
-                });
-            }
-        }
-
-        closeModal();
-    } catch (err: unknown) {
-        console.error('Savings transfer failed:', err);
-        toast.error({
-            title: 'Transfer Failed',
-            description:
-                err instanceof Error ? err.message : 'Unable to complete savings transfer.',
+        const debitOk = await addPersonalTransaction({
+            owner: source.owner,
+            type: 'expense',
+            category: 'Savings',
+            amount: -Math.abs(amountNum),
+            date: cleanDate,
+            notes: debitNote,
+            savingsInstitution: source.institution,
         });
+
+        if (!debitOk) return;
+
+        const creditNote = [
+            `Transferred from ${source.owner} ${source.institution} savings`,
+            customNote,
+        ]
+            .filter(Boolean)
+            .join(' | ');
+
+        const creditOk =
+            transferForm.value.targetOwner === 'Shared'
+                ? await addSharedTransaction({
+                      type: 'income',
+                      category: 'Other',
+                      amount: Math.abs(amountNum),
+                      date: cleanDate,
+                      notes: creditNote,
+                  })
+                : await addPersonalTransaction({
+                      owner: transferForm.value.targetOwner,
+                      type: 'income',
+                      category: 'Other',
+                      amount: Math.abs(amountNum),
+                      date: cleanDate,
+                      notes: creditNote,
+                  });
+
+        if (creditOk) {
+            closeModal();
+        }
     } finally {
         isSubmitting.value = false;
     }
@@ -230,25 +199,24 @@ async function executeSavingsTransfer(): Promise<void> {
             leave-to-class="opacity-0">
             <div
                 v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
+                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <!-- Modal Header -->
+                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
                     <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                         <h2 class="ml-1 text-base font-semibold">Transfer Savings</h2>
-                        <button
-                            type="button"
-                            class="cursor-pointer text-lg leading-none text-mist-400 hover:text-mist-200"
+                        <AppButton
+                            variant="icon"
                             @click="closeModal">
-                            <X />
-                        </button>
+                            <template #icon>
+                                <X />
+                            </template>
+                        </AppButton>
                     </div>
 
                     <form
-                        class="max-h-[80vh] space-y-4 overflow-y-auto text-xs"
+                        class="space-y-4 text-xs"
                         @submit.prevent="executeSavingsTransfer">
-                        <!-- Account Selector -->
                         <SelectDropdown
                             v-model="transferForm.sourceKey"
                             input-label="Savings Account"
@@ -258,18 +226,16 @@ async function executeSavingsTransfer(): Promise<void> {
                             </template>
                         </SelectDropdown>
 
-                        <!-- Target Owner -->
                         <SelectDropdown
                             v-model="transferForm.targetOwner"
                             input-label="Target Owner"
-                            :options="targetOptions">
+                            :options="TARGET_OPTIONS">
                             <template #icon>
                                 <IdCard />
                             </template>
                         </SelectDropdown>
 
-                        <!-- Amount & Date -->
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <DatePicker
                                 v-model="transferForm.date"
                                 input-label="Date"
@@ -296,7 +262,6 @@ async function executeSavingsTransfer(): Promise<void> {
                             type="text"
                             placeholder="Allocation for vacation" />
 
-                        <!-- Form Actions -->
                         <div class="flex justify-end gap-2">
                             <AppButton
                                 label="Cancel"
@@ -305,13 +270,17 @@ async function executeSavingsTransfer(): Promise<void> {
                             <AppButton
                                 color="blue"
                                 type="submit"
-                                :disabled="isSubmitting"
+                                :disabled="
+                                    isSubmitting ||
+                                    !selectedSourceAccount ||
+                                    !(Number(transferForm.amount) > 0)
+                                "
                                 :label="isSubmitting ? 'Processing...' : 'Transfer'">
                                 <template
                                     v-if="isSubmitting"
                                     #icon>
                                     <span
-                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent"></span>
+                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
                                 </template>
                             </AppButton>
                         </div>

@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { ArrowRightLeft, Check, PenSquare, Plus } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
+import type {
+    SavingGoal,
+    PersonalOwner,
+    AggregatedSavingsAccount,
+    ComputedSavingGoal,
+} from '@/types/finance';
 import { formatIDR } from '@/utils/money';
-import type { SavingGoal, PersonalOwner } from '@/types/finance';
 import SavingGoalModal from '@/features/finance/SavingGoalModal.vue';
 import TransferSavingsModal from '@/features/finance/TransferSavingsModal.vue';
-import { ArrowRightLeft, Check, PenSquare, Plus } from '@lucide/vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
@@ -22,11 +27,11 @@ const editingGoal = ref<SavingGoal | null>(null);
 const isTransferModalOpen = ref<boolean>(false);
 const selectedAccountKey = ref<string>('');
 
-const scopedAccounts = computed(() => {
+const scopedAccounts = computed<AggregatedSavingsAccount[]>(() => {
     const list = dynamicSavingsAccounts.value || [];
     return list.filter((acc) => acc.owner === owner);
 });
-const scopedGoals = computed(() => {
+const scopedGoals = computed<ComputedSavingGoal[]>(() => {
     const list = dynamicAllocatedGoals.value || [];
     return list.filter((goal) => goal.owner === owner);
 });
@@ -197,10 +202,12 @@ function handleCloseTransferModal(): void {
         <SavingGoalModal
             v-model="isGoalModalOpen"
             :item-to-edit="editingGoal"
+            :owner="owner"
             @closed="handleCloseGoalModal" />
 
         <TransferSavingsModal
             v-model="isTransferModalOpen"
+            :owner="owner"
             :preselected-key="selectedAccountKey"
             @closed="handleCloseTransferModal" />
     </div>

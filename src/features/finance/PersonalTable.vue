@@ -243,7 +243,7 @@ function handleCloseModal(): void {
     <div class="flex h-full min-h-0 flex-col">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <CardTitle>
-                <template #title>Budget Overview</template>
+                <template #title>Latest Transactions</template>
                 <template #subtitle> Operating ledger &amp; commitments for {{ owner }} </template>
             </CardTitle>
             <div class="flex items-center gap-2">

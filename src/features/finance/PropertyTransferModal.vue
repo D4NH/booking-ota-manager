@@ -4,8 +4,8 @@ import { storeToRefs } from 'pinia';
 import { Coins, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
-import { PROPERTY_LIST } from '@/config/properties';
 import { useFinanceStore } from '@/stores/useFinanceStore';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import { getCurrentDate } from '@/utils/date';
 import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 
@@ -23,10 +23,6 @@ interface Props {
     initialTransfer?: Partial<Omit<OwnerTransfer, 'id'>> | null;
 }
 
-const SOURCE_OPTIONS: readonly DropdownOption<string>[] = PROPERTY_LIST.map((p) => ({
-    label: p.name,
-    value: p.id,
-}));
 const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
     { label: 'Shared Household', value: 'Shared' },
     { label: 'Citra / Danh', value: 'Split' },
@@ -41,7 +37,9 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>({ default: false });
 
 const financeStore = useFinanceStore();
+const propertyStore = usePropertyStore();
 const { isLoading } = storeToRefs(financeStore);
+const { sortedProperties } = storeToRefs(propertyStore);
 const { executeOwnerTransfer } = useFinanceSync();
 useEscapeKey(closeModal, {
     enabled: isOpen,
@@ -55,6 +53,19 @@ const date = ref<string>(getCurrentDate());
 const notes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
+const sourceOptions = computed<DropdownOption[]>(() => {
+    const options: DropdownOption[] = sortedProperties.value.map((p) => ({
+        label: p.name,
+        value: p.id,
+    }));
+
+    const currentId = sourcePropertyId.value;
+    if (currentId && !options.some((opt) => opt.value === currentId)) {
+        options.unshift({ label: currentId, value: currentId });
+    }
+
+    return options;
+});
 const isBothMode = computed<boolean>(() => targetAccount.value === 'Split');
 
 watch(
@@ -76,7 +87,15 @@ function closeModal(): void {
     emit('closed');
 }
 async function handleTransfer(): Promise<void> {
-    if (isSubmitting.value || !amount.value || !date.value) return;
+    if (
+        isSubmitting.value ||
+        !sourcePropertyId.value ||
+        !amount.value ||
+        amount.value <= 0 ||
+        !date.value
+    ) {
+        return;
+    }
 
     isSubmitting.value = true;
     const targetDate = date.value;
@@ -97,9 +116,7 @@ async function handleTransfer(): Promise<void> {
             closeModal();
         }
     } finally {
-        setTimeout(() => {
-            isSubmitting.value = false;
-        }, 1000);
+        isSubmitting.value = false;
     }
 }
 </script>
@@ -108,11 +125,11 @@ async function handleTransfer(): Promise<void> {
     <Teleport to="body">
         <div
             v-if="isOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 backdrop-blur-sm">
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-sm">
             <div
-                class="w-full max-w-2xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
+                class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
                 <div
-                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                     <h2 class="text-base font-semibold">Transfer Funds</h2>
                     <AppButton
                         variant="icon"
@@ -129,13 +146,13 @@ async function handleTransfer(): Promise<void> {
                 </p>
 
                 <form
-                    class="max-h-[80vh] space-y-4 overflow-y-auto"
+                    class="space-y-4"
                     @submit.prevent="handleTransfer">
                     <SelectDropdown
                         v-model="sourcePropertyId"
                         input-label="Source Entity"
                         placeholder="Select source"
-                        :options="SOURCE_OPTIONS" />
+                        :options="sourceOptions" />
 
                     <SelectDropdown
                         v-model="targetAccount"
@@ -143,11 +160,10 @@ async function handleTransfer(): Promise<void> {
                         placeholder="Select account"
                         :options="TARGET_OPTIONS" />
 
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <DatePicker
                             v-model="date"
                             input-label="Date"
-                            :width="311"
                             :select-today-by-default="true" />
 
                         <TextInput
@@ -178,7 +194,7 @@ async function handleTransfer(): Promise<void> {
                             @click="closeModal" />
                         <AppButton
                             type="submit"
-                            :disabled="isLoading || isSubmitting"
+                            :disabled="isLoading || isSubmitting || !amount || amount <= 0"
                             :label="isBothMode ? 'Payout Both' : 'Confirm Payout'">
                             <template
                                 v-if="isSubmitting"

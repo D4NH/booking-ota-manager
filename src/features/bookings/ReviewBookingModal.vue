@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
 import { Coins, Hash, House, IdCard, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingSync } from '@/composables/useBookingSync';
-import { PROPERTY_LIST, PROPERTY_CONFIGS } from '@/config/properties';
+import { getPropertyConfig } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { BookingChannel, StagedBooking, BookingPayload } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
@@ -43,6 +45,7 @@ interface Props {
 }
 
 const LISTING_OPTIONS: OptionItem[] = [
+    { label: 'Agoda.com', value: 'Agoda.com' },
     { label: 'Airbnb', value: 'Airbnb' },
     { label: 'Booking.com', value: 'Booking.com' },
     { label: 'Tiket.com', value: 'Tiket.com' },
@@ -50,12 +53,6 @@ const LISTING_OPTIONS: OptionItem[] = [
     { label: 'Unavailable', value: 'Unavailable' },
     { label: 'Whatsapp', value: 'Whatsapp' },
 ];
-
-const PROPERTY_OPTIONS: OptionItem[] = PROPERTY_LIST.map((property) => ({
-    label: property.name,
-    value: property.id,
-}));
-
 const BOOKING_COM_COMMISSION_RATE = 0.192;
 
 const { booking = null, stagingSpreadsheetId } = defineProps<Props>();
@@ -66,7 +63,9 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>({ default: false });
 
 const bookingStore = useBookingStore();
+const propertyStore = usePropertyStore();
 const stagingStore = useStagingStore();
+const { sortedProperties } = storeToRefs(propertyStore);
 const { saveBooking } = useBookingSync();
 const { deleteSheetRowById } = useGoogleSheets();
 useEscapeKey(closeModal, {
@@ -87,6 +86,22 @@ const form = ref<FormState>({
     notes: '',
 });
 
+const propertyOptions = computed<OptionItem[]>(() => {
+    const options: OptionItem[] = sortedProperties.value.map((property) => ({
+        label: property.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
+        value: property.id,
+    }));
+
+    const currentId = form.value.propertyId;
+    if (currentId && !options.some((opt) => opt.value === currentId)) {
+        options.unshift({
+            label: currentId,
+            value: currentId,
+        });
+    }
+
+    return options;
+});
 const isBookingDotCom = computed<boolean>(() => form.value.listing === 'Booking.com');
 const effectivePayout = computed<number>(() => {
     const raw = Number(form.value.payout) || 0;
@@ -149,7 +164,10 @@ async function handleApprove(): Promise<void> {
     if (isProcessing.value || !booking) return;
 
     if (!form.value.checkIn || !form.value.checkOut || !form.value.guestName) {
-        alert('Please fill out required dates and guest details.');
+        toast.error({
+            title: 'Missing Information',
+            description: 'Please fill out required dates and guest details.',
+        });
         return;
     }
 
@@ -236,7 +254,7 @@ async function handleReject(): Promise<void> {
 
     isProcessing.value = true;
     const targetItem = booking;
-    const targetCalendarId = PROPERTY_CONFIGS[targetItem.propertyId]?.calendarId;
+    const targetCalendarId = getPropertyConfig(targetItem.propertyId)?.calendarId;
 
     try {
         await toast.loading(
@@ -290,12 +308,11 @@ async function handleReject(): Promise<void> {
             leave-to-class="opacity-0">
             <div
                 v-if="isOpen && booking"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
+                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-2xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <!-- Modal Header -->
+                    class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
                     <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                         <div>
                             <div class="flex items-center gap-2">
                                 <h2 class="text-base font-semibold">
@@ -321,9 +338,8 @@ async function handleReject(): Promise<void> {
                         </AppButton>
                     </div>
 
-                    <!-- Review & Edit Form -->
                     <form
-                        class="max-h-[75vh] space-y-4 overflow-y-auto text-xs"
+                        class="space-y-4 text-xs"
                         @submit.prevent="handleApprove">
                         <!-- Target Property & Channel -->
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -331,7 +347,7 @@ async function handleReject(): Promise<void> {
                                 v-model="form.propertyId"
                                 input-label="Property"
                                 placeholder="Select property"
-                                :options="PROPERTY_OPTIONS">
+                                :options="propertyOptions">
                                 <template #icon>
                                     <House />
                                 </template>

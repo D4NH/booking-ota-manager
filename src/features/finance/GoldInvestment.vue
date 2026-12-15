@@ -3,13 +3,23 @@ import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Plus, RefreshCw } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
+import type { BrandGoldBreakdown, GoldAsset, PersonalOwner } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
-import type { GoldAsset, PersonalOwner } from '@/types/finance';
-
 import AddGoldModal from '@/features/finance/AddGoldModal.vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
+}
+
+interface GoldSummaryData {
+    label: string;
+    grams: number;
+    valuation: number;
+    costBasis: number;
+    pnl: number;
+    pnlPct: number;
+    certCount: number;
+    brands: BrandGoldBreakdown[];
 }
 
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
@@ -26,7 +36,7 @@ const editingGoldItem = ref<GoldAsset | null>(null);
 const scopedGoldAssets = computed<GoldAsset[]>(() => {
     return (goldAssets.value || []).filter((g) => g.owner === owner);
 });
-const activeData = computed(() => {
+const activeData = computed<GoldSummaryData>(() => {
     const acc = goldAccountAllocation.value.find((a) => a.owner === owner);
     return {
         label: `${acc?.label || owner} Holdings`,
@@ -268,6 +278,7 @@ function handleCloseModal(): void {
         <AddGoldModal
             v-model="isGoldModalOpen"
             :item-to-edit="editingGoldItem"
+            :owner="owner"
             @closed="handleCloseModal" />
     </div>
 </template>

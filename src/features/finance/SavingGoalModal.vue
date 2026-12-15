@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { Coins, Goal, IdCard, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { SavingGoal, PersonalOwner } from '@/types/finance';
-
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
@@ -12,39 +12,45 @@ import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
     itemToEdit?: SavingGoal | null;
+    owner?: PersonalOwner | 'Shared';
 }
-const { itemToEdit = null } = defineProps<Props>();
 
+interface SelectOption<T = string> {
+    label: string;
+    value: T;
+}
+
+const OWNER_OPTIONS: readonly SelectOption<PersonalOwner | 'Shared'>[] = [
+    { label: 'Danh Nguyen', value: 'Danh Nguyen' },
+    { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
+    { label: 'Shared', value: 'Shared' },
+];
+
+const { itemToEdit = null, owner = 'Danh Nguyen' } = defineProps<Props>();
 const emit = defineEmits<{
     closed: [];
 }>();
-
 const isOpen = defineModel<boolean>({ default: false });
 
+const route = useRoute();
 useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isSubmitting.value,
 });
 const { createSavingGoal, editSavingGoal, removeSavingGoal } = useFinanceSync();
 
-const ownerOptions = [
-    { label: 'Danh Nguyen', value: 'Danh Nguyen' },
-    { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
-    { label: 'Shared', value: 'Shared' },
-];
-
-const goalName = ref('');
-const goalOwner = ref<PersonalOwner | 'Shared'>('Shared');
+const goalName = ref<string>('');
+const goalOwner = ref<PersonalOwner | 'Shared'>(resolveDefaultOwner());
 const goalTarget = ref<number | ''>('');
 const goalPriority = ref<number>(1);
 const goalDeadline = ref<string>('');
-const goalNotes = ref('');
-const isSubmitting = ref(false);
+const goalNotes = ref<string>('');
+const isSubmitting = ref<boolean>(false);
 
-const isEditing = computed(() => Boolean(itemToEdit));
+const isEditing = computed<boolean>(() => Boolean(itemToEdit));
 
 watch(
-    () => [isOpen.value, itemToEdit] as const,
+    () => [isOpen.value, itemToEdit, owner, route.query.user] as const,
     ([open, item]) => {
         if (!open) return;
 
@@ -57,7 +63,7 @@ watch(
             goalNotes.value = item.notes || '';
         } else {
             goalName.value = '';
-            goalOwner.value = 'Shared';
+            goalOwner.value = resolveDefaultOwner();
             goalTarget.value = '';
             goalPriority.value = 1;
             goalDeadline.value = '';
@@ -67,13 +73,31 @@ watch(
     { immediate: true }
 );
 
-function closeModal() {
+function resolveDefaultOwner(): PersonalOwner | 'Shared' {
+    if (owner) return owner;
+
+    const queryUser = String(route.query.user || '').toLowerCase();
+    if (queryUser === 'danh') return 'Danh Nguyen';
+    if (queryUser === 'citra') return 'Citra Ayu Wardani';
+    if (queryUser === 'shared') return 'Shared';
+
+    if (
+        String(route.name || route.path)
+            .toLowerCase()
+            .includes('personal')
+    ) {
+        return 'Danh Nguyen';
+    }
+
+    return 'Shared';
+}
+function closeModal(): void {
     isOpen.value = false;
     emit('closed');
 }
-async function handleSaveGoal() {
+async function handleSaveGoal(): Promise<void> {
     const targetNum = Number(goalTarget.value);
-    if (!goalName.value.trim() || !targetNum || targetNum <= 0) return;
+    if (isSubmitting.value || !goalName.value.trim() || !targetNum || targetNum <= 0) return;
 
     isSubmitting.value = true;
     try {
@@ -86,21 +110,30 @@ async function handleSaveGoal() {
             notes: goalNotes.value.trim() || undefined,
         };
 
-        if (isEditing.value && itemToEdit) {
-            await editSavingGoal(itemToEdit.id, payload);
-        } else {
-            await createSavingGoal(payload);
-        }
+        const success =
+            isEditing.value && itemToEdit
+                ? await editSavingGoal(itemToEdit.id, payload)
+                : await createSavingGoal(payload);
 
-        closeModal();
+        if (success) {
+            closeModal();
+        }
     } finally {
         isSubmitting.value = false;
     }
 }
 async function handleDeleteGoal(): Promise<void> {
-    if (!itemToEdit) return;
-    await removeSavingGoal(itemToEdit.id, itemToEdit.name);
-    emit('closed');
+    if (!itemToEdit || isSubmitting.value) return;
+
+    isSubmitting.value = true;
+    try {
+        const deleted = await removeSavingGoal(itemToEdit.id, itemToEdit.name);
+        if (deleted) {
+            closeModal();
+        }
+    } finally {
+        isSubmitting.value = false;
+    }
 }
 </script>
 
@@ -115,12 +148,11 @@ async function handleDeleteGoal(): Promise<void> {
             leave-to-class="opacity-0">
             <div
                 v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
+                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <!-- Modal Header -->
+                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
                     <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                         <h2 class="ml-1 text-base font-semibold">
                             {{ isEditing ? 'Edit Savings Goal' : 'Add Savings Goal' }}
                         </h2>
@@ -134,7 +166,7 @@ async function handleDeleteGoal(): Promise<void> {
                     </div>
 
                     <form
-                        class="max-h-[80vh] space-y-3.5 overflow-y-auto text-xs"
+                        class="space-y-3.5 text-xs"
                         @submit.prevent="handleSaveGoal">
                         <TextInput
                             id="goalName"
@@ -151,18 +183,19 @@ async function handleDeleteGoal(): Promise<void> {
                         <SelectDropdown
                             v-model="goalOwner"
                             input-label="Owner"
-                            :options="ownerOptions">
+                            :options="OWNER_OPTIONS">
                             <template #icon>
                                 <IdCard />
                             </template>
                         </SelectDropdown>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <TextInput
                                 id="goalTarget"
                                 v-model.number="goalTarget"
                                 input-label="Target Amount"
                                 type="number"
+                                min="1"
                                 placeholder="10.000.000"
                                 required>
                                 <template #icon>
@@ -206,13 +239,17 @@ async function handleDeleteGoal(): Promise<void> {
                                 <AppButton
                                     color="blue"
                                     type="submit"
-                                    :disabled="isSubmitting"
+                                    :disabled="
+                                        isSubmitting ||
+                                        !goalName.trim() ||
+                                        !(Number(goalTarget) > 0)
+                                    "
                                     :label="isEditing ? 'Update Goal' : 'Create Goal'">
                                     <template
                                         v-if="isSubmitting"
                                         #icon>
                                         <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent"></span>
+                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
                                     </template>
                                     <span v-if="isSubmitting">Saving..</span>
                                 </AppButton>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import { Coins, Trash, X } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
-import { PROPERTY_LIST } from '@/config/properties';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import { getCurrentDate } from '@/utils/date';
 import type { PropertyFinance, PropertyFinanceType, PropertyCategory } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
-
 import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
@@ -23,43 +23,25 @@ interface Props {
     defaultPropertyId?: PropertyId | 'all' | '';
 }
 
-const PROPERTY_OPTIONS: readonly DropdownOption<PropertyId | ''>[] = [
-    { label: 'Select Property', value: '' },
-    ...PROPERTY_LIST.map((p) => ({
-        label: p.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
-        value: p.id,
-    })),
-];
-
 const TRANSACTION_OPTIONS: readonly DropdownOption<PropertyFinanceType>[] = [
     { label: 'Expense', value: 'expense' },
     { label: 'Income', value: 'income' },
 ];
-
 const CATEGORY_OPTIONS: readonly string[] = [
-    // Operations & Guest Amenities
     'Cleaning',
     'Guest Amenities & Toiletries',
     'Food & Beverages',
     'Linens & Soft Goods',
-
-    // Utilities & Recurring Costs
     'Utilities',
     'Connectivity & Media',
     'Garbage Disposal',
-
-    // Maintenance & Upkeep
     'Property Maintenance',
-
-    // Administrative & Platform
     'Payout',
-
-    // Capital & Legal
     'Furniture',
     'Taxes, Permits & Insurance',
     'Supplies',
     'Other',
-] as const;
+];
 
 const { itemToEdit = null, defaultPropertyId = 'piyungan' } = defineProps<Props>();
 const emit = defineEmits<{
@@ -67,16 +49,16 @@ const emit = defineEmits<{
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
+const propertyStore = usePropertyStore();
+const { sortedProperties } = storeToRefs(propertyStore);
+const { addPropertyTransaction, editPropertyTransaction, removePropertyTransaction } =
+    useFinanceSync();
 useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isSubmitting.value,
 });
-const { addPropertyTransaction, editPropertyTransaction, removePropertyTransaction } =
-    useFinanceSync();
 
-const formPropertyId = ref<PropertyId | ''>(
-    !defaultPropertyId || defaultPropertyId === 'all' ? '' : defaultPropertyId
-);
+const formPropertyId = ref<PropertyId | ''>(resolveDefaultPropertyId(defaultPropertyId));
 const formType = ref<PropertyFinanceType>('expense');
 const formCategory = ref<PropertyCategory>('Supplies');
 const formAmount = ref<number | null>(null);
@@ -85,10 +67,26 @@ const formNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
+const propertyOptions = computed<DropdownOption<PropertyId | ''>[]>(() => {
+    const options: DropdownOption<PropertyId | ''>[] = [
+        { label: 'Select Property', value: '' },
+        ...sortedProperties.value.map((p) => ({
+            label: p.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
+            value: p.id,
+        })),
+    ];
+
+    const currentId = formPropertyId.value;
+    if (currentId && !options.some((opt) => opt.value === currentId)) {
+        options.push({ label: currentId, value: currentId });
+    }
+
+    return options;
+});
 
 watch(
-    () => [isOpen.value, itemToEdit] as const,
-    ([open, item]) => {
+    () => [isOpen.value, itemToEdit, defaultPropertyId] as const,
+    ([open, item, fallbackPropertyId]) => {
         if (!open) return;
 
         if (item) {
@@ -99,8 +97,7 @@ watch(
             formDate.value = item.date;
             formNotes.value = item.notes || '';
         } else {
-            formPropertyId.value =
-                !defaultPropertyId || defaultPropertyId === 'all' ? '' : defaultPropertyId;
+            formPropertyId.value = resolveDefaultPropertyId(fallbackPropertyId);
             formType.value = 'expense';
             formCategory.value = 'Supplies';
             formAmount.value = null;
@@ -111,12 +108,23 @@ watch(
     { immediate: true }
 );
 
+function resolveDefaultPropertyId(propId: PropertyId | 'all' | ''): PropertyId | '' {
+    return !propId || propId === 'all' ? '' : propId;
+}
 function closeModal(): void {
     isOpen.value = false;
     emit('closed');
 }
 async function submitTransaction(): Promise<void> {
-    if (isSubmitting.value || !formAmount.value || !formDate.value) return;
+    if (
+        isSubmitting.value ||
+        !formPropertyId.value ||
+        !formAmount.value ||
+        formAmount.value <= 0 ||
+        !formDate.value
+    ) {
+        return;
+    }
 
     isSubmitting.value = true;
     try {
@@ -176,11 +184,11 @@ async function handleDeleteEntry(): Promise<void> {
             leave-to-class="opacity-0">
             <div
                 v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 p-4 backdrop-blur-xs">
+                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
                 <div
-                    class="w-full max-w-xl animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
+                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
                     <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
+                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                         <h2 class="font-semibold">
                             {{ isEditing ? 'Edit Property Record' : 'Add Property Record' }}
                         </h2>
@@ -194,14 +202,14 @@ async function handleDeleteEntry(): Promise<void> {
                     </div>
 
                     <form
-                        class="max-h-[80vh] space-y-4 overflow-y-auto text-xs"
+                        class="space-y-4 text-xs"
                         @submit.prevent="submitTransaction">
                         <SelectDropdown
                             v-model="formPropertyId"
                             input-label="Property Unit"
-                            :options="PROPERTY_OPTIONS" />
+                            :options="propertyOptions" />
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <SelectDropdown
                                 v-model="formType"
                                 input-label="Transaction Type"
@@ -213,7 +221,7 @@ async function handleDeleteEntry(): Promise<void> {
                                 :options="CATEGORY_OPTIONS" />
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <DatePicker
                                 v-model="formDate"
                                 input-label="Date"
@@ -225,6 +233,7 @@ async function handleDeleteEntry(): Promise<void> {
                                 v-model.number="formAmount"
                                 input-label="Amount"
                                 type="number"
+                                min="1"
                                 placeholder="150.000"
                                 required>
                                 <template #icon>
@@ -262,7 +271,12 @@ async function handleDeleteEntry(): Promise<void> {
                                     @click="closeModal" />
                                 <AppButton
                                     type="submit"
-                                    :disabled="isSubmitting || !formPropertyId || !formAmount"
+                                    :disabled="
+                                        isSubmitting ||
+                                        !formPropertyId ||
+                                        !formAmount ||
+                                        formAmount <= 0
+                                    "
                                     :label="isEditing ? 'Update Record' : 'Add Record'">
                                     <template
                                         v-if="isSubmitting"
