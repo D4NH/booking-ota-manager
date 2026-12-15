@@ -164,7 +164,8 @@ export const useFinanceStore = defineStore('finance', () => {
         selectedMonth,
         previousMonth,
         propertyDomain.allPropertyMetrics,
-        propertyDomain.allTimePropertyNetAfterDraws
+        propertyDomain.allTimePropertyNetAfterDraws,
+        propertyDomain.getPropertyFinancialMetrics
     );
 
     const filteredTransfers = computed<OwnerTransfer[]>(() =>

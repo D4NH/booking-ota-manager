@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { PersonalOwner, OwnerMonthlyMetrics } from '@/types/finance';
+import type { PersonalOwner, OwnerFinancialMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
 
 interface Props {
@@ -16,7 +16,7 @@ const financeStore = useFinanceStore();
 const { goldAccountAllocation, sbnAccountAllocation, dynamicSavingsAccounts } =
     storeToRefs(financeStore);
 
-const metrics = computed<OwnerMonthlyMetrics>(() => financeStore.getOwnerFinancialMetrics(owner));
+const metrics = computed<OwnerFinancialMetrics>(() => financeStore.getOwnerFinancialMetrics(owner));
 const totalAssets = computed<number>(() => calculateAssets(owner));
 
 function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {

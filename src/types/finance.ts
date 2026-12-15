@@ -258,7 +258,7 @@ export interface ComputedSavingGoal extends SavingGoal {
     remainingAmount: number;
 }
 
-export interface OwnerMonthlyMetrics {
+export interface OwnerFinancialMetrics {
     inflow: number;
     outflow: number;
     savings: number;
@@ -268,9 +268,16 @@ export interface OwnerMonthlyMetrics {
     prevOutflow: number;
     revenueGrowthPct: number | null;
     expenseGrowthPct: number | null;
+    propertyShare15Pct: number;
+    propertyPayoutReceived: number;
+    potentialPropertyIncome: number;
+    annualInflow: number;
+    annualOutflow: number;
+    annualSavings: number;
+    annualNet: number;
 }
 
-export interface PropertyMonthlyMetrics {
+export interface PropertyFinancialMetrics {
     revenue: number;
     expenses: number;
     netProfit: number;
@@ -282,7 +289,14 @@ export interface PropertyMonthlyMetrics {
     revenueGrowthPct: number | null;
     revenueAfterDrawsGrowthPct: number | null;
     expenseGrowthPct: number | null;
+    annualRevenue: number;
+    annualRevenueAfterDraws: number;
+    annualExpenses: number;
+    annualNetProfitAfterDraws: number;
 }
+
+export type OwnerMonthlyMetrics = OwnerFinancialMetrics;
+export type PropertyMonthlyMetrics = PropertyFinancialMetrics;
 
 export type LoanAccount = PersonalOwner | 'Shared';
 

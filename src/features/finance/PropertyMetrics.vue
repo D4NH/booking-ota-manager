@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { storeToRefs } from 'pinia';
 import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { PropertyMonthlyMetrics } from '@/types/finance';
+import type { PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 
@@ -14,13 +13,9 @@ interface Props {
 const { propertyId = 'all' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const { selectedMonth } = storeToRefs(financeStore);
 
-const metrics = computed<PropertyMonthlyMetrics>(() =>
+const metrics = computed<PropertyFinancialMetrics>(() =>
     financeStore.getPropertyFinancialMetrics(propertyId)
-);
-const annualRevenueAfterDraws = computed<number>(() =>
-    financeStore.getAnnualRevenueAfterDraws(propertyId, selectedMonth.value.slice(0, 4))
 );
 </script>
 
@@ -109,7 +104,7 @@ const annualRevenueAfterDraws = computed<number>(() =>
                 Annual Run-Rate
             </h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
-                {{ formatIDR(annualRevenueAfterDraws) }}
+                {{ formatIDR(metrics.annualRevenueAfterDraws) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
                 <span

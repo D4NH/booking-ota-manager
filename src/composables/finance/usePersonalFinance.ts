@@ -7,14 +7,16 @@ import type {
     SharedFinance,
     AggregatedSavingsAccount,
     PersonalOwner,
-    OwnerMonthlyMetrics,
-    PropertyMonthlyMetrics,
+    OwnerFinancialMetrics,
+    PropertyFinancialMetrics,
     LoanAccount,
 } from '@/types/finance';
 import {
     REGEX_SAVINGS_TAG,
+    getPreviousMonthStr,
     sortNewestFirst,
     calculateGrowthPct,
+    calculateOwnerPayout,
     calculateTotalOwnerPayout,
 } from '@/utils/finance';
 
@@ -25,6 +27,10 @@ interface OwnerLedgerAccumulator {
     loan: number;
     prevInflow: number;
     prevOutflow: number;
+    propertyPayoutReceived: number;
+    annualInflow: number;
+    annualOutflow: number;
+    annualSavings: number;
     cumInflow: number;
     cumOutflow: number;
     cumSavings: number;
@@ -52,6 +58,10 @@ function createEmptyAccumulator(): OwnerLedgerAccumulator {
         loan: 0,
         prevInflow: 0,
         prevOutflow: 0,
+        propertyPayoutReceived: 0,
+        annualInflow: 0,
+        annualOutflow: 0,
+        annualSavings: 0,
         cumInflow: 0,
         cumOutflow: 0,
         cumSavings: 0,
@@ -61,13 +71,23 @@ function accumulateLedgerItem(
     acc: OwnerLedgerAccumulator,
     item: PersonalFinance | SharedFinance,
     currentCycle: string,
-    prevCycle: string
+    prevCycle: string,
+    currentYear: string
 ): void {
     const category = item.category?.toLowerCase().trim() || '';
     const monthKey = getMonthKey(item.date);
     const amount = Number(item.amount) || 0;
     const isIncome = item.type === 'income';
     const isOutflowType = item.type === 'expense' || item.type === 'fixed_cost';
+
+    if (monthKey.slice(0, 4) === currentYear) {
+        if (category === 'savings') {
+            acc.annualSavings += amount;
+        } else if (category !== 'gold' && category !== 'loan') {
+            if (isIncome) acc.annualInflow += amount;
+            else if (isOutflowType) acc.annualOutflow += amount;
+        }
+    }
 
     if (monthKey <= currentCycle) {
         if (category === 'savings') {
@@ -84,8 +104,14 @@ function accumulateLedgerItem(
         } else if (category === 'loan') {
             acc.loan += isIncome ? amount : -amount;
         } else if (category !== 'gold') {
-            if (isIncome) acc.inflow += amount;
-            else if (isOutflowType) acc.outflow += amount;
+            if (isIncome) {
+                acc.inflow += amount;
+                if (category === 'owner payout') {
+                    acc.propertyPayoutReceived += amount;
+                }
+            } else if (isOutflowType) {
+                acc.outflow += amount;
+            }
         }
     } else if (monthKey === prevCycle) {
         if (category !== 'savings' && category !== 'gold' && category !== 'loan') {
@@ -94,7 +120,56 @@ function accumulateLedgerItem(
         }
     }
 }
-function toOwnerMonthlyMetrics(acc: OwnerLedgerAccumulator): OwnerMonthlyMetrics {
+function computeOwnerLedgerStats(
+    personalList: PersonalFinance[],
+    sharedList: SharedFinance[],
+    currentCycle: string,
+    prevCycle: string,
+    propMetrics: PropertyFinancialMetrics,
+    allTimePropertyNetAfterDraws: number
+): Record<AccountKey, OwnerLedgerAccumulator> {
+    const currentYear = currentCycle.slice(0, 4);
+    const stats: Record<AccountKey, OwnerLedgerAccumulator> = {
+        'Danh Nguyen': createEmptyAccumulator(),
+        'Citra Ayu Wardani': createEmptyAccumulator(),
+        Shared: createEmptyAccumulator(),
+    };
+
+    for (let i = 0; i < personalList.length; i++) {
+        const item = personalList[i];
+        if (!item?.date) continue;
+        const acc = stats[item.owner];
+        if (acc) {
+            accumulateLedgerItem(acc, item, currentCycle, prevCycle, currentYear);
+        }
+    }
+
+    const sharedAcc = stats.Shared;
+    for (let i = 0; i < sharedList.length; i++) {
+        const item = sharedList[i];
+        if (!item?.date) continue;
+        if (item.category?.toLowerCase().trim() === 'mai house jogja share') continue;
+        accumulateLedgerItem(sharedAcc, item, currentCycle, prevCycle, currentYear);
+    }
+
+    const prevPropertyNetAfterDraws =
+        propMetrics.prevRevenue -
+        calculateTotalOwnerPayout(propMetrics.prevRevenue) -
+        propMetrics.prevExpenses;
+
+    sharedAcc.inflow += propMetrics.netProfitAfterDraws;
+    sharedAcc.prevInflow += prevPropertyNetAfterDraws;
+    sharedAcc.annualInflow += propMetrics.annualNetProfitAfterDraws;
+    sharedAcc.cumInflow += allTimePropertyNetAfterDraws;
+
+    return stats;
+}
+function toOwnerFinancialMetrics(
+    acc: OwnerLedgerAccumulator,
+    propertyShare15Pct: number
+): OwnerFinancialMetrics {
+    const potentialPropertyIncome = Math.max(0, propertyShare15Pct - acc.propertyPayoutReceived);
+
     return {
         inflow: acc.inflow,
         outflow: acc.outflow,
@@ -105,6 +180,47 @@ function toOwnerMonthlyMetrics(acc: OwnerLedgerAccumulator): OwnerMonthlyMetrics
         prevOutflow: acc.prevOutflow,
         revenueGrowthPct: calculateGrowthPct(acc.inflow, acc.prevInflow),
         expenseGrowthPct: calculateGrowthPct(acc.outflow, acc.prevOutflow),
+        propertyShare15Pct,
+        propertyPayoutReceived: acc.propertyPayoutReceived,
+        potentialPropertyIncome,
+        annualInflow: acc.annualInflow,
+        annualOutflow: acc.annualOutflow,
+        annualSavings: acc.annualSavings,
+        annualNet: acc.annualInflow - acc.annualOutflow - acc.annualSavings,
+    };
+}
+function combineAllHouseholdMetrics(
+    d: OwnerFinancialMetrics,
+    c: OwnerFinancialMetrics,
+    s: OwnerFinancialMetrics
+): OwnerFinancialMetrics {
+    const inflow = d.inflow + c.inflow + s.inflow;
+    const outflow = d.outflow + c.outflow + s.outflow;
+    const savings = d.savings + c.savings + s.savings;
+    const loan = d.loan + c.loan + s.loan;
+    const prevInflow = d.prevInflow + c.prevInflow + s.prevInflow;
+    const prevOutflow = d.prevOutflow + c.prevOutflow + s.prevOutflow;
+    const annualInflow = d.annualInflow + c.annualInflow + s.annualInflow;
+    const annualOutflow = d.annualOutflow + c.annualOutflow + s.annualOutflow;
+    const annualSavings = d.annualSavings + c.annualSavings + s.annualSavings;
+
+    return {
+        inflow,
+        outflow,
+        savings,
+        loan,
+        net: inflow - outflow - savings,
+        prevInflow,
+        prevOutflow,
+        revenueGrowthPct: calculateGrowthPct(inflow, prevInflow),
+        expenseGrowthPct: calculateGrowthPct(outflow, prevOutflow),
+        propertyShare15Pct: d.propertyShare15Pct + c.propertyShare15Pct,
+        propertyPayoutReceived: d.propertyPayoutReceived + c.propertyPayoutReceived,
+        potentialPropertyIncome: d.potentialPropertyIncome + c.potentialPropertyIncome,
+        annualInflow,
+        annualOutflow,
+        annualSavings,
+        annualNet: annualInflow - annualOutflow - annualSavings,
     };
 }
 
@@ -113,8 +229,12 @@ export function usePersonalFinance(
     sharedFinances: ShallowRef<SharedFinance[]>,
     selectedMonth: Ref<string>,
     previousMonth: Ref<string>,
-    propertyMetrics: ComputedRef<PropertyMonthlyMetrics>,
-    allTimePropertyNetAfterDraws: ComputedRef<number>
+    propertyMetrics: ComputedRef<PropertyFinancialMetrics>,
+    allTimePropertyNetAfterDraws: ComputedRef<number>,
+    getPropertyFinancialMetrics: (
+        propertyId?: string,
+        targetMonth?: string
+    ) => PropertyFinancialMetrics
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
 
@@ -177,78 +297,35 @@ export function usePersonalFinance(
         dynamicSavingsAccounts.value.reduce((sum, acc) => sum + acc.balance, 0)
     );
 
-    const ownerLedgerStats = computed<Record<AccountKey, OwnerLedgerAccumulator>>(() => {
-        const currentCycle = selectedMonth.value;
-        const prevCycle = previousMonth.value;
-        const stats: Record<AccountKey, OwnerLedgerAccumulator> = {
-            'Danh Nguyen': createEmptyAccumulator(),
-            'Citra Ayu Wardani': createEmptyAccumulator(),
-            Shared: createEmptyAccumulator(),
-        };
-
-        const personalList = personalFinances.value;
-        for (let i = 0; i < personalList.length; i++) {
-            const item = personalList[i];
-            if (!item?.date) continue;
-            const acc = stats[item.owner];
-            if (acc) {
-                accumulateLedgerItem(acc, item, currentCycle, prevCycle);
-            }
-        }
-
-        const sharedList = sharedFinances.value;
-        const sharedAcc = stats.Shared;
-        for (let i = 0; i < sharedList.length; i++) {
-            const item = sharedList[i];
-            if (!item?.date) continue;
-            if (item.category?.toLowerCase().trim() === 'mai house jogja share') continue;
-            accumulateLedgerItem(sharedAcc, item, currentCycle, prevCycle);
-        }
-
-        const prop = propertyMetrics.value;
-        const prevPropertyNetAfterDraws =
-            prop.prevRevenue - calculateTotalOwnerPayout(prop.prevRevenue) - prop.prevExpenses;
-
-        sharedAcc.inflow += prop.netProfitAfterDraws;
-        sharedAcc.prevInflow += prevPropertyNetAfterDraws;
-        // Include remaining revenue from property to shared
-        sharedAcc.cumInflow += allTimePropertyNetAfterDraws.value;
-
-        return stats;
-    });
-
-    const danhMetrics = computed<OwnerMonthlyMetrics>(() =>
-        toOwnerMonthlyMetrics(ownerLedgerStats.value['Danh Nguyen'])
+    const ownerLedgerStats = computed<Record<AccountKey, OwnerLedgerAccumulator>>(() =>
+        computeOwnerLedgerStats(
+            personalFinances.value,
+            sharedFinances.value,
+            selectedMonth.value,
+            previousMonth.value,
+            propertyMetrics.value,
+            allTimePropertyNetAfterDraws.value
+        )
     );
-    const citraMetrics = computed<OwnerMonthlyMetrics>(() =>
-        toOwnerMonthlyMetrics(ownerLedgerStats.value['Citra Ayu Wardani'])
-    );
-    const sharedMetrics = computed<OwnerMonthlyMetrics>(() =>
-        toOwnerMonthlyMetrics(ownerLedgerStats.value.Shared)
-    );
-    const allHouseholdMetrics = computed<OwnerMonthlyMetrics>(() => {
-        const d = danhMetrics.value;
-        const c = citraMetrics.value;
-        const s = sharedMetrics.value;
-        const inflow = d.inflow + c.inflow + s.inflow;
-        const outflow = d.outflow + c.outflow + s.outflow;
-        const savings = d.savings + c.savings + s.savings;
-        const loanCashFlow = d.loan + c.loan + s.loan;
-        const prevInflow = d.prevInflow + c.prevInflow + s.prevInflow;
-        const prevOutflow = d.prevOutflow + c.prevOutflow + s.prevOutflow;
 
-        return {
-            inflow,
-            outflow,
-            savings,
-            loan: loanCashFlow,
-            net: inflow - outflow - savings,
-            prevInflow,
-            prevOutflow,
-            revenueGrowthPct: calculateGrowthPct(inflow, prevInflow),
-            expenseGrowthPct: calculateGrowthPct(outflow, prevOutflow),
-        };
-    });
+    const danhMetrics = computed<OwnerFinancialMetrics>(() =>
+        toOwnerFinancialMetrics(
+            ownerLedgerStats.value['Danh Nguyen'],
+            calculateOwnerPayout(propertyMetrics.value.revenue)
+        )
+    );
+    const citraMetrics = computed<OwnerFinancialMetrics>(() =>
+        toOwnerFinancialMetrics(
+            ownerLedgerStats.value['Citra Ayu Wardani'],
+            calculateOwnerPayout(propertyMetrics.value.revenue)
+        )
+    );
+    const sharedMetrics = computed<OwnerFinancialMetrics>(() =>
+        toOwnerFinancialMetrics(ownerLedgerStats.value.Shared, 0)
+    );
+    const allHouseholdMetrics = computed<OwnerFinancialMetrics>(() =>
+        combineAllHouseholdMetrics(danhMetrics.value, citraMetrics.value, sharedMetrics.value)
+    );
     const remainingNetByOwner = computed<Record<AccountKey, number>>(() => {
         const stats = ownerLedgerStats.value;
         return {
@@ -272,11 +349,44 @@ export function usePersonalFinance(
         if (owner === 'All') return totalRemainingNet.value;
         return remainingNetByOwner.value[owner];
     }
-    function getOwnerFinancialMetrics(owner: AccountKey | 'All' = 'All'): OwnerMonthlyMetrics {
-        if (owner === 'All') return allHouseholdMetrics.value;
-        if (owner === 'Danh Nguyen') return danhMetrics.value;
-        if (owner === 'Citra Ayu Wardani') return citraMetrics.value;
-        return sharedMetrics.value;
+    function getOwnerFinancialMetrics(
+        owner: AccountKey | 'All' = 'All',
+        targetMonth?: string
+    ): OwnerFinancialMetrics {
+        if (!targetMonth || targetMonth === selectedMonth.value) {
+            if (owner === 'All') return allHouseholdMetrics.value;
+            if (owner === 'Danh Nguyen') return danhMetrics.value;
+            if (owner === 'Citra Ayu Wardani') return citraMetrics.value;
+            return sharedMetrics.value;
+        }
+
+        const prevMonth = getPreviousMonthStr(targetMonth);
+        const targetPropertyMetrics = getPropertyFinancialMetrics('all', targetMonth);
+        const ownerShare15Pct = calculateOwnerPayout(targetPropertyMetrics.revenue);
+        const stats = computeOwnerLedgerStats(
+            personalFinances.value,
+            sharedFinances.value,
+            targetMonth,
+            prevMonth,
+            targetPropertyMetrics,
+            allTimePropertyNetAfterDraws.value
+        );
+
+        if (owner === 'Danh Nguyen') {
+            return toOwnerFinancialMetrics(stats['Danh Nguyen'], ownerShare15Pct);
+        }
+        if (owner === 'Citra Ayu Wardani') {
+            return toOwnerFinancialMetrics(stats['Citra Ayu Wardani'], ownerShare15Pct);
+        }
+        if (owner === 'Shared') {
+            return toOwnerFinancialMetrics(stats.Shared, 0);
+        }
+
+        return combineAllHouseholdMetrics(
+            toOwnerFinancialMetrics(stats['Danh Nguyen'], ownerShare15Pct),
+            toOwnerFinancialMetrics(stats['Citra Ayu Wardani'], ownerShare15Pct),
+            toOwnerFinancialMetrics(stats.Shared, 0)
+        );
     }
     function formatTransactionNotes(
         category: PersonalFinance['category'],
@@ -291,6 +401,7 @@ export function usePersonalFinance(
 
         return trimmedNotes ? `[${tag}] ${trimmedNotes}` : `[${tag}]`;
     }
+
     async function appendLoanLedgerEntry(
         account: LoanAccount,
         type: 'income' | 'expense',
@@ -378,6 +489,7 @@ export function usePersonalFinance(
             ),
         ]);
     }
+
     async function addPersonalTransaction(payload: Omit<PersonalFinance, 'id'>): Promise<void> {
         if (!SPREADSHEET_ID) throw new Error('Missing Google Sheets database configuration.');
 

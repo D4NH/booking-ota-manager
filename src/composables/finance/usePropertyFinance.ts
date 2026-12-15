@@ -11,7 +11,7 @@ import {
     calculateTotalOwnerPayout,
 } from '@/utils/finance';
 import type { Booking } from '@/types/booking';
-import type { PropertyFinance, PropertyMonthlyMetrics } from '@/types/finance';
+import type { PropertyFinance, PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 
 interface MonthlyPropertyBucket {
@@ -26,7 +26,11 @@ const EMPTY_BUCKET: MonthlyPropertyBucket = {
     expenses: 0,
     ownerDraws: 0,
 };
-const EMPTY_PROPERTY_METRICS: PropertyMonthlyMetrics = finalizeBucket(EMPTY_BUCKET, EMPTY_BUCKET);
+const EMPTY_PROPERTY_METRICS: PropertyFinancialMetrics = finalizeBucket(
+    EMPTY_BUCKET,
+    EMPTY_BUCKET,
+    EMPTY_BUCKET
+);
 
 function getMonthKey(dateStr: string): string {
     if (dateStr.length >= 7 && dateStr[4] === '-') {
@@ -41,12 +45,37 @@ function createEmptyMonthlyBucket(): MonthlyPropertyBucket {
         ownerDraws: 0,
     };
 }
+function sumAnnualBuckets(
+    byMonth: Map<string, Map<string, MonthlyPropertyBucket>>,
+    yearPrefix: string
+): Map<string, MonthlyPropertyBucket> {
+    const annualMap = new Map<string, MonthlyPropertyBucket>();
+
+    byMonth.forEach((monthBuckets, monthKey) => {
+        if (!monthKey.startsWith(yearPrefix)) return;
+
+        monthBuckets.forEach((bucket, propKey) => {
+            let annualBucket = annualMap.get(propKey);
+            if (!annualBucket) {
+                annualBucket = createEmptyMonthlyBucket();
+                annualMap.set(propKey, annualBucket);
+            }
+            annualBucket.revenue += bucket.revenue;
+            annualBucket.expenses += bucket.expenses;
+            annualBucket.ownerDraws += bucket.ownerDraws;
+        });
+    });
+
+    return annualMap;
+}
 function finalizeBucket(
     curr: MonthlyPropertyBucket,
-    prev: MonthlyPropertyBucket
-): PropertyMonthlyMetrics {
+    prev: MonthlyPropertyBucket,
+    annual: MonthlyPropertyBucket
+): PropertyFinancialMetrics {
     const revenueAfterDraws = curr.revenue - calculateTotalOwnerPayout(curr.revenue);
     const prevRevenueAfterDraws = prev.revenue - calculateTotalOwnerPayout(prev.revenue);
+    const annualRevenueAfterDraws = annual.revenue - calculateTotalOwnerPayout(annual.revenue);
 
     return {
         revenue: curr.revenue,
@@ -60,6 +89,10 @@ function finalizeBucket(
         revenueGrowthPct: calculateGrowthPct(curr.revenue, prev.revenue),
         revenueAfterDrawsGrowthPct: calculateGrowthPct(revenueAfterDraws, prevRevenueAfterDraws),
         expenseGrowthPct: calculateGrowthPct(curr.expenses, prev.expenses),
+        annualRevenue: annual.revenue,
+        annualRevenueAfterDraws,
+        annualExpenses: annual.expenses,
+        annualNetProfitAfterDraws: annualRevenueAfterDraws - annual.expenses,
     };
 }
 function isPropertyDrawOrTransfer(item: PropertyFinance): boolean {
@@ -214,26 +247,33 @@ export function usePropertyFinance(
 
         return byMonth;
     });
-    const propertyMetrics = computed<Map<string, PropertyMonthlyMetrics>>(() => {
-        const currMap = metricsByMonth.value.get(selectedMonth.value);
-        const prevMap = metricsByMonth.value.get(previousMonth.value);
-        const result = new Map<string, PropertyMonthlyMetrics>();
+    const propertyMetrics = computed<Map<string, PropertyFinancialMetrics>>(() => {
+        const byMonth = metricsByMonth.value;
+        const currMap = byMonth.get(selectedMonth.value);
+        const prevMap = byMonth.get(previousMonth.value);
+        const annualMap = sumAnnualBuckets(byMonth, `${selectedMonth.value.slice(0, 4)}-`);
+        const result = new Map<string, PropertyFinancialMetrics>();
 
         const keys = new Set<string>([
             ...(currMap ? currMap.keys() : []),
             ...(prevMap ? prevMap.keys() : []),
+            ...annualMap.keys(),
         ]);
 
         keys.forEach((key) => {
             result.set(
                 key,
-                finalizeBucket(currMap?.get(key) ?? EMPTY_BUCKET, prevMap?.get(key) ?? EMPTY_BUCKET)
+                finalizeBucket(
+                    currMap?.get(key) ?? EMPTY_BUCKET,
+                    prevMap?.get(key) ?? EMPTY_BUCKET,
+                    annualMap.get(key) ?? EMPTY_BUCKET
+                )
             );
         });
 
         return result;
     });
-    const allPropertyMetrics = computed<PropertyMonthlyMetrics>(() =>
+    const allPropertyMetrics = computed<PropertyFinancialMetrics>(() =>
         getPropertyFinancialMetrics('all')
     );
     const allTimePropertyTotals = computed<{ net: number; netAfterDraws: number }>(() => {
@@ -270,40 +310,34 @@ export function usePropertyFinance(
     function getPropertyFinancialMetrics(
         propertyId: PropertyId | 'all' | string = 'all',
         targetMonth?: string
-    ): PropertyMonthlyMetrics {
+    ): PropertyFinancialMetrics {
         if (!targetMonth || targetMonth === selectedMonth.value) {
             return propertyMetrics.value.get(propertyId) ?? EMPTY_PROPERTY_METRICS;
         }
 
+        const byMonth = metricsByMonth.value;
         const prevMonth = getPreviousMonthStr(targetMonth);
-        const currBucket = metricsByMonth.value.get(targetMonth)?.get(propertyId);
-        const prevBucket = metricsByMonth.value.get(prevMonth)?.get(propertyId);
+        const currBucket = byMonth.get(targetMonth)?.get(propertyId);
+        const prevBucket = byMonth.get(prevMonth)?.get(propertyId);
+        const annualBucket = sumAnnualBuckets(byMonth, `${targetMonth.slice(0, 4)}-`).get(
+            propertyId
+        );
 
-        if (!currBucket && !prevBucket) {
+        if (!currBucket && !prevBucket && !annualBucket) {
             return EMPTY_PROPERTY_METRICS;
         }
 
-        return finalizeBucket(currBucket ?? EMPTY_BUCKET, prevBucket ?? EMPTY_BUCKET);
+        return finalizeBucket(
+            currBucket ?? EMPTY_BUCKET,
+            prevBucket ?? EMPTY_BUCKET,
+            annualBucket ?? EMPTY_BUCKET
+        );
     }
     function getAnnualRevenueAfterDraws(
         propertyId: PropertyId | 'all' | string = 'all',
         year: string = selectedMonth.value.slice(0, 4)
     ): number {
-        const list = unifiedPropertyFinances.value;
-        let grossTotal = 0;
-
-        for (let i = 0; i < list.length; i++) {
-            const item = list[i];
-            if (!item?.date) continue;
-            if (propertyId !== 'all' && item.propertyId !== propertyId) continue;
-            if (getMonthKey(item.date).slice(0, 4) !== year) continue;
-
-            if (item.type === 'income' && !isPropertyDrawOrTransfer(item)) {
-                grossTotal += Number(item.amount) || 0;
-            }
-        }
-
-        return grossTotal - calculateTotalOwnerPayout(grossTotal);
+        return getPropertyFinancialMetrics(propertyId, `${year}-01`).annualRevenueAfterDraws;
     }
     async function addPropertyTransaction(payload: Omit<PropertyFinance, 'id'>): Promise<void> {
         const id = crypto.randomUUID();
