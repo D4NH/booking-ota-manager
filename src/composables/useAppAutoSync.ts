@@ -106,59 +106,87 @@ export function useAppAutoSync() {
 
         try {
             const scope = options.scope || 'all';
+            const syncsBookings = scope === 'all' || scope === 'bookings';
             const tasks: Promise<unknown>[] = [];
 
-            // Sync Bookings
-            if (scope === 'all' || scope === 'bookings') {
-                const targetProperties: PropertyId[] =
-                    options.propertyId && options.propertyId !== 'all'
-                        ? [options.propertyId]
-                        : (Object.keys(PROPERTY_CONFIGS) as PropertyId[]);
-                const allConfiguredYears = [
-                    ...new Set(
-                        targetProperties.flatMap((propId) => {
-                            const config = PROPERTY_CONFIGS[propId];
-                            return config?.spreadsheetIds
-                                ? Object.keys(config.spreadsheetIds).map(Number)
-                                : [2026];
-                        })
-                    ),
-                ].sort((a, b) => a - b);
-                const syncYears =
-                    options.force || !hasInitialSynced
-                        ? allConfiguredYears
-                        : [currentYear, currentYear + 1];
-                const bookingsTask = Promise.all(
-                    targetProperties.flatMap((propId) => {
-                        const config = PROPERTY_CONFIGS[propId];
-                        if (!config) return [];
+            if (syncsBookings) {
+                tasks.push(
+                    (async () => {
+                        await propertyStore.syncPropertiesFromGoogleSheets();
 
-                        return syncYears.map(async (year) => {
-                            const sheetId =
-                                config.spreadsheetIds?.[year] ||
-                                (year === 2026 ? config.spreadsheetId : undefined);
+                        const targetProperties: PropertyId[] =
+                            options.propertyId && options.propertyId !== 'all'
+                                ? [options.propertyId]
+                                : (Object.keys(PROPERTY_CONFIGS) as PropertyId[]);
 
-                            if (!sheetId || !sheetId.trim()) return;
+                        const syncAllYears = options.force || !hasInitialSynced;
+                        let importedAnyRows = false;
 
-                            const rows = await fetchSheetRows(sheetId, 'A2:L');
-                            if (rows && rows.length > 0) {
-                                const stats = await bookingStore.importBookingsFromGoogleSheets(
-                                    propId,
-                                    rows
+                        await Promise.all(
+                            targetProperties.map(async (propId) => {
+                                const config = getPropertyConfig(propId);
+                                if (!config) return;
+
+                                const activeSheets = config.spreadsheets?.length
+                                    ? config.spreadsheets.filter(
+                                          (s) => s.active && s.spreadsheetId.trim()
+                                      )
+                                    : Object.entries(config.spreadsheetIds || {})
+                                          .filter(([, id]) => Boolean(id && id.trim()))
+                                          .map(([yr, id]) => ({
+                                              year: Number(yr),
+                                              spreadsheetId: String(id),
+                                              active: true,
+                                          }));
+
+                                const targetSheets = (
+                                    syncAllYears
+                                        ? activeSheets
+                                        : activeSheets.filter(
+                                              (s) =>
+                                                  s.year === currentYear ||
+                                                  s.year === currentYear + 1
+                                          )
+                                ).sort((a, b) => a.year - b.year);
+
+                                if (targetSheets.length === 0) return;
+
+                                const fetchedSheets = await Promise.all(
+                                    targetSheets.map(async (sheet) => ({
+                                        year: sheet.year,
+                                        rows: await fetchSheetRows(
+                                            sheet.spreadsheetId,
+                                            config.defaultRange || 'A2:L'
+                                        ),
+                                    }))
                                 );
-                                result.totalImported += stats.importedCount;
-                                result.totalUpdated += stats.updatedCount;
-                                result.totalDeleted += stats.deletedCount;
-                                result.logs.push(...stats.logs);
-                            }
-                        });
-                    })
-                );
 
-                tasks.push(bookingsTask);
+                                for (let i = 0; i < fetchedSheets.length; i++) {
+                                    const sheetData = fetchedSheets[i];
+                                    if (!sheetData?.rows || sheetData.rows.length === 0) continue;
+
+                                    importedAnyRows = true;
+                                    const stats = await bookingStore.importBookingsFromGoogleSheets(
+                                        propId,
+                                        sheetData.rows,
+                                        sheetData.year,
+                                        true
+                                    );
+                                    result.totalImported += stats.importedCount;
+                                    result.totalUpdated += stats.updatedCount;
+                                    result.totalDeleted += stats.deletedCount;
+                                    result.logs.push(...stats.logs);
+                                }
+                            })
+                        );
+
+                        if (importedAnyRows) {
+                            await bookingStore.loadBookings();
+                        }
+                    })()
+                );
             }
 
-            // Sync Finances
             if (scope === 'all' || scope === 'finance') {
                 tasks.push(
                     syncAllFinancialData({ silent: options.silent ?? true }).then(() => {
@@ -172,7 +200,6 @@ export function useAppAutoSync() {
                 );
             }
 
-            // Poll Staging Queue
             if (scope === 'all') {
                 tasks.push(stagingStore.pollStagingQueue({ force: options.force }));
             }
@@ -181,7 +208,9 @@ export function useAppAutoSync() {
 
             const now = Date.now();
             lastSyncTime.value = now;
-            hasInitialSynced = true;
+            if (syncsBookings) {
+                hasInitialSynced = true;
+            }
             localStorage.setItem(LAST_SYNC_KEY, String(now));
             lastSyncLogs.value = [...result.logs];
             result.success = true;

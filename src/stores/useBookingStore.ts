@@ -2,17 +2,37 @@ import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/db';
 import {
-    PROPERTY_CONFIGS,
+    getPropertyConfig,
     getPropertySpreadsheetId,
     shouldSyncCalendarForYear,
 } from '@/config/properties';
-import type { Booking, BookingPayload, BookingStatus } from '@/types/booking';
+import type { Booking, BookingChannel, BookingPayload, BookingStatus } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
 import type { SyncLogEntry, SyncResult, BookingChangeDiff } from '@/types/sync';
 import { normalizeBookingId } from '@/utils/booking';
 import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { sanitizeDoorCode } from '@/utils/lockbox';
+
+const VALID_LISTING_SET = new Set<BookingChannel>([
+    'Agoda.com',
+    'Airbnb',
+    'Booking.com',
+    'Tiket.com',
+    'Trip.com',
+    'Whatsapp',
+    'Unavailable',
+]);
+const STATUS_MAP: Record<string, BookingStatus> = {
+    booked: 'Booked',
+    'checked-in': 'Checked-in',
+    'checking-out': 'Checking-out',
+    'waiting for payment': 'Waiting for payment',
+    'waiting for payout': 'Waiting for payout',
+    completed: 'Completed',
+    'no show': 'No show',
+    unavailable: 'Unavailable',
+};
 
 export const useBookingStore = defineStore('booking', () => {
     const formatSheetRow = (
@@ -25,18 +45,18 @@ export const useBookingStore = defineStore('booking', () => {
         const doorCode = b.doorCode ? `'${b.doorCode.replace(/^'+/, '')}` : '';
 
         return [
-            b.bookingId, // Col A (0)
-            b.listing, // Col B (1)
-            b.guestName, // Col C (2)
-            b.checkIn, // Col D (3)
-            b.checkOut, // Col E (4)
-            b.nights, // Col F (5)
-            b.payout, // Col G (6)
-            ownerPayout > 0 ? ownerPayout : '', // Col H (7)
-            status, // Col I (8)
-            b.notes || '', // Col J (9)
-            b.calendarEventId || '', // Col K (10)
-            doorCode, // Col L (11)
+            b.bookingId,
+            b.listing,
+            b.guestName,
+            b.checkIn,
+            b.checkOut,
+            b.nights,
+            b.payout,
+            ownerPayout > 0 ? ownerPayout : '',
+            status,
+            b.notes || '',
+            b.calendarEventId || '',
+            doorCode,
         ];
     };
 
@@ -140,7 +160,7 @@ export const useBookingStore = defineStore('booking', () => {
     ): Promise<void> {
         const bookingYear = Number(payload.checkIn?.slice(0, 4)) || new Date().getFullYear();
         const targetSheetId = getPropertySpreadsheetId(payload.propertyId, bookingYear);
-        const config = PROPERTY_CONFIGS[payload.propertyId as PropertyId];
+        const config = getPropertyConfig(payload.propertyId);
 
         const targetCalendarId = shouldSyncCalendarForYear(bookingYear)
             ? config?.calendarId
@@ -206,7 +226,7 @@ export const useBookingStore = defineStore('booking', () => {
         }
 
         const targetSheetId = getPropertySpreadsheetId(updated.propertyId, newYear);
-        const config = PROPERTY_CONFIGS[updated.propertyId as PropertyId];
+        const config = getPropertyConfig(updated.propertyId);
         const targetCalendarId = shouldSyncCalendarForYear(newYear)
             ? config?.calendarId
             : undefined;
@@ -247,7 +267,9 @@ export const useBookingStore = defineStore('booking', () => {
     ): Promise<void> {
         const bookingYear = Number(booking.checkIn?.slice(0, 4)) || new Date().getFullYear();
         const targetSheetId = getPropertySpreadsheetId(booking.propertyId, bookingYear);
-        const targetCalendarId = PROPERTY_CONFIGS[booking.propertyId as PropertyId]?.calendarId;
+        const targetCalendarId = shouldSyncCalendarForYear(bookingYear)
+            ? getPropertyConfig(booking.propertyId)?.calendarId
+            : undefined;
 
         if (!targetSheetId || !targetSheetId.trim()) {
             throw new Error(`Missing Google Sheets config for year ${bookingYear}.`);
@@ -272,7 +294,6 @@ export const useBookingStore = defineStore('booking', () => {
 
         await updateBookingWithRemoteSync(updatedBooking, sheetsApi);
     }
-
     async function markBookingComplete(
         booking: Booking,
         sheetsApi: Parameters<typeof updateBookingWithRemoteSync>[1]
@@ -280,12 +301,11 @@ export const useBookingStore = defineStore('booking', () => {
         await updateBookingStatusWithSync(booking, 'Completed', sheetsApi);
     }
 
-    /**
-     * Imports and synchronizes bookings from Google Sheets rows into local Dexie database.
-     */
     async function importBookingsFromGoogleSheets(
         propertyId: PropertyId,
-        rows: (string | number)[][]
+        rows: (string | number)[][],
+        targetYear?: number,
+        skipReload = false
     ): Promise<SyncResult> {
         let importedCount = 0;
         let updatedCount = 0;
@@ -293,35 +313,11 @@ export const useBookingStore = defineStore('booking', () => {
         const logs: SyncLogEntry[] = [];
         const processedBookingIds = new Set<string>();
 
-        const VALID_LISTINGS = [
-            'Agoda.com',
-            'Airbnb',
-            'Booking.com',
-            'Tiket.com',
-            'Trip.com',
-            'Whatsapp',
-            'Unavailable',
-        ] as const;
-        type ListingType = (typeof VALID_LISTINGS)[number];
-
-        const statusMap: Record<string, BookingStatus> = {
-            booked: 'Booked',
-            'checked-in': 'Checked-in',
-            'checking-out': 'Checking-out',
-            'waiting for payment': 'Waiting for payment',
-            'waiting for payout': 'Waiting for payout',
-            completed: 'Completed',
-            'no show': 'No show',
-            unavailable: 'Unavailable',
-        };
-
         let minCheckIn = '9999-12-31';
-        let maxCheckIn = '0000-01-01';
 
+        const localDbBookings = await db.bookings.where('propertyId').equals(propertyId).toArray();
         const existingMap = new Map<string, Booking>();
-        bookings.value.forEach((b) => {
-            if (b.propertyId === propertyId) existingMap.set(b.bookingId, b);
-        });
+        localDbBookings.forEach((b) => existingMap.set(b.bookingId, b));
 
         const recordsToPut: Booking[] = [];
 
@@ -335,13 +331,12 @@ export const useBookingStore = defineStore('booking', () => {
             if (!checkIn || !checkOut || checkIn.length < 10 || checkOut.length < 10) continue;
 
             if (checkIn < minCheckIn) minCheckIn = checkIn;
-            if (checkIn > maxCheckIn) maxCheckIn = checkIn;
 
             const isUnavailable =
                 rawListing === 'Unavailable' || String(row[8] || '').trim() === 'Unavailable';
 
-            const listing: ListingType = VALID_LISTINGS.includes(rawListing as ListingType)
-                ? (rawListing as ListingType)
+            const listing: BookingChannel = VALID_LISTING_SET.has(rawListing as BookingChannel)
+                ? (rawListing as BookingChannel)
                 : isUnavailable
                   ? 'Unavailable'
                   : 'Whatsapp';
@@ -362,16 +357,16 @@ export const useBookingStore = defineStore('booking', () => {
             const rawStatus = String(row[8] || '')
                 .trim()
                 .toLowerCase();
-            const status: Booking['status'] = isUnavailable
+            const status: BookingStatus = isUnavailable
                 ? 'Unavailable'
-                : statusMap[rawStatus] || 'Booked';
+                : STATUS_MAP[rawStatus] || 'Booked';
             const notes = String(row[9] || '').trim();
             const calendarEventId = String(row[10] || '').trim();
             const rawDoorCode = row[11];
             const doorCode = sanitizeDoorCode(rawDoorCode, bookingId, checkIn);
 
             const existing = existingMap.get(bookingId);
-            const payload: Booking & { calendarEventId?: string } = {
+            const payload: Booking = {
                 id: existing?.id || `${propertyId}-${bookingId}`,
                 propertyId,
                 bookingId,
@@ -389,10 +384,9 @@ export const useBookingStore = defineStore('booking', () => {
                 createdAt: existing?.createdAt || new Date().toISOString(),
             };
 
-            recordsToPut.push(payload);
-
             if (!existing) {
                 importedCount++;
+                recordsToPut.push(payload);
                 logs.push({
                     type: 'imported',
                     bookingId,
@@ -461,6 +455,7 @@ export const useBookingStore = defineStore('booking', () => {
 
                 if (diffs.length > 0) {
                     updatedCount++;
+                    recordsToPut.push(payload);
                     logs.push({
                         type: 'updated',
                         bookingId,
@@ -468,6 +463,12 @@ export const useBookingStore = defineStore('booking', () => {
                         propertyId,
                         diffs,
                     });
+                } else if (
+                    payload.ownerPayout !== existing.ownerPayout ||
+                    (payload.calendarEventId || '') !== (existing.calendarEventId || '') ||
+                    (payload.doorCode || '') !== (existing.doorCode || '')
+                ) {
+                    recordsToPut.push(payload);
                 }
             }
         }
@@ -477,15 +478,11 @@ export const useBookingStore = defineStore('booking', () => {
         }
 
         if (processedBookingIds.size > 0) {
-            const localDbBookings = await db.bookings
-                .where('propertyId')
-                .equals(propertyId)
-                .toArray();
-
-            const activeYear =
-                minCheckIn !== '9999-12-31'
-                    ? minCheckIn.slice(0, 4)
-                    : new Date().getFullYear().toString();
+            const activeYear = targetYear
+                ? String(targetYear)
+                : minCheckIn !== '9999-12-31'
+                  ? minCheckIn.slice(0, 4)
+                  : new Date().getFullYear().toString();
 
             // Only purge deleted bookings from the active operational year so historical years remain preserved
             const staleBookings = localDbBookings.filter(
@@ -507,7 +504,10 @@ export const useBookingStore = defineStore('booking', () => {
             }
         }
 
-        await loadBookings();
+        if (!skipReload && (recordsToPut.length > 0 || deletedCount > 0)) {
+            await loadBookings();
+        }
+
         return { importedCount, updatedCount, deletedCount, logs };
     }
 

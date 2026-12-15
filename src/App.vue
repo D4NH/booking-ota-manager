@@ -48,29 +48,29 @@ const {
 const propertyStore = usePropertyStore();
 const stagingStore = useStagingStore();
 
-const handleSaveBooking = async (payload: Omit<Booking, 'id' | 'createdAt'>): Promise<void> => {
-    const success = await saveBooking(payload, bookingToEdit.value);
-    if (success) {
-        modalStore.closeBookingModal();
-    }
-};
-const handleSaveProperty = async (propertyData: Property): Promise<void> => {
-    await propertyStore.saveProperty(propertyData);
-    modalStore.closePropertyModal();
-};
-
 onMounted(async () => {
     await Promise.all([
-        bookingStore.loadBookings(),
-        financeStore.loadLocalFinanceData(),
         propertyStore.loadProperties(),
+        financeStore.loadLocalFinanceData(),
         stagingStore.loadLocalStagingData(),
     ]);
+    await bookingStore.loadBookings();
 
     if (refreshAuthStatus() || isAuthenticated.value) {
         syncAllData({ force: false, silent: true });
     }
 });
+
+async function handleSaveBooking(payload: Omit<Booking, 'id' | 'createdAt'>): Promise<void> {
+    const success = await saveBooking(payload, bookingToEdit.value);
+    if (success) {
+        modalStore.closeBookingModal();
+    }
+}
+async function handleSaveProperty(propertyData: Property): Promise<void> {
+    await propertyStore.saveProperty(propertyData);
+    modalStore.closePropertyModal();
+}
 </script>
 
 <template>
@@ -78,8 +78,6 @@ onMounted(async () => {
         <AppSidebar class="shrink-0" />
 
         <main class="flex min-h-0 min-w-0 flex-1 flex-col">
-            <!-- Scrollable views: h-full overflow-y-auto to the root element -->
-            <!-- Fixed views: h-full overflow-hidden flex flex-col to lock the page -->
             <RouterView />
         </main>
 

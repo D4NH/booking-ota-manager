@@ -4,10 +4,11 @@ import { storeToRefs } from 'pinia';
 import { Bed, House, PenSquare, Plus, RulerDimensionLine, ShowerHead, Trash } from '@lucide/vue';
 import { db } from '@/db';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
-import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useModalStore } from '@/stores/useModalStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
+import { useStagingStore } from '@/stores/useStagingStore';
 import type { Property, PropertyId } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 import { toast } from 'vue-toastflow';
@@ -18,17 +19,26 @@ import PageTitle from '@/components/PageTitle.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import PropertyDataBackup from '@/features/settings/PropertyDataBackup.vue';
 
+const LOCAL_CACHE_KEYS: readonly string[] = [
+    'app_global_last_sync',
+    'app_gold_price',
+    'app_gold_price_time',
+    'app_gold_buyback_rates',
+    'app_gold_buyback_tables',
+];
+
 const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const propertyStore = usePropertyStore();
+const stagingStore = useStagingStore();
 const modalStore = useModalStore();
-
 const { bookings } = storeToRefs(bookingStore);
-const { properties, sortedProperties } = storeToRefs(propertyStore);
-
+const { sortedProperties } = storeToRefs(propertyStore);
 const { isAuthenticated, refreshAuthStatus } = useGoogleSheets();
 
-onMounted(() => refreshAuthStatus());
+onMounted(() => {
+    refreshAuthStatus();
+});
 
 function handleAddProperty(): void {
     modalStore.openPropertyModal();
@@ -44,14 +54,7 @@ async function handleDeleteProperty(id: PropertyId): Promise<void> {
 
     try {
         await db.properties.delete(id);
-        if (
-            'loadProperties' in propertyStore &&
-            typeof propertyStore.loadProperties === 'function'
-        ) {
-            await propertyStore.loadProperties();
-        } else {
-            properties.value = await db.properties.toArray();
-        }
+        await propertyStore.loadProperties();
         toast.success({
             title: 'Property Removed',
             description: `Property "${id}" removed from local database.`,
@@ -82,41 +85,37 @@ async function handleClearFinance(): Promise<void> {
     );
     if (!confirmed) return;
 
-    await db.propertyFinances.clear();
-    await db.personalFinances.clear();
-    await db.sharedFinances.clear();
-    await db.transfers.clear();
-    await db.personalSavings.clear();
-    await db.transfers.clear();
-    await db.goldAssets.clear();
-    await db.recurringTemplates.clear();
-    await financeStore.loadLocalFinanceData();
+    await financeStore.clearLocalFinanceData();
     toast.success({
         title: 'Finance Cleared',
-        description: 'IndexedDB finance table has been cleared.',
+        description: 'All local finance tables and in-memory state have been cleared.',
     });
 }
 async function handleWipeDatabase(): Promise<void> {
     const confirmed = window.confirm(
-        'WARNING: This will erase ALL local properties and bookings. This cannot be undone unless you have a JSON backup.'
+        'WARNING: This will erase ALL local properties, bookings, staging queue, and finance caches. This cannot be undone unless you have a JSON backup.'
     );
     if (!confirmed) return;
 
-    await db.transaction('rw', [db.bookings, db.properties], async () => {
-        await db.bookings.clear();
-        await db.properties.clear();
+    await db.transaction('rw', [db.bookings, db.properties, db.stagedBookings], async () => {
+        await Promise.all([db.bookings.clear(), db.properties.clear(), db.stagedBookings.clear()]);
     });
 
-    await bookingStore.loadBookings();
-    if ('loadProperties' in propertyStore && typeof propertyStore.loadProperties === 'function') {
-        await propertyStore.loadProperties();
-    } else {
-        properties.value = [];
+    await Promise.all([
+        bookingStore.loadBookings(),
+        propertyStore.loadProperties(),
+        financeStore.clearLocalFinanceData(),
+    ]);
+    stagingStore.stagedBookings = [];
+
+    for (let i = 0; i < LOCAL_CACHE_KEYS.length; i++) {
+        const key = LOCAL_CACHE_KEYS[i];
+        if (key) localStorage.removeItem(key);
     }
 
     toast.warning({
         title: 'Database Wiped',
-        description: 'All local IndexedDB records have been erased.',
+        description: 'All local IndexedDB tables and sync caches have been erased.',
     });
 }
 </script>
@@ -158,7 +157,6 @@ async function handleWipeDatabase(): Promise<void> {
             </div>
         </div>
 
-        <!-- Property Management -->
         <div class="flex flex-col">
             <div class="flex items-center justify-between">
                 <CardTitle>
@@ -176,7 +174,6 @@ async function handleWipeDatabase(): Promise<void> {
                 </AppButton>
             </div>
 
-            <!-- Properties -->
             <div class="overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md">
                 <div
                     v-if="sortedProperties.length === 0"
@@ -265,14 +262,12 @@ async function handleWipeDatabase(): Promise<void> {
                 </table>
             </div>
 
-            <!-- JSON Backup & Restore Component -->
             <PropertyDataBackup class="mt-4" />
         </div>
 
-        <!-- Danger Zone / Database Maintenance -->
         <div class="flex flex-col">
             <CardTitle>
-                <template #title>Database Storage & Cache</template>
+                <template #title>Database Storage &amp; Cache</template>
                 <template #subtitle>Manage client-side IndexedDB records</template>
             </CardTitle>
             <div class="space-y-4 rounded-md border border-rose-500/20 bg-mist-900 p-4 shadow-md">
@@ -311,7 +306,8 @@ async function handleWipeDatabase(): Promise<void> {
                     <div>
                         <h4 class="text-xs font-semibold text-rose-400">Hard Reset Database</h4>
                         <p class="text-[11px] text-mist-500">
-                            Permanently purges both properties and bookings from IndexedDB storage.
+                            Permanently purges all local properties, bookings, finances, and sync
+                            caches.
                         </p>
                     </div>
                     <button

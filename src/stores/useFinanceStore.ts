@@ -1045,17 +1045,57 @@ export const useFinanceStore = defineStore('finance', () => {
                 db.sbnInvestments ? db.sbnInvestments.toArray() : Promise.resolve([]),
             ]);
 
-            if (pFin.length) sheetPropertyFinances.value = pFin;
-            if (persFin.length) personalFinances.value = persFin;
-            if (sFin.length) sharedFinances.value = sFin;
-            if (trans.length) transfers.value = trans;
-            if (gold.length) goldAssets.value = gold;
-            if (rec.length) recurringTemplates.value = rec;
-            if (goals.length) savingGoals.value = goals;
-            if (sbn.length) sbnInvestments.value = sbn;
+            sheetPropertyFinances.value = pFin;
+            personalFinances.value = persFin;
+            sharedFinances.value = sFin;
+            transfers.value = trans;
+            goldAssets.value = gold;
+            recurringTemplates.value = rec;
+            savingGoals.value = goals;
+            sbnInvestments.value = sbn;
         } catch (err) {
             console.error('Failed to load local finance storage:', err);
         }
+    }
+
+    async function clearLocalFinanceData(): Promise<void> {
+        await db.transaction(
+            'rw',
+            [
+                db.propertyFinances,
+                db.personalFinances,
+                db.sharedFinances,
+                db.transfers,
+                db.personalSavings,
+                db.goldAssets,
+                db.recurringTemplates,
+                db.savingGoals,
+                db.sbnInvestments,
+            ],
+            async () => {
+                await Promise.all([
+                    db.propertyFinances.clear(),
+                    db.personalFinances.clear(),
+                    db.sharedFinances.clear(),
+                    db.transfers.clear(),
+                    db.personalSavings.clear(),
+                    db.goldAssets.clear(),
+                    db.recurringTemplates.clear(),
+                    db.savingGoals.clear(),
+                    db.sbnInvestments.clear(),
+                ]);
+            }
+        );
+
+        properties.value = [];
+        sheetPropertyFinances.value = [];
+        personalFinances.value = [];
+        sharedFinances.value = [];
+        transfers.value = [];
+        goldAssets.value = [];
+        recurringTemplates.value = [];
+        savingGoals.value = [];
+        sbnInvestments.value = [];
     }
     async function fetchFinancialData(): Promise<void> {
         isLoading.value = true;
@@ -1398,6 +1438,7 @@ export const useFinanceStore = defineStore('finance', () => {
         ),
 
         loadLocalFinanceData,
+        clearLocalFinanceData,
         fetchFinancialData,
     };
 });

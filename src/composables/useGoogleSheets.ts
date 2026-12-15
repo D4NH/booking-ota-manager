@@ -29,6 +29,7 @@ declare const google: {
                     error?: string;
                     error_description?: string;
                 }) => void;
+                error_callback?: (err: { type?: string; message?: string }) => void;
             }) => {
                 requestAccessToken: (options: { prompt: string }) => void;
             };
@@ -39,6 +40,7 @@ declare const google: {
 const TOKEN_KEY = 'gdrive_token';
 const EXPIRY_KEY = 'gdrive_token_expires_at';
 const MAX_CONCURRENT_REQUESTS = 3;
+const SYNTHETIC_ID_REGEX = /^(?:UNAVAILABLE|DIRECT)-(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/;
 
 const sheetIdCache = new Map<string, number>();
 const inFlightRequests = new Map<string, Promise<unknown>>();
@@ -68,7 +70,7 @@ function acquireRequestSlot(): Promise<void> {
     });
 }
 function releaseRequestSlot(): void {
-    activeRequestCount--;
+    activeRequestCount = Math.max(0, activeRequestCount - 1);
     if (requestQueue.length > 0) {
         const next = requestQueue.shift();
         if (next) next();
@@ -85,9 +87,11 @@ function loadGoogleSdk(): Promise<void> {
         const existing = document.querySelector<HTMLScriptElement>(`script[src="${scriptUrl}"]`);
 
         if (existing) {
-            existing.addEventListener('load', () => resolve());
-            existing.addEventListener('error', () =>
-                reject(new Error('Google SDK blocked by tracking protection or ad-blocker.'))
+            existing.addEventListener('load', () => resolve(), { once: true });
+            existing.addEventListener(
+                'error',
+                () => reject(new Error('Google SDK blocked by tracking protection or ad-blocker.')),
+                { once: true }
             );
             return;
         }
@@ -111,15 +115,26 @@ if (typeof window !== 'undefined') {
 async function wait(ms: number): Promise<void> {
     return new Promise((res) => setTimeout(res, ms));
 }
+function isCalendarIdentifier(value: string): boolean {
+    return value.includes('@group.calendar.google.com') || value.includes('@gmail.com');
+}
+function buildLookupRange(sheetName: string, needsExtendedColumns: boolean): string {
+    const cols = needsExtendedColumns ? 'A2:L' : 'A2:A';
+    return sheetName ? `'${sheetName}'!${cols}` : cols;
+}
 export function useGoogleSheets() {
-    function logout(): void {
+    function clearAuthState(): void {
         accessToken.value = null;
         isAuthenticated.value = false;
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(EXPIRY_KEY);
+    }
+
+    function logout(): void {
+        clearAuthState();
         activeAuthPromise = null;
         inFlightRequests.clear();
         sheetIdCache.clear();
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(EXPIRY_KEY);
     }
 
     function refreshAuthStatus(): boolean {
@@ -149,7 +164,7 @@ export function useGoogleSheets() {
                 callback: (response) => {
                     if (response.error) {
                         if (prompt === 'none') {
-                            logout();
+                            clearAuthState();
                         }
                         reject(new Error(response.error_description || response.error));
                         return;
@@ -164,6 +179,16 @@ export function useGoogleSheets() {
                     localStorage.setItem(EXPIRY_KEY, String(expiresAt));
 
                     resolve(response.access_token);
+                },
+                error_callback: (err) => {
+                    reject(
+                        new Error(
+                            err.message ||
+                                (err.type === 'popup_closed'
+                                    ? 'Google sign-in popup was closed.'
+                                    : 'Google sign-in popup failed or was blocked.')
+                        )
+                    );
                 },
             });
 
@@ -187,6 +212,17 @@ export function useGoogleSheets() {
         return activeAuthPromise;
     }
 
+    async function refreshAuthShared(): Promise<string> {
+        if (activeAuthPromise) return activeAuthPromise;
+
+        clearAuthState();
+        activeAuthPromise = initAuth('select_account').finally(() => {
+            activeAuthPromise = null;
+        });
+
+        return activeAuthPromise;
+    }
+
     async function fetchWithAuth(
         url: string,
         options: RequestInit = {},
@@ -196,6 +232,7 @@ export function useGoogleSheets() {
 
         try {
             let token = await ensureAuth();
+            let hasRetriedAuth = false;
 
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 const res = await fetch(url, {
@@ -206,8 +243,9 @@ export function useGoogleSheets() {
                     },
                 });
 
-                if (res.status === 401) {
-                    token = await initAuth('select_account');
+                if (res.status === 401 && !hasRetriedAuth) {
+                    hasRetriedAuth = true;
+                    token = await refreshAuthShared();
                     continue;
                 }
 
@@ -402,7 +440,8 @@ export function useGoogleSheets() {
         id: string,
         fallbackCalId?: string
     ): number {
-        let idx = rows.findIndex((r) => String(r[0] || '').trim() === id.trim());
+        const cleanTargetId = id.trim();
+        let idx = rows.findIndex((r) => String(r[0] || '').trim() === cleanTargetId);
         if (idx !== -1) return idx;
 
         if (fallbackCalId) {
@@ -415,7 +454,7 @@ export function useGoogleSheets() {
             if (idx !== -1) return idx;
         }
 
-        const match = id.match(/^(?:UNAVAILABLE|DIRECT)-(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/);
+        const match = SYNTHETIC_ID_REGEX.exec(cleanTargetId);
         if (match) {
             const [, expectedIn, expectedOut] = match;
             idx = rows.findIndex((r) => {
@@ -438,11 +477,11 @@ export function useGoogleSheets() {
         range = 'A2:K'
     ): Promise<(string | number)[][]> {
         const cacheKey = `${spreadsheetId}_${range}`;
-        if (inFlightRequests.has(cacheKey)) {
-            return (await inFlightRequests.get(cacheKey)) as (string | number)[][];
-        }
+        const existing = inFlightRequests.get(cacheKey) as
+            Promise<(string | number)[][]> | undefined;
+        if (existing) return existing;
 
-        const requestPromise = (async () => {
+        const requestPromise = (async (): Promise<(string | number)[][]> => {
             const res = await fetchWithAuth(
                 `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}`
             );
@@ -456,7 +495,7 @@ export function useGoogleSheets() {
         });
 
         inFlightRequests.set(cacheKey, requestPromise);
-        return (await requestPromise) as (string | number)[][];
+        return requestPromise;
     }
 
     async function batchFetchSheetRows(
@@ -464,14 +503,27 @@ export function useGoogleSheets() {
         ranges: string[]
     ): Promise<(string | number)[][][]> {
         if (!ranges.length) return [];
-        const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
-        const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${query}`;
-        const res = await fetchWithAuth(url);
-        if (!res.ok) throw new Error(`Google Sheets Batch API Error (${res.status})`);
-        const data = (await res.json()) as {
-            valueRanges?: Array<{ values?: (string | number)[][] }>;
-        };
-        return (data.valueRanges || []).map((vr) => vr.values || []);
+
+        const cacheKey = `${spreadsheetId}_batch_${ranges.join('|')}`;
+        const existing = inFlightRequests.get(cacheKey) as
+            Promise<(string | number)[][][]> | undefined;
+        if (existing) return existing;
+
+        const requestPromise = (async (): Promise<(string | number)[][][]> => {
+            const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
+            const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${query}`;
+            const res = await fetchWithAuth(url);
+            if (!res.ok) throw new Error(`Google Sheets Batch API Error (${res.status})`);
+            const data = (await res.json()) as {
+                valueRanges?: Array<{ values?: (string | number)[][] }>;
+            };
+            return (data.valueRanges || []).map((vr) => vr.values || []);
+        })().finally(() => {
+            inFlightRequests.delete(cacheKey);
+        });
+
+        inFlightRequests.set(cacheKey, requestPromise);
+        return requestPromise;
     }
 
     async function appendSheetRow(
@@ -516,16 +568,13 @@ export function useGoogleSheets() {
         sheetName = '',
         calendarId?: string
     ): Promise<void> {
-        const searchRange = sheetName
-            ? calendarId
-                ? `'${sheetName}'!A2:K`
-                : `'${sheetName}'!A2:A`
-            : calendarId
-              ? 'A2:K'
-              : 'A2:A';
+        const fallbackCalId = String(values[10] || '').trim();
+        const needsExtended = Boolean(
+            calendarId || fallbackCalId || SYNTHETIC_ID_REGEX.test(id.trim())
+        );
+        const searchRange = buildLookupRange(sheetName, needsExtended);
 
         const rows = await fetchSheetRows(spreadsheetId, searchRange);
-        const fallbackCalId = String(values[10] || '').trim();
         const rowIndex = findRowIndexByFallback(rows, id, fallbackCalId);
 
         if (rowIndex === -1) {
@@ -535,7 +584,9 @@ export function useGoogleSheets() {
         }
 
         const targetRowNumber = rowIndex + 2;
-        const existingCalEventId = calendarId ? String(rows[rowIndex]?.[10] || '').trim() : '';
+        const existingCalEventId = calendarId
+            ? String(rows[rowIndex]?.[10] || values[10] || '').trim()
+            : '';
 
         const finalValues = [...values];
         await syncCalendarForBookingValues(finalValues, calendarId, existingCalEventId);
@@ -570,30 +621,26 @@ export function useGoogleSheets() {
         let explicitEventId: string | undefined;
 
         if (typeof options === 'string') {
-            if (options.includes('@group.calendar.google.com') || options.includes('@gmail.com')) {
+            if (isCalendarIdentifier(options)) {
                 calendarId = options;
-                sheetName = '';
             } else {
                 sheetName = options;
             }
         } else if (options && typeof options === 'object') {
-            sheetName = options.sheetName || '';
-            calendarId = options.calendarId;
+            const rawSheetName = options.sheetName || '';
+            if (isCalendarIdentifier(rawSheetName)) {
+                calendarId = rawSheetName;
+            } else {
+                sheetName = rawSheetName;
+                calendarId = options.calendarId;
+            }
             explicitEventId = options.calendarEventId;
         }
 
-        if (sheetName.includes('@group.calendar.google.com') || sheetName.includes('@gmail.com')) {
-            calendarId = sheetName;
-            sheetName = '';
-        }
-
-        const idRange = sheetName
-            ? calendarId
-                ? `'${sheetName}'!A2:K`
-                : `'${sheetName}'!A2:A`
-            : calendarId
-              ? 'A2:K'
-              : 'A2:A';
+        const needsExtended = Boolean(
+            calendarId || explicitEventId || SYNTHETIC_ID_REGEX.test(id.trim())
+        );
+        const idRange = buildLookupRange(sheetName, needsExtended);
 
         const rows = await fetchSheetRows(spreadsheetId, idRange);
         const rowIndex = findRowIndexByFallback(rows, id, explicitEventId);
@@ -608,8 +655,8 @@ export function useGoogleSheets() {
 
             if (!calEventId && rows[rowIndex]) {
                 const row = rows[rowIndex];
-                const valK = String(row[10] || '').trim(); // Col K (index 10) in Booking Sheets
-                const valL = String(row[11] || '').trim(); // Col L (index 11) in Staging Sheets
+                const valK = String(row[10] || '').trim();
+                const valL = String(row[11] || '').trim();
 
                 if (valK && !valK.includes(' ') && !valK.startsWith('+')) {
                     calEventId = cleanGoogleCalendarEventId(valK);
