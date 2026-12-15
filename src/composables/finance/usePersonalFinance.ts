@@ -1,9 +1,10 @@
 import { computed, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { db } from '@/db';
-import { normalizeDate } from '@/utils/date';
+import { getCurrentDate, normalizeDate } from '@/utils/date';
 import type {
     PersonalFinance,
+    PersonalSavings,
     SharedFinance,
     AggregatedSavingsAccount,
     PersonalOwner,
@@ -49,6 +50,19 @@ function getMonthKey(dateStr: string): string {
         return dateStr.slice(0, 7);
     }
     return normalizeDate(dateStr).slice(0, 7);
+}
+function resolveSavingsInstitution(
+    tx: Pick<PersonalFinance, 'savingsInstitution' | 'notes'>
+): string {
+    const explicit = tx.savingsInstitution?.trim();
+    if (explicit) return explicit;
+
+    if (tx.notes) {
+        const match = REGEX_SAVINGS_TAG.exec(tx.notes);
+        if (match?.[1]) return match[1];
+    }
+
+    return 'BCA';
 }
 function createEmptyAccumulator(): OwnerLedgerAccumulator {
     return {
@@ -234,7 +248,8 @@ export function usePersonalFinance(
     getPropertyFinancialMetrics: (
         propertyId?: string,
         targetMonth?: string
-    ) => PropertyFinancialMetrics
+    ) => PropertyFinancialMetrics,
+    personalSavings: ShallowRef<PersonalSavings[]>
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
 
@@ -263,14 +278,7 @@ export function usePersonalFinance(
             const tx = txs[i];
             if (!tx) continue;
 
-            let inst = tx.savingsInstitution?.trim() || '';
-            if (!inst && tx.notes) {
-                const match = REGEX_SAVINGS_TAG.exec(tx.notes);
-                inst = match?.[1] || 'BCA';
-            } else if (!inst) {
-                inst = 'BCA';
-            }
-
+            const inst = resolveSavingsInstitution(tx);
             const groupKey = `${tx.owner}-${inst.toLowerCase()}`;
             const existing = groups.get(groupKey);
             const amount = Number(tx.amount) || 0;
@@ -401,7 +409,57 @@ export function usePersonalFinance(
 
         return trimmedNotes ? `[${tag}] ${trimmedNotes}` : `[${tag}]`;
     }
+    async function syncSavingsAccountToSheet(
+        owner: PersonalOwner,
+        institution: string
+    ): Promise<void> {
+        if (!SPREADSHEET_ID) return;
 
+        const key = `${owner}-${institution.toLowerCase()}`;
+        const aggregated = dynamicSavingsAccounts.value.find((acc) => acc.key === key);
+        const existing = personalSavings.value.find(
+            (s) =>
+                s.id === key ||
+                (s.owner === owner &&
+                    s.institution.trim().toLowerCase() === institution.toLowerCase())
+        );
+
+        const id = existing?.id || key;
+        const balance = aggregated?.balance ?? 0;
+        const updatedAt = aggregated?.lastUpdated || getCurrentDate();
+        const accountNumber = existing?.accountNumber || '';
+        const notes = existing?.notes || '';
+        const sheetAccountNumber =
+            accountNumber && /^\d+$/.test(accountNumber) && accountNumber.startsWith('0')
+                ? `'${accountNumber}`
+                : accountNumber;
+
+        await updateSheetRowById(
+            SPREADSHEET_ID,
+            id,
+            [id, owner, institution, sheetAccountNumber, balance, updatedAt, notes],
+            'Personal_Savings'
+        );
+
+        const record: PersonalSavings = {
+            id,
+            owner,
+            institution,
+            accountNumber: accountNumber || undefined,
+            balance,
+            updatedAt,
+            notes: notes || undefined,
+        };
+
+        const exists = personalSavings.value.some((s) => s.id === id);
+        personalSavings.value = exists
+            ? personalSavings.value.map((s) => (s.id === id ? record : s))
+            : [...personalSavings.value, record];
+
+        if (db.personalSavings) {
+            await db.personalSavings.put(record);
+        }
+    }
     async function appendLoanLedgerEntry(
         account: LoanAccount,
         type: 'income' | 'expense',
@@ -489,7 +547,6 @@ export function usePersonalFinance(
             ),
         ]);
     }
-
     async function addPersonalTransaction(payload: Omit<PersonalFinance, 'id'>): Promise<void> {
         if (!SPREADSHEET_ID) throw new Error('Missing Google Sheets database configuration.');
 
@@ -524,6 +581,10 @@ export function usePersonalFinance(
 
         personalFinances.value = [...personalFinances.value, item];
         await db.personalFinances.put(item);
+
+        if (item.category.trim().toLowerCase() === 'savings') {
+            await syncSavingsAccountToSheet(item.owner, resolveSavingsInstitution(item));
+        }
     }
     async function addSharedTransaction(payload: Omit<SharedFinance, 'id'>): Promise<void> {
         const id = crypto.randomUUID();
@@ -580,6 +641,26 @@ export function usePersonalFinance(
             i.id === id ? updatedRecord : i
         );
         await db.personalFinances.put(updatedRecord);
+
+        const accountsToSync = new Map<string, { owner: PersonalOwner; institution: string }>();
+        if (existing && existing.category.trim().toLowerCase() === 'savings') {
+            const oldInst = resolveSavingsInstitution(existing);
+            accountsToSync.set(`${existing.owner}-${oldInst.toLowerCase()}`, {
+                owner: existing.owner,
+                institution: oldInst,
+            });
+        }
+        if (updatedRecord.category.trim().toLowerCase() === 'savings') {
+            const newInst = resolveSavingsInstitution(updatedRecord);
+            accountsToSync.set(`${updatedRecord.owner}-${newInst.toLowerCase()}`, {
+                owner: updatedRecord.owner,
+                institution: newInst,
+            });
+        }
+
+        for (const target of accountsToSync.values()) {
+            await syncSavingsAccountToSheet(target.owner, target.institution);
+        }
     }
     async function updateSharedTransaction(
         id: string,
@@ -612,9 +693,14 @@ export function usePersonalFinance(
         await db.sharedFinances.put(updatedRecord);
     }
     async function deletePersonalTransaction(id: string): Promise<void> {
+        const existing = personalFinances.value.find((i) => i.id === id);
         await deleteSheetRowById(SPREADSHEET_ID, id, 'Personal_Transactions');
         personalFinances.value = personalFinances.value.filter((i) => i.id !== id);
         await db.personalFinances.delete(id);
+
+        if (existing && existing.category.trim().toLowerCase() === 'savings') {
+            await syncSavingsAccountToSheet(existing.owner, resolveSavingsInstitution(existing));
+        }
     }
     async function deleteSharedTransaction(id: string): Promise<void> {
         await deleteSheetRowById(SPREADSHEET_ID, id, 'Shared_Transactions');

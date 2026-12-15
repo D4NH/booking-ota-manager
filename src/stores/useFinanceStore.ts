@@ -25,6 +25,7 @@ import type {
     BrandGoldBreakdown,
     AccountGoldBreakdown,
     PersonalOwner,
+    PersonalSavings,
 } from '@/types/finance';
 
 interface GoldPriceApiResponse {
@@ -34,6 +35,21 @@ interface GoldPriceApiResponse {
     tables?: Record<string, Record<string, number>>;
     error?: string;
 }
+
+const FINANCE_SHEET_RANGES = {
+    properties: "'Properties'!A2:C",
+    propertyFinances: "'Property_Finances'!A2:G",
+    personalTransactions: "'Personal_Transactions'!A2:I",
+    personalSavings: "'Personal_Savings'!A2:G",
+    sharedTransactions: "'Shared_Transactions'!A2:F",
+    transfers: "'Transfers'!A2:F",
+    goldAssets: "'Gold_Assets'!A2:G",
+    recurringTemplates: "'Recurring_Templates'!A2:L",
+    savingGoals: "'Saving_Goals'!A2:G",
+    sbnInvestments: "'SBN_Investments'!A2:K",
+} as const;
+
+type FinanceSheetKey = keyof typeof FINANCE_SHEET_RANGES;
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
 const BRAND_COLORS: Record<string, string> = {
@@ -134,6 +150,7 @@ export const useFinanceStore = defineStore('finance', () => {
     const properties = shallowRef<FinanceProperty[]>([]);
     const sheetPropertyFinances = shallowRef<PropertyFinance[]>([]);
     const personalFinances = shallowRef<PersonalFinance[]>([]);
+    const personalSavings = shallowRef<PersonalSavings[]>([]);
     const sharedFinances = shallowRef<SharedFinance[]>([]);
     const transfers = shallowRef<OwnerTransfer[]>([]);
     const goldAssets = shallowRef<GoldAsset[]>([]);
@@ -165,7 +182,8 @@ export const useFinanceStore = defineStore('finance', () => {
         previousMonth,
         propertyDomain.allPropertyMetrics,
         propertyDomain.allTimePropertyNetAfterDraws,
-        propertyDomain.getPropertyFinancialMetrics
+        propertyDomain.getPropertyFinancialMetrics,
+        personalSavings
     );
 
     const filteredTransfers = computed<OwnerTransfer[]>(() =>
@@ -1035,11 +1053,12 @@ export const useFinanceStore = defineStore('finance', () => {
     async function loadLocalFinanceData(): Promise<void> {
         try {
             if (!db.propertyFinances) return;
-            const [pFin, persFin, sFin, trans, gold, rec, goals, sbn] = await Promise.all([
+            const [pFin, persFin, sFin, trans, pSav, gold, rec, goals, sbn] = await Promise.all([
                 db.propertyFinances.toArray(),
                 db.personalFinances.toArray(),
                 db.sharedFinances.toArray(),
                 db.transfers.toArray(),
+                db.personalSavings ? db.personalSavings.toArray() : Promise.resolve([]),
                 db.goldAssets.toArray(),
                 db.recurringTemplates.toArray(),
                 db.savingGoals ? db.savingGoals.toArray() : Promise.resolve([]),
@@ -1048,6 +1067,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
             sheetPropertyFinances.value = pFin;
             personalFinances.value = persFin;
+            personalSavings.value = pSav;
             sharedFinances.value = sFin;
             transfers.value = trans;
             goldAssets.value = gold;
@@ -1091,6 +1111,7 @@ export const useFinanceStore = defineStore('finance', () => {
         properties.value = [];
         sheetPropertyFinances.value = [];
         personalFinances.value = [];
+        personalSavings.value = [];
         sharedFinances.value = [];
         transfers.value = [];
         goldAssets.value = [];
@@ -1106,25 +1127,28 @@ export const useFinanceStore = defineStore('finance', () => {
             await loadLocalFinanceData();
             await bookingStore.loadBookings();
 
-            const financeRanges = [
-                "'Properties'!A2:C",
-                "'Property_Finances'!A2:G",
-                "'Personal_Transactions'!A2:I",
-                "'Shared_Transactions'!A2:F",
-                "'Transfers'!A2:F",
-                "'Gold_Assets'!A2:G",
-                "'Recurring_Templates'!A2:L",
-                "'Saving_Goals'!A2:G",
-                "'SBN_Investments'!A2:K",
-            ];
+            const rangeEntries = Object.entries(FINANCE_SHEET_RANGES) as Array<
+                [FinanceSheetKey, string]
+            >;
 
             const [, batchResults] = await Promise.all([
                 fetchLiveGoldPrice(),
-                batchFetchSheetRows(SPREADSHEET_ID, financeRanges),
+                batchFetchSheetRows(
+                    SPREADSHEET_ID,
+                    rangeEntries.map(([, range]) => range)
+                ),
             ]);
 
-            if (batchResults[0]?.length) {
-                properties.value = batchResults[0]
+            const sheets = {} as Record<FinanceSheetKey, (string | number)[][]>;
+            for (let i = 0; i < rangeEntries.length; i++) {
+                const entry = rangeEntries[i];
+                if (entry) {
+                    sheets[entry[0]] = batchResults[i] || [];
+                }
+            }
+
+            if (sheets.properties.length) {
+                properties.value = sheets.properties
                     .filter((r) => r[0] && String(r[0]).trim())
                     .map((r): FinanceProperty => ({
                         id: String(r[0]),
@@ -1143,7 +1167,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 sharedFinances.value.map((i) => [i.id, i.createdAt])
             );
 
-            const parsedPropFinances = (batchResults[1] || [])
+            const parsedPropFinances = sheets.propertyFinances
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): PropertyFinance => {
                     const id = String(r[0]).trim();
@@ -1171,7 +1195,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     };
                 });
 
-            const parsedPersonal = (batchResults[2] || [])
+            const parsedPersonal = sheets.personalTransactions
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): PersonalFinance => {
                     const id = String(r[0]);
@@ -1189,7 +1213,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     };
                 });
 
-            const parsedShared = (batchResults[3] || [])
+            const parsedShared = sheets.sharedTransactions
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): SharedFinance => {
                     const id = String(r[0]);
@@ -1204,7 +1228,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     };
                 });
 
-            const parsedTransfers = (batchResults[4] || [])
+            const parsedTransfers = sheets.transfers
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): OwnerTransfer => ({
                     id: String(r[0]),
@@ -1215,7 +1239,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     notes: String(r[5] || ''),
                 }));
 
-            const parsedGold = (batchResults[5] || [])
+            const parsedGold = sheets.goldAssets
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): GoldAsset => ({
                     id: String(r[0]),
@@ -1227,7 +1251,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     certificateNumber: String(r[6] || ''),
                 }));
 
-            const parsedRecurring = (batchResults[6] || [])
+            const parsedRecurring = sheets.recurringTemplates
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): RecurringTemplate => ({
                     id: String(r[0]),
@@ -1244,7 +1268,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     dueMonthOfYear: r[11] ? Number(r[11]) : undefined,
                 }));
 
-            const parsedGoals: SavingGoal[] = (batchResults[7] || [])
+            const parsedGoals: SavingGoal[] = sheets.savingGoals
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): SavingGoal => ({
                     id: String(r[0]),
@@ -1256,7 +1280,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     notes: String(r[6] || '').trim(),
                 }));
 
-            const parsedSbn: SbnInvestment[] = (batchResults[8] || [])
+            const parsedSbn: SbnInvestment[] = sheets.sbnInvestments
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): SbnInvestment => ({
                     id: String(r[0]).trim(),
@@ -1275,6 +1299,19 @@ export const useFinanceStore = defineStore('finance', () => {
                     notes: String(r[10] || '').trim(),
                 }));
 
+            const parsedSavings: PersonalSavings[] = sheets.personalSavings
+                .filter((r) => r[0] && String(r[0]).trim())
+                .map((r): PersonalSavings => ({
+                    id: String(r[0]).trim(),
+                    owner: (String(r[1] || '').trim() as PersonalSavings['owner']) || 'Danh Nguyen',
+                    institution: String(r[2] || '').trim(),
+                    accountNumber: String(r[3] || '').trim() || undefined,
+                    balance: Number(String(r[4] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
+                    updatedAt: normalizeDate(r[5]),
+                    notes: String(r[6] || '').trim() || undefined,
+                }));
+
+            personalSavings.value = parsedSavings;
             sbnInvestments.value = parsedSbn;
             sheetPropertyFinances.value = parsedPropFinances;
             personalFinances.value = parsedPersonal;
@@ -1289,6 +1326,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 [
                     db.propertyFinances,
                     db.personalFinances,
+                    db.personalSavings,
                     db.sharedFinances,
                     db.transfers,
                     db.goldAssets,
@@ -1309,6 +1347,12 @@ export const useFinanceStore = defineStore('finance', () => {
                             db.personalFinances
                                 .clear()
                                 .then(() => db.personalFinances.bulkPut(parsedPersonal))
+                        );
+                    if (parsedSavings.length)
+                        operations.push(
+                            db.personalSavings
+                                .clear()
+                                .then(() => db.personalSavings.bulkPut(parsedSavings))
                         );
                     if (parsedShared.length)
                         operations.push(
@@ -1355,6 +1399,7 @@ export const useFinanceStore = defineStore('finance', () => {
         properties,
         sheetPropertyFinances,
         personalFinances,
+        personalSavings,
         sharedFinances,
         transfers,
         selectedMonth,

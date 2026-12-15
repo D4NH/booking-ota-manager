@@ -199,7 +199,7 @@ async function handleConfirmSettle(): Promise<void> {
 
             <div
                 v-if="visibleList.length === 0"
-                class="rounded-md border border-mist-800 bg-mist-800/40 py-8 text-center">
+                class="flex h-full flex-col items-center justify-center">
                 <p class="mb-1 text-xs font-semibold text-lime-400">
                     {{
                         totalSettledCount > 0 && !showSettled
@@ -265,6 +265,7 @@ async function handleConfirmSettle(): Promise<void> {
                 <div class="mt-4">
                     <DatePicker
                         v-model="settleDate"
+                        :width="478"
                         input-label="Date" />
                 </div>
 
