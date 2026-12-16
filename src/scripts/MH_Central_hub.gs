@@ -60,7 +60,6 @@ const CONFIG = {
     },
 };
 
-// Patterns to discard immediately (payouts, bank transfers, insurance policies)
 const IGNORED_SUBJECT_PATTERNS = [
     'Dokumen Polis',
     'Polis Perlindungan',
@@ -76,10 +75,72 @@ const IGNORED_SUBJECT_PATTERNS = [
     'Pemberitahuan Pembayaran',
     'Pembayaran',
     'We received this message',
+    'Cancelled',
+    'Canceled',
+    'Cancellation',
+    'Dibatalkan',
+    'Pembatalan',
+    'Modified',
+    'Modification',
+    'Rescheduled',
+    'No-show',
+    'No show',
 ];
 
+const CANCELLATION_REGEX =
+    /\b(cancel(?:led|ed|lation)?|batal|dibatalkan|pembatalan|no[- ]?show)\b/i;
+
+const MONTH_NAME_PATTERN =
+    '(?:Jan(?:uary|uari)?|Feb(?:ruary|ruari)?|Mar(?:ch|et)?|Apr(?:il)?|May|Mei|Jun(?:e|i)?|Jul(?:y|i)?|Aug(?:ust|ustus)?|Agt|Agu|Sep(?:tember)?|Oct(?:ober)?|Oktober|Okt|Nov(?:ember)?|Nop|Dec(?:ember)?|Des(?:ember)?|Des)';
+
+const MONTH_MAP = {
+    jan: '01',
+    january: '01',
+    januari: '01',
+    feb: '02',
+    february: '02',
+    februari: '02',
+    mar: '03',
+    march: '03',
+    maret: '03',
+    apr: '04',
+    april: '04',
+    may: '05',
+    mei: '05',
+    jun: '06',
+    june: '06',
+    juni: '06',
+    jul: '07',
+    july: '07',
+    juli: '07',
+    aug: '08',
+    august: '08',
+    agustus: '08',
+    agt: '08',
+    agu: '08',
+    sep: '09',
+    september: '09',
+    oct: '10',
+    october: '10',
+    oktober: '10',
+    okt: '10',
+    nov: '11',
+    november: '11',
+    nop: '11',
+    dec: '12',
+    december: '12',
+    desember: '12',
+    des: '12',
+};
+
 function isIgnoredEmail(subject, snippet) {
-    const text = (subject + ' ' + (snippet || '')).toLowerCase();
+    const sub = String(subject || '');
+    const snip = String(snippet || '');
+    if (CANCELLATION_REGEX.test(sub + ' ' + snip)) {
+        return true;
+    }
+
+    const text = (sub + ' ' + snip).toLowerCase();
     for (let i = 0; i < IGNORED_SUBJECT_PATTERNS.length; i++) {
         if (text.includes(IGNORED_SUBJECT_PATTERNS[i].toLowerCase())) {
             return true;
@@ -176,7 +237,6 @@ function generateMasterIcs(propertyId, targetChannel) {
     const startOfMonth = `${now.getFullYear()}-${('0' + (now.getMonth() + 1)).slice(-2)}-01`;
     const isAirbnb = targetChannel === 'airbnb';
 
-    // A. Fetch Confirmed Bookings from Active Property Sheets
     for (let i = 0; i < propConfig.sheets.length; i++) {
         const sheetObj = propConfig.sheets[i];
         const sheetId = sheetObj.id;
@@ -202,12 +262,10 @@ function generateMasterIcs(propertyId, targetChannel) {
                     .trim()
                     .toLowerCase();
 
-                // Skip rows with missing dates or cancelled stays (Unavailable MUST be kept as opaque blocks)
                 if (!checkIn || !checkOut || status === 'cancelled' || status === 'delete')
                     continue;
                 if (checkOut < startOfMonth) continue;
 
-                // Skip Airbnb's own bookings for Airbnb feeds to prevent collision
                 if (
                     isAirbnb &&
                     (listing.toLowerCase().includes('airbnb') || bookingId.startsWith('HM'))
@@ -229,7 +287,6 @@ function generateMasterIcs(propertyId, targetChannel) {
         }
     }
 
-    // B. Fetch Pending Staged Bookings (Blocks calendar before approval)
     if (CONFIG.STAGING_SHEET_ID) {
         try {
             const stagingSs = SpreadsheetApp.openById(CONFIG.STAGING_SHEET_ID);
@@ -275,7 +332,6 @@ function generateMasterIcs(propertyId, targetChannel) {
         }
     }
 
-    // C. Build Anonymized RFC 5545 .ics Stream
     const nowUtc = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const lines = [
         'BEGIN:VCALENDAR',
@@ -329,27 +385,40 @@ function processOtaEmails() {
     const query = [
         'in:inbox',
         '-label:Reservation',
+        '-label:Reservations',
         '(from:(booking.com OR airbnb.com OR tiket.com OR trip.com) OR subject:("New booking" OR "Reservation confirmed" OR "Itinerary ID" OR "Pemesanan baru"))',
         ignoredSubjectsQuery,
         'newer_than:' + CONFIG.SCRAPER_DAYS_LOOKBACK + 'd',
     ].join(' ');
 
+    const lookbackCutoff = new Date();
+    lookbackCutoff.setDate(lookbackCutoff.getDate() - CONFIG.SCRAPER_DAYS_LOOKBACK - 1);
+
     const threads = GmailApp.search(query, 0, 20);
     let stagedCount = 0;
 
     for (let i = 0; i < threads.length; i++) {
-        const messages = threads[i].getMessages();
+        const thread = threads[i];
+        const threadLabels = thread.getLabels();
+        const isAlreadyLabeledReservation = threadLabels.some(function (lbl) {
+            return /^reservations?(?:\/|$)/i.test(lbl.getName());
+        });
+        if (isAlreadyLabeledReservation) continue;
+
+        const messages = thread.getMessages();
         for (let j = 0; j < messages.length; j++) {
             const msg = messages[j];
+            const msgDate = msg.getDate();
+            if (msgDate && msgDate < lookbackCutoff) continue;
+
             const subject = msg.getSubject() || '';
-            const snippet = (msg.getPlainBody() || '').slice(0, 160);
+            const body = msg.getPlainBody() || '';
+            const snippet = body.slice(0, 300);
 
             if (isIgnoredEmail(subject, snippet)) continue;
 
             const from = msg.getFrom().toLowerCase();
-            const body = msg.getPlainBody() || '';
             const htmlBody = msg.getBody() || '';
-            const msgDate = msg.getDate();
 
             let booking = null;
 
@@ -392,7 +461,6 @@ function processOtaEmails() {
         }
     }
 
-    // Run two-way manual mobile edit synchronization
     syncManualSheetBookingsToCalendar();
 
     console.log(`Ingestion completed. Staged ${stagedCount} new reservation(s).`);
@@ -403,12 +471,6 @@ function processOtaEmails() {
 // 5. PARSERS (DYNAMIC YEAR RESOLUTION)
 // ============================================================================
 
-/**
- * Specifically tailored for Booking.com Lite Security Notification emails:
- * - Extracts Booking ID & Check-in date directly from subject line / extranet link
- * - Sets fallback checkout to +1 day so calendar is immediately blocked
- * - Sets guestName: 'Booking.com Guest' & payout: 0 for review in Vue/Pulse
- */
 function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
     try {
         const rawSubject = subject || '';
@@ -421,10 +483,22 @@ function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
             '\n' +
             rawHtml.replace(/<[^>]+>/g, ' ')
         ).replace(/[ \t]+/g, ' ');
+
+        // Require new booking/confirmation intent and strictly reject cancellations
+        if (CANCELLATION_REGEX.test(rawSubject + ' ' + rawBody.slice(0, 350))) {
+            return null;
+        }
+        if (
+            !/new booking|confirmed|confirmation|konfirmasi|pemesanan baru/i.test(
+                rawSubject + ' ' + rawBody.slice(0, 200)
+            )
+        ) {
+            return null;
+        }
+
         const emailYear =
             msgDate instanceof Date ? msgDate.getFullYear() : new Date().getFullYear();
 
-        // 1. Extract Booking ID
         const idMatch =
             rawSubject.match(/\((\d{8,12})/i) ||
             combined.match(/res_id=(\d{8,12})/i) ||
@@ -432,26 +506,33 @@ function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
         if (!idMatch) return null;
         const bookingId = idMatch[1];
 
-        // 2. Extract Check-in Date from Subject line (e.g. "Saturday, 26 December 2026")
+        const dmyRegex = new RegExp(`(\\d{1,2}\\s+${MONTH_NAME_PATTERN}(?:,?\\s*\\d{4})?)`, 'i');
+        const mdyRegex = new RegExp(`(${MONTH_NAME_PATTERN}\\s+\\d{1,2}(?:,?\\s*\\d{4})?)`, 'i');
+        const checkInContextRegex = new RegExp(
+            `Check-?in[\\s\\S]{0,40}?(\\d{1,2}\\s+${MONTH_NAME_PATTERN}(?:,?\\s*\\d{4})?|${MONTH_NAME_PATTERN}\\s+\\d{1,2}(?:,?\\s*\\d{4})?)`,
+            'i'
+        );
+
         let checkIn = '';
-        const subjectDateMatch =
-            rawSubject.match(
-                /,\s*([A-Za-z]+,?\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})/i
-            ) || rawSubject.match(/(\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})/i);
+        const subjectDateMatch = rawSubject.match(dmyRegex) || rawSubject.match(mdyRegex);
         if (subjectDateMatch) {
             checkIn = parseDateToISO(subjectDateMatch[1], emailYear, msgDate);
         } else {
-            const bodyDateMatch = combined.match(
-                /(\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})/i
-            );
-            if (bodyDateMatch) checkIn = parseDateToISO(bodyDateMatch[1], emailYear, msgDate);
+            const contextDateMatch = combined.match(checkInContextRegex);
+            if (contextDateMatch) {
+                checkIn = parseDateToISO(contextDateMatch[1], emailYear, msgDate);
+            }
         }
         if (!checkIn) return null;
 
-        // 3. Set temporary +1 day checkout so dates can be safely locked on Google Calendar
-        const d = new Date(checkIn);
-        d.setDate(d.getDate() + 1);
-        const checkOut = normalizeDateStr(d);
+        const startObj = parseSheetDate(checkIn);
+        if (!startObj) return null;
+        const nextDay = new Date(
+            startObj.getFullYear(),
+            startObj.getMonth(),
+            startObj.getDate() + 1
+        );
+        const checkOut = normalizeDateStr(nextDay);
 
         const propertyId = resolvePropertyId(combined);
 
@@ -476,6 +557,8 @@ function parseTiketEmail(subject, body, htmlBody, msgDate) {
         const rawHtml = htmlBody || '';
         const textFromHtml = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
         const combined = (subject + '\n' + body + '\n' + textFromHtml).replace(/[ \t]+/g, ' ');
+        if (CANCELLATION_REGEX.test(subject + ' ' + body.slice(0, 300))) return null;
+
         const emailYear =
             msgDate instanceof Date ? msgDate.getFullYear() : new Date().getFullYear();
 
@@ -485,9 +568,11 @@ function parseTiketEmail(subject, body, htmlBody, msgDate) {
         if (!idMatch) return null;
         const bookingId = idMatch[1];
 
-        const dateMatches = combined.match(
-            /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Sen|Sel|Rab|Kam|Jum|Sab|Min),?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s*\d{4}|\d{1,2}\s+[A-Za-z]{3,9},?\s*\d{4})\b/gi
+        const weekdayDateRegex = new RegExp(
+            `\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Sen|Sel|Rab|Kam|Jum|Sab|Min),?\\s*(${MONTH_NAME_PATTERN}\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+${MONTH_NAME_PATTERN},?\\s*\\d{4})\\b`,
+            'gi'
         );
+        const dateMatches = combined.match(weekdayDateRegex);
 
         let checkIn = '';
         let checkOut = '';
@@ -496,12 +581,16 @@ function parseTiketEmail(subject, body, htmlBody, msgDate) {
             checkIn = parseDateToISO(dateMatches[0], emailYear, msgDate);
             checkOut = parseDateToISO(dateMatches[1], emailYear, msgDate);
         } else {
-            const inMatch = combined.match(
-                /Check-in[\s\S]{0,80}?([A-Za-z]{3,9}\s+\d{1,2},?\s*\d{4}|\d{1,2}\s+[A-Za-z]{3,9},?\s*\d{4})/i
+            const inRegex = new RegExp(
+                `Check-in[\\s\\S]{0,80}?(${MONTH_NAME_PATTERN}\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+${MONTH_NAME_PATTERN},?\\s*\\d{4})`,
+                'i'
             );
-            const outMatch = combined.match(
-                /Check-out[\s\S]{0,80}?([A-Za-z]{3,9}\s+\d{1,2},?\s*\d{4}|\d{1,2}\s+[A-Za-z]{3,9},?\s*\d{4})/i
+            const outRegex = new RegExp(
+                `Check-out[\\s\\S]{0,80}?(${MONTH_NAME_PATTERN}\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+${MONTH_NAME_PATTERN},?\\s*\\d{4})`,
+                'i'
             );
+            const inMatch = combined.match(inRegex);
+            const outMatch = combined.match(outRegex);
             if (inMatch) checkIn = parseDateToISO(inMatch[1], emailYear, msgDate);
             if (outMatch) checkOut = parseDateToISO(outMatch[1], emailYear, msgDate);
         }
@@ -549,6 +638,7 @@ function parseAirbnbEmail(subject, body, htmlBody, msgDate) {
         const rawHtml = htmlBody || '';
         const textFromHtml = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
         const combined = (subject + '\n' + body + '\n' + textFromHtml).replace(/[ \t]+/g, ' ');
+        if (CANCELLATION_REGEX.test(subject + ' ' + body.slice(0, 300))) return null;
 
         let bookingId = '';
         const codeMatch =
@@ -574,10 +664,11 @@ function parseAirbnbEmail(subject, body, htmlBody, msgDate) {
             if (bodyGuest) guestName = bodyGuest[1].trim();
         }
 
-        // Matches with or without 4-digit year
-        const dateMatches = combined.match(
-            /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Sen|Sel|Rab|Kam|Jum|Sab|Min),?\s*([A-Za-z]{3,9}\s+\d{1,2}(?:,?\s*\d{4})?|\d{1,2}\s+[A-Za-z]{3,9}(?:,?\s*\d{4})?)\b/gi
+        const weekdayDateRegex = new RegExp(
+            `\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Sen|Sel|Rab|Kam|Jum|Sab|Min),?\\s*(${MONTH_NAME_PATTERN}\\s+\\d{1,2}(?:,?\\s*\\d{4})?|\\d{1,2}\\s+${MONTH_NAME_PATTERN}(?:,?\\s*\\d{4})?)\\b`,
+            'gi'
         );
+        const dateMatches = combined.match(weekdayDateRegex);
 
         let checkIn = '';
         let checkOut = '';
@@ -586,12 +677,16 @@ function parseAirbnbEmail(subject, body, htmlBody, msgDate) {
             checkIn = parseDateToISO(dateMatches[0], emailYear, msgDate);
             checkOut = parseDateToISO(dateMatches[1], emailYear, msgDate);
         } else {
-            const inBlock = combined.match(
-                /Check-in[\s\S]{0,60}?([A-Za-z]{3,9}\s+\d{1,2}(?:,?\s*\d{4})?|\d{1,2}\s+[A-Za-z]{3,9}(?:,?\s*\d{4})?)\b/i
+            const inRegex = new RegExp(
+                `Check-in[\\s\\S]{0,80}?(${MONTH_NAME_PATTERN}\\s+\\d{1,2}(?:,?\\s*\\d{4})?|\\d{1,2}\\s+${MONTH_NAME_PATTERN}(?:,?\\s*\\d{4})?)\\b`,
+                'i'
             );
-            const outBlock = combined.match(
-                /Checkout[\s\S]{0,60}?([A-Za-z]{3,9}\s+\d{1,2}(?:,?\s*\d{4})?|\d{1,2}\s+[A-Za-z]{3,9}(?:,?\s*\d{4})?)\b/i
+            const outRegex = new RegExp(
+                `Checkout[\\s\\S]{0,80}?(${MONTH_NAME_PATTERN}\\s+\\d{1,2}(?:,?\\s*\\d{4})?|\\d{1,2}\\s+${MONTH_NAME_PATTERN}(?:,?\\s*\\d{4})?)\\b`,
+                'i'
             );
+            const inBlock = combined.match(inRegex);
+            const outBlock = combined.match(outRegex);
             if (inBlock) checkIn = parseDateToISO(inBlock[1], emailYear, msgDate);
             if (outBlock) checkOut = parseDateToISO(outBlock[1], emailYear, msgDate);
         }
@@ -627,6 +722,8 @@ function parseTripEmail(subject, body, htmlBody, msgDate) {
         const rawHtml = htmlBody || '';
         const textFromHtml = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
         const combined = (subject + '\n' + body + '\n' + textFromHtml).replace(/[ \t]+/g, ' ');
+        if (CANCELLATION_REGEX.test(subject + ' ' + body.slice(0, 300))) return null;
+
         const emailYear =
             msgDate instanceof Date ? msgDate.getFullYear() : new Date().getFullYear();
 
@@ -641,9 +738,11 @@ function parseTripEmail(subject, body, htmlBody, msgDate) {
         let checkIn = '';
         let checkOut = '';
 
-        const periodMatch = combined.match(
-            /(?:Staying period|Stay dates|Periode menginap)[\s:]*([A-Za-z]+\s+\d{1,2},?\s*\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*(?:–|-|to)\s*([A-Za-z]+\s+\d{1,2},?\s*\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})/i
+        const periodRegex = new RegExp(
+            `(?:Staying period|Stay dates|Periode menginap)[\\s:]*(${MONTH_NAME_PATTERN}\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+${MONTH_NAME_PATTERN}\\s+\\d{4})\\s*(?:–|-|to)\\s*(${MONTH_NAME_PATTERN}\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+${MONTH_NAME_PATTERN}\\s+\\d{4})`,
+            'i'
         );
+        const periodMatch = combined.match(periodRegex);
 
         if (periodMatch) {
             checkIn = parseDateToISO(periodMatch[1], emailYear, msgDate);
@@ -722,11 +821,6 @@ function blockCalendarDates(booking) {
     }
 }
 
-/**
- * Sorts a property booking sheet chronologically:
- * Primary Sort: Column D (Check-in, 4) Ascending (Jan -> Dec, Day 1 -> 31)
- * Secondary Sort: Column E (Check-out, 5) Ascending
- */
 function sortPropertySheet(sheet) {
     if (!sheet) return;
     const lastRow = sheet.getLastRow();
@@ -736,16 +830,13 @@ function sortPropertySheet(sheet) {
     const dataRange = sheet.getRange(2, 1, lastRow - 1, lastCol);
 
     dataRange.sort([
-        { column: 4, ascending: true }, // Col D: Check-in (Jan -> Dec)
-        { column: 5, ascending: true }, // Col E: Check-out
+        { column: 4, ascending: true },
+        { column: 5, ascending: true },
     ]);
 
     console.log(`Sorted "${sheet.getName()}" chronologically by check-in date.`);
 }
 
-/**
- * Utility to sort all configured property sheets on demand
- */
 function sortAllConfiguredSheets() {
     Object.keys(CONFIG.PROPERTIES).forEach(function (propKey) {
         const prop = CONFIG.PROPERTIES[propKey];
@@ -790,7 +881,6 @@ function syncManualSheetBookingsToCalendar() {
                 const lastRow = sheet.getLastRow();
                 if (lastRow < 2) return;
 
-                // Read Columns A through L (1 to 12)
                 const dataRange = sheet.getRange(2, 1, lastRow - 1, 12);
                 const values = dataRange.getValues();
 
@@ -816,7 +906,7 @@ function syncManualSheetBookingsToCalendar() {
                     const isBlocked =
                         status === 'unavailable' || listing.toLowerCase() === 'unavailable';
 
-                    // Case 1: Cancelled (Run first so we don't update rows about to be deleted)
+                    // Case 1: Cancelled
                     if (status === 'cancelled' || status === 'delete') {
                         if (calEventId) {
                             try {
@@ -832,6 +922,31 @@ function syncManualSheetBookingsToCalendar() {
                         sheet.deleteRow(rowNumber);
                         console.log(`Cancelled & deleted row ${rowNumber} (${guestName})`);
                         continue;
+                    }
+
+                    const startDate = parseSheetDate(checkInRaw);
+                    let endDate = parseSheetDate(checkOutRaw);
+                    if (!startDate || !endDate) continue;
+
+                    if (startDate.getTime() === endDate.getTime()) {
+                        endDate = new Date(
+                            startDate.getFullYear(),
+                            startDate.getMonth(),
+                            startDate.getDate() + 1
+                        );
+                    }
+
+                    // Auto-fill ID first so doorCode hashes the resolved bookingId
+                    if (!bookingId) {
+                        const inStr = Utilities.formatDate(startDate, 'GMT+0700', 'yyyy-MM-dd');
+                        const outStr = Utilities.formatDate(endDate, 'GMT+0700', 'yyyy-MM-dd');
+
+                        bookingId = isBlocked
+                            ? 'UNAVAILABLE-' + inStr + '_' + outStr
+                            : 'DIRECT-' + inStr + '_' + outStr;
+
+                        sheet.getRange(rowNumber, 1).setValue(bookingId);
+                        values[i][0] = bookingId;
                     }
 
                     // Auto-deduct Booking.com 19.2% if entered as gross
@@ -857,7 +972,7 @@ function syncManualSheetBookingsToCalendar() {
                         payout = netAmount;
                     }
 
-                    // Auto-calculate 15% Owner Payout (Column H / 8) from finalized payout
+                    // Auto-calculate 15% Owner Payout (Column H / 8)
                     const ownerPct = CONFIG.OWNER_PAYOUT_PCT || 15;
                     const expectedOwnerPayout =
                         !isBlocked && payout > 0 ? Math.round(payout * (ownerPct / 100)) : '';
@@ -888,19 +1003,7 @@ function syncManualSheetBookingsToCalendar() {
                         values[i][11] = "'" + doorCode;
                     }
 
-                    const startDate = parseSheetDate(checkInRaw);
-                    let endDate = parseSheetDate(checkOutRaw);
-                    if (!startDate || !endDate) continue;
-
-                    if (startDate.getTime() === endDate.getTime()) {
-                        endDate = new Date(
-                            startDate.getFullYear(),
-                            startDate.getMonth(),
-                            startDate.getDate() + 1
-                        );
-                    }
-
-                    // Auto-calculate Total Nights (Column F / 6) for new & edited rows
+                    // Auto-calculate Total Nights (Column F / 6)
                     const calculatedNights = Math.max(
                         1,
                         Math.round((endDate.getTime() - startDate.getTime()) / 86400000)
@@ -908,19 +1011,6 @@ function syncManualSheetBookingsToCalendar() {
                     if ((Number(row[5]) || 0) !== calculatedNights) {
                         sheet.getRange(rowNumber, 6).setValue(calculatedNights);
                         values[i][5] = calculatedNights;
-                    }
-
-                    // Case 2: New Row (Auto-fill ID and create Calendar Event)
-                    if (!bookingId) {
-                        const inStr = Utilities.formatDate(startDate, 'GMT+0700', 'yyyy-MM-dd');
-                        const outStr = Utilities.formatDate(endDate, 'GMT+0700', 'yyyy-MM-dd');
-
-                        bookingId = isBlocked
-                            ? 'UNAVAILABLE-' + inStr + '_' + outStr
-                            : 'DIRECT-' + inStr + '_' + outStr;
-
-                        sheet.getRange(rowNumber, 1).setValue(bookingId);
-                        values[i][0] = bookingId;
                     }
 
                     const summary = isBlocked
@@ -947,7 +1037,6 @@ function syncManualSheetBookingsToCalendar() {
                         continue;
                     }
 
-                    // Case 3: Existing Row Update Check
                     if (calEventId && endDate >= today) {
                         try {
                             const targetEventId = calEventId.split('@')[0];
@@ -991,16 +1080,13 @@ function syncManualSheetBookingsToCalendar() {
                     }
                 }
 
-                // ==================================================================
-                // CASE 4: CHRONOLOGICAL RESORT (Runs once outside the row loop)
-                // ==================================================================
                 const allCalendarEventsGenerated = values.every(function (r) {
                     const st = String(r[8] || '')
                         .trim()
                         .toLowerCase();
                     if (st === 'cancelled' || st === 'delete') return true;
                     const hasDates = r[3] && r[4];
-                    if (!hasDates) return true; // Skip blank rows
+                    if (!hasDates) return true;
                     const cId = String(r[10] || '').trim();
                     return cId.length > 0;
                 });
@@ -1060,55 +1146,20 @@ function resolvePropertyId(text) {
 function parseDateToISO(raw, fallbackYear, referenceDate) {
     if (!raw) return '';
 
+    const rawStr = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(rawStr)) {
+        return rawStr.slice(0, 10);
+    }
+
     const refDate = referenceDate instanceof Date ? referenceDate : new Date();
     const defYear = Number(fallbackYear) || refDate.getFullYear();
 
-    const months = {
-        jan: '01',
-        january: '01',
-        januari: '01',
-        feb: '02',
-        february: '02',
-        februari: '02',
-        mar: '03',
-        march: '03',
-        maret: '03',
-        apr: '04',
-        april: '04',
-        may: '05',
-        mei: '05',
-        jun: '06',
-        june: '06',
-        juni: '06',
-        jul: '07',
-        july: '07',
-        juli: '07',
-        aug: '08',
-        august: '08',
-        agustus: '08',
-        agt: '08',
-        agu: '08',
-        sep: '09',
-        september: '09',
-        oct: '10',
-        october: '10',
-        oktober: '10',
-        okt: '10',
-        nov: '11',
-        november: '11',
-        nop: '11',
-        dec: '12',
-        december: '12',
-        desember: '12',
-        des: '12',
-    };
-
-    const clean = String(raw)
+    const clean = rawStr
         .replace(
             /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Sen|Sel|Rab|Kam|Jum|Sab|Min|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)[,\s]*/i,
             ''
         )
-        .replace(/,/g, ' ')
+        .replace(/[.,]/g, ' ')
         .trim();
 
     const parts = clean.split(/\s+/);
@@ -1116,7 +1167,7 @@ function parseDateToISO(raw, fallbackYear, referenceDate) {
     if (parts.length >= 2) {
         let day = parts[0];
         let month = parts[1];
-        const hasExplicitYear = parts[2] && /^\d{4}$/.test(parts[2]);
+        const hasExplicitYear = Boolean(parts[2] && /^\d{4}$/.test(parts[2]));
         let year = hasExplicitYear ? Number(parts[2]) : defYear;
 
         if (isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))) {
@@ -1124,10 +1175,14 @@ function parseDateToISO(raw, fallbackYear, referenceDate) {
             day = parts[1];
         }
 
-        const mm = months[month.toLowerCase()] || '01';
-        const dd = ('0' + day).slice(-2);
+        const mm = MONTH_MAP[String(month || '').toLowerCase()];
+        const dayNum = Number(day);
+        if (!mm || isNaN(dayNum) || dayNum < 1 || dayNum > 31) {
+            return '';
+        }
 
-        // Rollover fallback if year was missing and stay month is earlier than email month
+        const dd = ('0' + dayNum).slice(-2);
+
         if (!hasExplicitYear) {
             const emailMonth = refDate.getMonth() + 1;
             const stayMonth = Number(mm);
@@ -1196,15 +1251,47 @@ function calculateNights(checkIn, checkOut) {
     return diff > 0 ? diff : 1;
 }
 
-function getExistingBookingIds(sheet) {
+function getExistingBookingIds(stagingSheet) {
     const ids = new Set();
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
-        const bId = String(data[i][2] || '')
-            .trim()
-            .replace(/^'+/, '');
-        if (bId) ids.add(bId);
+
+    const stagingLastRow = stagingSheet.getLastRow();
+    if (stagingLastRow > 1) {
+        const stagingIds = stagingSheet.getRange(2, 3, stagingLastRow - 1, 1).getValues();
+        for (let i = 0; i < stagingIds.length; i++) {
+            const bId = String(stagingIds[i][0] || '')
+                .trim()
+                .replace(/^'+/, '');
+            if (bId) ids.add(bId);
+        }
     }
+
+    Object.keys(CONFIG.PROPERTIES).forEach(function (propKey) {
+        const prop = CONFIG.PROPERTIES[propKey];
+        if (!prop.sheets || !prop.sheets.length) return;
+
+        prop.sheets.forEach(function (sheetObj) {
+            if (!sheetObj.id || sheetObj.id.includes('YOUR_')) return;
+            try {
+                const ss = SpreadsheetApp.openById(sheetObj.id);
+                const sheet = sheetObj.sheetName
+                    ? ss.getSheetByName(sheetObj.sheetName)
+                    : ss.getSheets()[0];
+                const lastRow = sheet ? sheet.getLastRow() : 0;
+                if (lastRow <= 1) return;
+
+                const colA = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+                for (let r = 0; r < colA.length; r++) {
+                    const bId = String(colA[r][0] || '')
+                        .trim()
+                        .replace(/^'+/, '');
+                    if (bId) ids.add(bId);
+                }
+            } catch (err) {
+                console.warn(`Could not read existing IDs from ${sheetObj.id}: ${err.toString()}`);
+            }
+        });
+    });
+
     return ids;
 }
 
