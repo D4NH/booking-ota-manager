@@ -12,7 +12,11 @@ import type { SyncLogEntry, SyncResult, BookingChangeDiff } from '@/types/sync';
 import { normalizeBookingId } from '@/utils/booking';
 import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
-import { sanitizeDoorCode } from '@/utils/lockbox';
+import {
+    generateRandomDoorCode,
+    isRandomizedDoorCodeBooking,
+    sanitizeDoorCode,
+} from '@/utils/lockbox';
 
 const VALID_LISTING_SET = new Set<BookingChannel>([
     'Agoda.com',
@@ -91,7 +95,12 @@ export const useBookingStore = defineStore('booking', () => {
                 ? crypto.randomUUID()
                 : `${payload.propertyId}-${payload.bookingId}-${Date.now()}`;
         const calculatedNights = calculateNights(payload.checkIn, payload.checkOut);
-        const doorCode = sanitizeDoorCode(payload.doorCode, payload.bookingId, payload.checkIn);
+        const doorCode = sanitizeDoorCode(
+            payload.doorCode,
+            payload.bookingId,
+            payload.checkIn,
+            payload.listing
+        );
         const newBooking: Booking = {
             ...payload,
             nights: calculatedNights,
@@ -173,17 +182,27 @@ export const useBookingStore = defineStore('booking', () => {
         }
 
         const nights = calculateNights(payload.checkIn, payload.checkOut);
-        const payloadWithNights = { ...payload, nights };
+        const doorCode = payload.doorCode
+            ? sanitizeDoorCode(
+                  payload.doorCode,
+                  payload.bookingId,
+                  payload.checkIn,
+                  payload.listing
+              )
+            : isRandomizedDoorCodeBooking(payload.bookingId, payload.listing)
+              ? generateRandomDoorCode()
+              : sanitizeDoorCode(undefined, payload.bookingId, payload.checkIn, payload.listing);
+        const payloadWithMeta = { ...payload, nights, doorCode };
 
         const calendarEventId = await sheetsApi.appendSheetRow(
             targetSheetId,
-            formatSheetRow(payloadWithNights),
+            formatSheetRow(payloadWithMeta),
             'A1',
             targetCalendarId || undefined
         );
 
         await addBooking({
-            ...payloadWithNights,
+            ...payloadWithMeta,
             ...(calendarEventId ? { calendarEventId } : {}),
         });
     }
@@ -238,10 +257,16 @@ export const useBookingStore = defineStore('booking', () => {
         const nights = calculateNights(updated.checkIn, updated.checkOut);
         const resolvedStatus = updated.status || existing?.status || 'Booked';
 
+        const doorCode =
+            updated.doorCode ||
+            existing?.doorCode ||
+            sanitizeDoorCode(undefined, updated.bookingId, updated.checkIn, updated.listing);
+
         const updatedWithNights: Booking = {
             ...updated,
             nights,
             status: resolvedStatus,
+            doorCode,
         };
 
         await sheetsApi.updateSheetRowById(
@@ -363,7 +388,7 @@ export const useBookingStore = defineStore('booking', () => {
             const notes = String(row[9] || '').trim();
             const calendarEventId = String(row[10] || '').trim();
             const rawDoorCode = row[11];
-            const doorCode = sanitizeDoorCode(rawDoorCode, bookingId, checkIn);
+            const doorCode = sanitizeDoorCode(rawDoorCode, bookingId, checkIn, listing);
 
             const existing = existingMap.get(bookingId);
             const payload: Booking = {

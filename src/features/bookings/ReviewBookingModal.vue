@@ -193,7 +193,8 @@ async function handleApprove(): Promise<void> {
                 const doorCode = sanitizeDoorCode(
                     targetItem.doorCode,
                     form.value.bookingId.trim() || targetItem.bookingId,
-                    form.value.checkIn
+                    form.value.checkIn,
+                    form.value.listing
                 );
 
                 const payload: BookingPayload = {

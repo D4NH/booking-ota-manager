@@ -871,19 +871,18 @@ function syncManualSheetBookingsToCalendar() {
                         values[i][7] = expectedOwnerPayout;
                     }
 
-                    // Backfill doorCode if empty or containing letters (Column L / 12)
+                    // Backfill doorCode (Column L / 12)
                     if ((!doorCode || /\D/.test(doorCode)) && !isBlocked) {
                         const digits = String(bookingId).replace(/\D/g, '');
-                        if (digits.length >= 4) {
+                        const isWhatsappOrPrefixed =
+                            listing.toLowerCase() === 'whatsapp' ||
+                            /^(?:MH[A-Z]-|DIRECT-)/i.test(bookingId) ||
+                            digits.indexOf('00') === 0;
+
+                        if (!isWhatsappOrPrefixed && digits.length >= 4) {
                             doorCode = digits.slice(-4);
                         } else {
-                            let hash = 0;
-                            const seed = String(bookingId) + '_' + String(checkInRaw);
-                            for (let s = 0; s < seed.length; s++) {
-                                hash = (hash << 5) - hash + seed.charCodeAt(s);
-                                hash |= 0;
-                            }
-                            doorCode = String((Math.abs(hash) % 9000) + 1000);
+                            doorCode = String(Math.floor(1000 + Math.random() * 9000));
                         }
                         sheet.getRange(rowNumber, 12).setValue("'" + doorCode);
                         values[i][11] = "'" + doorCode;

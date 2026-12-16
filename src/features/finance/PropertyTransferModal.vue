@@ -76,7 +76,7 @@ watch(
         sourcePropertyId.value = prefill?.sourcePropertyId || 'piyungan';
         targetAccount.value = prefill?.targetAccount || 'Split';
         amount.value = prefill?.amount ?? null;
-        date.value = prefill?.date || getCurrentDate();
+        date.value = getCurrentDate();
         notes.value = prefill?.notes || '';
     },
     { immediate: true }
