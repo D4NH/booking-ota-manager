@@ -568,7 +568,7 @@ function setViewMode(mode: ViewMode): void {
                 </p>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-auto pr-1">
+            <div class="min-h-0 flex-1 pr-1">
                 <div
                     v-for="item in categoryBreakdowns"
                     :key="item.category"
