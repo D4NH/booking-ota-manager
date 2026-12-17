@@ -199,14 +199,14 @@ function handleImageError(e: Event): void {
                             <Bed
                                 class="text-mist-300"
                                 :size="16" />
-                            {{ property.bedrooms }} Beds
+                            {{ property.bedrooms }} Bedrooms
                         </span>
                         <span class="text-mist-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
                             <ShowerHead
                                 class="text-mist-300"
                                 :size="16" />
-                            {{ property.bathrooms }} Baths
+                            {{ property.bathrooms }} Bathrooms
                         </span>
                         <span class="text-mist-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
