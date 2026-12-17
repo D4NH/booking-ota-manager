@@ -122,11 +122,11 @@ function handleCloseModal(): void {
                 <div
                     class="relative mb-4 space-y-5 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
                     <div class="flex items-start justify-between">
-                        <div>
-                            <span class="block text-xs tracking-wider text-mist-400 uppercase">
+                        <div class="text-xs">
+                            <span class="block tracking-wider text-mist-400 uppercase">
                                 {{ activeData.label }}
                             </span>
-                            <span class="text-xs font-semibold tracking-wider text-amber-300">
+                            <span class="font-semibold tracking-wider text-amber-300">
                                 {{ activeData.brands.map((b) => b.brand).join(' / ') || 'None' }}
                             </span>
                         </div>
@@ -197,17 +197,17 @@ function handleCloseModal(): void {
                     </div>
 
                     <div
-                        class="grid grid-cols-2 gap-2 border-t border-mist-700/60 pt-2.5 font-mono text-xs">
+                        class="grid grid-cols-2 border-t border-mist-700/60 pt-2.5 font-mono text-xs">
                         <div>
-                            <span class="block text-xs text-mist-400">Cost Basis:</span>
+                            <span class="mb-1 block text-xs text-mist-400">Cost Basis:</span>
                             <span class="font-semibold text-mist-300">
                                 {{ formatIDR(activeData.costBasis) }}
                             </span>
                         </div>
                         <div class="text-right">
-                            <span class="block text-xs text-mist-400">Unrealized P&L:</span>
+                            <span class="mb-1 block text-xs text-mist-400">Unrealized P&L:</span>
                             <span
-                                class="font-semibold"
+                                class="font-semibold whitespace-nowrap"
                                 :class="activeData.pnl >= 0 ? 'text-amber-300' : 'text-rose-400'">
                                 {{ activeData.pnl >= 0 ? '+' : ''
                                 }}{{ formatIDR(activeData.pnl) }} ({{ activeData.pnlPct }}%)

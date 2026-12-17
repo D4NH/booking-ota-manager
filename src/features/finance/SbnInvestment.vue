@@ -62,7 +62,7 @@ const maturity = computed(() =>
                 class="relative mb-4 space-y-5 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
                 <div class="flex items-start justify-between">
                     <div>
-                        <span class="block text-[10px] tracking-wider text-mist-400 uppercase">
+                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
                             Series
                         </span>
                         <span class="text-xs font-semibold tracking-wider text-teal-400">
@@ -70,7 +70,7 @@ const maturity = computed(() =>
                         </span>
                     </div>
                     <div class="text-right">
-                        <span class="block text-[10px] tracking-wider text-mist-400 uppercase">
+                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
                             Coupon Payout
                         </span>
                         <span class="text-xs font-semibold text-mist-200">
@@ -95,9 +95,9 @@ const maturity = computed(() =>
 
                 <div class="flex items-baseline justify-between font-mono">
                     <div>
-                        <span class="block text-[10px] tracking-wider text-mist-400 uppercase"
-                            >Principal</span
-                        >
+                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
+                            Principal
+                        </span>
                         <div class="mt-0.5 text-lg font-black tracking-tight">
                             {{ formatIDR(activeData.principal) }}
                         </div>
@@ -106,20 +106,20 @@ const maturity = computed(() =>
                         <div class="text-sm font-semibold text-teal-400">
                             +{{ formatIDR(activeData.monthlyNet) }}/mo
                         </div>
-                        <span class="text-[10px] text-mist-400">Net after 10% tax</span>
+                        <span class="text-xs text-mist-400">Net after 10% tax</span>
                     </div>
                 </div>
 
                 <div
                     class="grid grid-cols-2 gap-2 border-t border-mist-700/50 pt-2.5 font-mono text-xs">
                     <div>
-                        <span class="block text-[10px] text-mist-400">Monthly Gross:</span>
+                        <span class="mb-1 block text-xs text-mist-400">Monthly Gross:</span>
                         <span class="font-semibold text-mist-300">
                             {{ formatIDR(activeData.monthlyGross) }}
                         </span>
                     </div>
                     <div class="text-right">
-                        <span class="block text-[10px] text-mist-400">Collected Yield:</span>
+                        <span class="mb-1 block text-xs text-mist-400">Collected Yield:</span>
                         <span class="font-semibold text-teal-400">
                             {{ formatIDR(activeData.collected) }}
                         </span>
