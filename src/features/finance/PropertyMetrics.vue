@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyFinancialMetrics } from '@/types/finance';
@@ -14,6 +14,19 @@ const { propertyId = 'all' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
 
+const growthState = computed<{ icon: Component; className: string }>(() => {
+    const pct = metrics.value.revenueGrowthPct;
+
+    if (pct === null || pct === 0) {
+        return { icon: LineDotLeftHorizontal, className: 'text-mist-400' };
+    }
+    if (pct > 0) {
+        return { icon: TrendingUp, className: 'text-emerald-400' };
+    }
+    return { icon: TrendingDown, className: 'text-rose-400' };
+});
+const growthIcon = computed(() => growthState.value.icon);
+const growthClass = computed(() => growthState.value.className);
 const metrics = computed<PropertyFinancialMetrics>(() =>
     financeStore.getPropertyFinancialMetrics(propertyId)
 );
@@ -30,21 +43,8 @@ const metrics = computed<PropertyFinancialMetrics>(() =>
                 <span
                     v-if="metrics.revenueAfterDrawsGrowthPct !== null"
                     class="inline-flex items-center gap-1 font-medium"
-                    :class="
-                        metrics.revenueAfterDrawsGrowthPct > 0
-                            ? 'text-emerald-400'
-                            : metrics.revenueAfterDrawsGrowthPct < 0
-                              ? 'text-rose-400'
-                              : 'text-mist-400'
-                    ">
-                    <component
-                        :is="
-                            metrics.revenueAfterDrawsGrowthPct > 0
-                                ? TrendingUp
-                                : metrics.revenueAfterDrawsGrowthPct < 0
-                                  ? TrendingDown
-                                  : LineDotLeftHorizontal
-                        " />
+                    :class="growthClass">
+                    <component :is="growthIcon" />
                     {{ Math.abs(metrics.revenueAfterDrawsGrowthPct) }}%
                 </span>
                 <span

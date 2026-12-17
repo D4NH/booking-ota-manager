@@ -42,6 +42,17 @@ export function useFinanceSync() {
             }
         );
     }
+    function persistDexieBookings(): Promise<boolean> {
+        return runWithToast(() => financeStore.persistDexieBookingsToRemoteSheet(), {
+            loadingTitle: 'Persisting Bookings...',
+            loadingDesc: 'Pushing reservations into Property_Finances Google Sheet.',
+            successTitle: 'Bookings Synchronized',
+            successDesc: (count: unknown) =>
+                `Pushed ${Number(count) || 0} reservation(s) to remote sheets.`,
+            errorTitle: 'Persistence Failed',
+        });
+    }
+
     function addPropertyTransaction(payload: Omit<PropertyFinance, 'id'>): Promise<boolean> {
         return runWithToast(() => financeStore.addPropertyTransaction(payload), {
             loadingTitle: 'Recording Property Entry...',
@@ -75,16 +86,7 @@ export function useFinanceSync() {
             errorTitle: 'Delete Failed',
         });
     }
-    function persistDexieBookings(): Promise<boolean> {
-        return runWithToast(() => financeStore.persistDexieBookingsToRemoteSheet(), {
-            loadingTitle: 'Persisting Bookings...',
-            loadingDesc: 'Pushing reservations into Property_Finances Google Sheet.',
-            successTitle: 'Bookings Synchronized',
-            successDesc: (count: unknown) =>
-                `Pushed ${Number(count) || 0} reservation(s) to remote sheets.`,
-            errorTitle: 'Persistence Failed',
-        });
-    }
+
     function addPersonalTransaction(payload: Omit<PersonalFinance, 'id'>): Promise<boolean> {
         const isSavings = payload.category === 'Savings';
         const isGold = payload.category === 'Gold';
@@ -170,6 +172,15 @@ export function useFinanceSync() {
             errorTitle: 'Delete Failed',
         });
     }
+    function settleRecurringCommitment(item: ProjectedRecurringItem): Promise<boolean> {
+        return runWithToast(() => financeStore.settleRecurringItem(item), {
+            loadingTitle: 'Posting Recurring Bill...',
+            loadingDesc: `Logging ${item.category} to ${item.targetLedger} ledger.`,
+            successTitle: 'Bill Posted',
+            successDesc: `${item.category} recorded as settled for ${item.cycleMonth}.`,
+            errorTitle: 'Failed to Post',
+        });
+    }
     function executeOwnerTransfer(payload: Omit<OwnerTransfer, 'id'>): Promise<boolean> {
         const isBoth = payload.targetAccount === 'Split';
         return runWithToast(() => financeStore.recordOwnerTransfer(payload), {
@@ -184,15 +195,27 @@ export function useFinanceSync() {
             errorTitle: 'Transfer Failed',
         });
     }
-    function settleRecurringCommitment(item: ProjectedRecurringItem): Promise<boolean> {
-        return runWithToast(() => financeStore.settleRecurringItem(item), {
-            loadingTitle: 'Posting Recurring Bill...',
-            loadingDesc: `Logging ${item.category} to ${item.targetLedger} ledger.`,
-            successTitle: 'Bill Posted',
-            successDesc: `${item.category} recorded as settled for ${item.cycleMonth}.`,
-            errorTitle: 'Failed to Post',
+    function executePeerLoan(payload: {
+        fromOwner: LoanAccount;
+        toOwner: LoanAccount;
+        amount: number;
+        date: string;
+        isRepayment: boolean;
+        notes?: string;
+    }): Promise<boolean> {
+        const fromLabel =
+            payload.fromOwner === 'Shared' ? 'Shared' : payload.fromOwner.split(' ')[0];
+        const toLabel = payload.toOwner === 'Shared' ? 'Shared' : payload.toOwner.split(' ')[0];
+
+        return runWithToast(() => financeStore.recordPeerLoan(payload), {
+            loadingTitle: payload.isRepayment ? 'Recording Repayment...' : 'Recording Loan...',
+            loadingDesc: `Syncing dual entries between ${fromLabel} and ${toLabel}.`,
+            successTitle: payload.isRepayment ? 'Repayment Recorded' : 'Loan Recorded',
+            successDesc: `Logged ${payload.isRepayment ? 'repayment' : 'loan'} across both ledgers.`,
+            errorTitle: 'Sync Failed',
         });
     }
+
     function createSavingGoal(payload: Omit<SavingGoal, 'id'>): Promise<boolean> {
         return runWithToast(() => financeStore.addSavingGoal(payload), {
             loadingTitle: 'Creating Savings Goal...',
@@ -200,6 +223,15 @@ export function useFinanceSync() {
             successTitle: 'Goal Created',
             successDesc: `Successfully added ${payload.name} target.`,
             errorTitle: 'Failed to Save Goal',
+        });
+    }
+    function editSavingGoal(id: string, payload: Omit<SavingGoal, 'id'>): Promise<boolean> {
+        return runWithToast(() => financeStore.updateSavingGoal(id, payload), {
+            loadingTitle: 'Updating Savings Goal...',
+            loadingDesc: `Syncing target "${payload.name}" to Google Sheets & local cache.`,
+            successTitle: 'Goal Updated',
+            successDesc: `Successfully updated target "${payload.name}".`,
+            errorTitle: 'Update Failed',
         });
     }
     async function removeSavingGoal(id: string, name: string): Promise<boolean> {
@@ -219,6 +251,7 @@ export function useFinanceSync() {
             }
         );
     }
+
     function editGoldAsset(id: string, payload: Omit<GoldAsset, 'id'>): Promise<boolean> {
         return runWithToast(() => financeStore.updateGoldAsset(id, payload), {
             loadingTitle: 'Updating Gold Asset...',
@@ -228,7 +261,6 @@ export function useFinanceSync() {
             errorTitle: 'Update Failed',
         });
     }
-
     async function removeGoldAsset(
         id: string,
         type: string,
@@ -245,37 +277,6 @@ export function useFinanceSync() {
             successTitle: 'Gold Holding Deleted',
             successDesc: `Successfully deleted ${weightGrams}g ${type} asset.`,
             errorTitle: 'Delete Failed',
-        });
-    }
-
-    function editSavingGoal(id: string, payload: Omit<SavingGoal, 'id'>): Promise<boolean> {
-        return runWithToast(() => financeStore.updateSavingGoal(id, payload), {
-            loadingTitle: 'Updating Savings Goal...',
-            loadingDesc: `Syncing target "${payload.name}" to Google Sheets & local cache.`,
-            successTitle: 'Goal Updated',
-            successDesc: `Successfully updated target "${payload.name}".`,
-            errorTitle: 'Update Failed',
-        });
-    }
-
-    function executePeerLoan(payload: {
-        fromOwner: LoanAccount;
-        toOwner: LoanAccount;
-        amount: number;
-        date: string;
-        isRepayment: boolean;
-        notes?: string;
-    }): Promise<boolean> {
-        const fromLabel =
-            payload.fromOwner === 'Shared' ? 'Shared' : payload.fromOwner.split(' ')[0];
-        const toLabel = payload.toOwner === 'Shared' ? 'Shared' : payload.toOwner.split(' ')[0];
-
-        return runWithToast(() => financeStore.recordPeerLoan(payload), {
-            loadingTitle: payload.isRepayment ? 'Recording Repayment...' : 'Recording Loan...',
-            loadingDesc: `Syncing dual entries between ${fromLabel} and ${toLabel}.`,
-            successTitle: payload.isRepayment ? 'Repayment Recorded' : 'Loan Recorded',
-            successDesc: `Logged ${payload.isRepayment ? 'repayment' : 'loan'} across both ledgers.`,
-            errorTitle: 'Sync Failed',
         });
     }
 

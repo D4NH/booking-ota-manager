@@ -48,7 +48,6 @@ export function usePropertyDetails(
     const selectedProperty = computed<Property | undefined>(() =>
         id.value === 'all' ? undefined : properties.value.find((p) => p.id === id.value)
     );
-
     const unitData = computed(() => {
         const propId = id.value;
         const currentYearStr = String(new Date().getFullYear());
