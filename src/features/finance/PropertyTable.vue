@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useWindowSize } from '@vueuse/core';
 import {
     ArrowRightLeft,
     ChevronLeft,
@@ -45,12 +46,14 @@ const CATEGORY_OPTIONS: readonly string[] = [
     'Taxes, Permits & Insurance',
 ];
 const PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 20, 50];
+const TALL_VIEWPORT_HEIGHT_PX = 1031;
 
 const { propertyId = 'piyungan' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
 const { removePropertyTransaction } = useFinanceSync();
 const { filteredPropertyFinances, sheetPropertyFinances } = storeToRefs(financeStore);
+const { height } = useWindowSize();
 
 const isModalOpen = ref<boolean>(false);
 const isTransferModalOpen = ref<boolean>(false);
@@ -59,7 +62,9 @@ const editingItem = ref<PropertyFinance | null>(null);
 const transferPrefill = ref<Partial<Omit<OwnerTransfer, 'id'>> | null>(null);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(10);
+const hasCustomPageSize = ref<boolean>(false);
 
+const defaultPageSize = computed<number>(() => (height.value > TALL_VIEWPORT_HEIGHT_PX ? 20 : 10));
 const ownerPayoutOutflows = computed<PropertyFinance[]>(() =>
     sheetPropertyFinances.value.filter((t) => t.category === 'Owner Payout Outflow')
 );
@@ -87,12 +92,24 @@ const endItemIndex = computed<number>(() =>
 );
 
 watch(
+    defaultPageSize,
+    (newDefault) => {
+        if (!hasCustomPageSize.value) {
+            pageSize.value = newDefault;
+        }
+    },
+    { immediate: true }
+);
+watch(
     [filterCategory, pageSize, () => scopedPropertyFinances.value.length, () => propertyId],
     () => {
         currentPage.value = 1;
     }
 );
 
+function handlePageSizeChange(): void {
+    hasCustomPageSize.value = true;
+}
 function goToPage(page: number): void {
     if (page >= 1 && page <= totalPages.value) {
         currentPage.value = page;
@@ -317,7 +334,8 @@ function handleCloseTransferModal(): void {
                     <select
                         id="page-size"
                         v-model="pageSize"
-                        class="rounded-md border border-mist-800 bg-mist-950/50 py-0.5 pr-1.5 pl-1 font-mono text-xs text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden">
+                        class="rounded-md border border-mist-800 bg-mist-950/50 py-0.5 pr-1.5 pl-1 font-mono text-xs text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden"
+                        @change="handlePageSizeChange">
                         <option
                             v-for="opt in PAGE_SIZE_OPTIONS"
                             :key="opt"
