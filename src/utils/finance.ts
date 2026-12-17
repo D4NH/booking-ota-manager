@@ -1,7 +1,13 @@
 import { normalizeDate } from '@/utils/date';
 
 export const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
-export const REGEX_SAVINGS_TAG = /\[(BCA|Bank Jago|Blu by BCA|Seabank|Mandiri|Bibit)\]/i;
+export const REGEX_SAVINGS_TAG = /\[(BCA|Bank Jago|Jago|Blu by BCA|Seabank|Mandiri|Bibit)\]/i;
+
+const TYPE_SORT_ORDER: Record<string, number> = {
+    income: 0,
+    fixed_cost: 1,
+    expense: 2,
+};
 
 export function capitalize(str: string): string {
     return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
@@ -23,15 +29,20 @@ export function isDateInMonth(dateStr: string, targetMonth: string): boolean {
 }
 
 export function sortNewestFirst<
-    T extends { date: string; amount?: number; id: string; createdAt?: string },
+    T extends { date: string; amount?: number; id: string; type?: string; category?: string },
 >(a: T, b: T): number {
     const dateComp = b.date.localeCompare(a.date);
     if (dateComp !== 0) return dateComp;
-    if (b.createdAt && a.createdAt) {
-        const createdComp = b.createdAt.localeCompare(a.createdAt);
-        if (createdComp !== 0) return createdComp;
-    } else if (b.createdAt || a.createdAt) {
-        return b.createdAt ? 1 : -1;
+
+    if (a.category || b.category) {
+        const catDiff = (a.category ?? '').localeCompare(b.category ?? '');
+        if (catDiff !== 0) return catDiff;
+    }
+
+    if (a.type || b.type) {
+        const typeDiff =
+            (TYPE_SORT_ORDER[a.type ?? ''] ?? 9) - (TYPE_SORT_ORDER[b.type ?? ''] ?? 9);
+        if (typeDiff !== 0) return typeDiff;
     }
 
     return b.id.localeCompare(a.id);
@@ -51,9 +62,7 @@ export function calculateOwnerPayout(grossPayout: number | string | null | undef
     return Math.round(num * OWNER_PAYOUT_RATE);
 }
 
-export function calculateTotalOwnerPayout(
-    grossPayout: number | string | null | undefined
-): number {
+export function calculateTotalOwnerPayout(grossPayout: number | string | null | undefined): number {
     return calculateOwnerPayout(grossPayout) * OWNER_PAYOUT_RECIPIENT_COUNT;
 }
 
