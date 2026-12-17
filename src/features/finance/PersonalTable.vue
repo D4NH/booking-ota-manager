@@ -4,21 +4,22 @@ import { PenSquare, Plus, RefreshCw, Trash, ListX } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type {
-    PersonalFinance,
-    SharedFinance,
-    PersonalOwner,
-    ProjectedRecurringItem,
     LoanAccount,
     LoanActionMode,
     OwnerLoanSummary,
+    PersonalFinance,
+    PersonalOwner,
+    SharedFinance,
 } from '@/types/finance';
 import { formatDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
-import TransactionNote from '@/components/TransactionNote.vue';
-import RecurringChecklist from '@/features/finance/RecurringChecklist.vue';
+import PersonalLoanCard from '@/features/finance/PersonalLoanCard.vue';
 import PersonalTransactionModal from '@/features/finance/PersonalTransactionModal.vue';
+import RecurringChecklist from '@/features/finance/RecurringChecklist.vue';
+import TransactionNote from '@/components/TransactionNote.vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
@@ -44,6 +45,27 @@ const editingItem = ref<PersonalFinance | SharedFinance | null>(null);
 const showRecurring = ref<boolean>(false);
 const loanPreset = ref<{ mode: LoanActionMode; loanKey?: string } | null>(null);
 
+const totalRecurringCount = computed<number>(() => {
+    const list = financeStore.monthlyProjectedRecurring;
+    const targetLedger = owner === 'Shared' ? 'Shared' : 'Personal';
+    let count = 0;
+
+    for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item || item.isSettled || item.targetLedger !== targetLedger) continue;
+        if (targetLedger === 'Shared' || item.owner === owner) {
+            count++;
+        }
+    }
+
+    return count;
+});
+const currentList = computed<(PersonalFinance | SharedFinance)[]>(() => {
+    if (owner === 'Shared') {
+        return financeStore.filteredSharedFinances;
+    }
+    return financeStore.filteredPersonalFinances.filter((i: PersonalFinance) => i.owner === owner);
+});
 const loanEntriesByDateAmount = computed<Map<string, LoanLedgerEntry[]>>(() => {
     const map = new Map<string, LoanLedgerEntry[]>();
 
@@ -138,23 +160,6 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
 
     return result;
 });
-const currentList = computed<(PersonalFinance | SharedFinance)[]>(() => {
-    if (owner === 'Shared') {
-        return financeStore.filteredSharedFinances;
-    }
-    return financeStore.filteredPersonalFinances.filter((i: PersonalFinance) => i.owner === owner);
-});
-const totalRecurringCount = computed<number>(() => {
-    const recurringItems: ProjectedRecurringItem[] = [
-        ...financeStore.monthlyProjectedIncome,
-        ...financeStore.monthlyProjectedExpenses,
-    ];
-    return recurringItems.filter((i: ProjectedRecurringItem) => {
-        if (i.isSettled) return false;
-        if (owner === 'Shared') return i.targetLedger === 'Shared';
-        return i.targetLedger === 'Personal' && i.owner === owner;
-    }).length;
-});
 
 function matchLoanAccount(raw: string | undefined, activeAccount: LoanAccount): LoanAccount | null {
     const clean = (raw || '').trim();
@@ -211,10 +216,6 @@ function isLoanRepaymentNote(notes: string | undefined): boolean {
     if (REGEX_EXPLICIT_REPAY_PREFIX.test(text)) return true;
     if (REGEX_EXPLICIT_LOAN_PREFIX.test(text)) return false;
     return /\b(repay|repayment|cicil|lunas)\b/i.test(text);
-}
-function formatAccountName(account: LoanAccount): string {
-    if (account === 'Shared') return 'Shared';
-    return account.split(' ')[0] || account;
 }
 function openAddModal(): void {
     editingItem.value = null;
@@ -275,43 +276,12 @@ function handleCloseModal(): void {
         <div
             v-else
             class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
-            <div
+            <PersonalLoanCard
                 v-for="loan in activeLoans"
                 :key="loan.key"
-                class="flex min-h-12.75 shrink-0 flex-col justify-between gap-2 border-b border-mist-800 px-4 py-2.5 sm:flex-row sm:items-center">
-                <div class="flex items-center gap-2.5">
-                    <span
-                        class="h-2 w-2 shrink-0 rounded-full"
-                        :class="loan.remainingBalance < 0 ? 'bg-amber-400' : 'bg-lime-400'" />
-                    <span class="text-xs font-medium text-mist-200">
-                        {{
-                            loan.remainingBalance < 0
-                                ? `${owner === 'Shared' ? 'Shared owes' : 'You owe'} ${formatAccountName(loan.counterparty)}`
-                                : `${formatAccountName(loan.counterparty)} owes ${owner === 'Shared' ? 'Shared' : 'you'}`
-                        }}
-                    </span>
-                </div>
+                :loan="loan"
+                :owner="owner" />
 
-                <div class="flex w-full max-w-md flex-1 items-center gap-3">
-                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950">
-                        <div
-                            class="h-full rounded-full transition-all duration-500"
-                            :class="loan.remainingBalance < 0 ? 'bg-amber-400' : 'bg-lime-400'"
-                            :style="{ width: `${loan.progressPct}%` }" />
-                    </div>
-                    <p class="font-mono text-xs whitespace-nowrap text-mist-400">
-                        Paid
-                        <span class="font-medium text-mist-300">
-                            {{ formatIDR(loan.totalRepaid) }}
-                        </span>
-                        of
-                        <span class="font-medium text-lime-400">
-                            {{ formatIDR(loan.totalLentOrBorrowed) }}
-                        </span>
-                        ({{ loan.progressPct }}%)
-                    </p>
-                </div>
-            </div>
             <div
                 v-if="currentList.length === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
