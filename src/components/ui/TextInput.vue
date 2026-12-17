@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, useSlots } from 'vue';
 
-// Formatter for dot notation only (1500000 -> "1.500.000")
-const dotFormatter = new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 0,
-});
-
 interface Props {
     inputLabel?: string;
     disabled?: boolean;
@@ -13,7 +8,15 @@ interface Props {
     placeholder?: string;
     type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url';
     id?: string;
+    step?: string | number;
+    min?: string | number;
+    max?: string | number;
+    decimal?: boolean;
 }
+
+const dotFormatter = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 0,
+});
 
 const {
     inputLabel = 'Text',
@@ -22,6 +25,10 @@ const {
     id = '',
     disabled = false,
     required = false,
+    step = undefined,
+    min = undefined,
+    max = undefined,
+    decimal = false,
 } = defineProps<Props>();
 const [modelValue, modifiers] = defineModel<string | number | null>({
     default: '',
@@ -44,25 +51,31 @@ const [modelValue, modifiers] = defineModel<string | number | null>({
 
 const slots = useSlots();
 
-const isFocused = ref(false);
+const isFocused = ref<boolean>(false);
+const rawDraft = ref<string>('');
 
-/**
- * Switch HTML input type to 'text' for numbers to permit
- * dot notation ("1.500.000") when blurred without browser errors.
- */
-const effectiveType = computed(() => {
+const isDecimalNumber = computed<boolean>(() => {
+    if (type !== 'number') return false;
+    if (decimal || step === 'any') return true;
+    return step !== undefined && String(step).includes('.');
+});
+const effectiveType = computed<string>(() => {
     if (type === 'number') return 'text';
     return type;
 });
-/**
- * Display dot-separated number when blurred, and raw digits when focused.
- */
-const displayValue = computed(() => {
+const inputMode = computed<'decimal' | 'numeric' | undefined>(() => {
+    if (type !== 'number') return undefined;
+    return isDecimalNumber.value ? 'decimal' : 'numeric';
+});
+const displayValue = computed<string | number>(() => {
     if (type !== 'number') {
         return modelValue.value ?? '';
     }
-    // When focused: display raw number without dots
+
     if (isFocused.value) {
+        if (isDecimalNumber.value) {
+            return rawDraft.value;
+        }
         if (
             modelValue.value === null ||
             modelValue.value === undefined ||
@@ -70,33 +83,76 @@ const displayValue = computed(() => {
         ) {
             return '';
         }
-        return String(modelValue.value).replace(/[^0-9-]/g, '');
+        return sanitizeIntegerInput(String(modelValue.value));
     }
-    // When blurred: display dot notation only ("1.500.000")
+
     if (modelValue.value !== null && modelValue.value !== undefined && modelValue.value !== '') {
         const num = Number(modelValue.value);
-        return isNaN(num) ? '' : dotFormatter.format(num);
+        if (isNaN(num)) return '';
+        return isDecimalNumber.value ? String(modelValue.value) : dotFormatter.format(num);
     }
 
     return '';
 });
 
+function sanitizeIntegerInput(raw: string): string {
+    const trimmed = raw.trim();
+    const isNegative = trimmed.startsWith('-');
+    const digits = trimmed.replace(/\D/g, '');
+    return isNegative ? `-${digits}` : digits;
+}
+function sanitizeDecimalInput(raw: string): string {
+    const trimmed = raw.trim();
+    const isNegative = trimmed.startsWith('-');
+    const unsigned = trimmed.replace(/[^0-9.]/g, '');
+    const firstDot = unsigned.indexOf('.');
+    const normalized =
+        firstDot === -1
+            ? unsigned
+            : unsigned.slice(0, firstDot + 1) + unsigned.slice(firstDot + 1).replace(/\./g, '');
+    return isNegative ? `-${normalized}` : normalized;
+}
+function applyNumberInput(inputElement: HTMLInputElement, rawInput: string): void {
+    if (isDecimalNumber.value) {
+        const sanitized = sanitizeDecimalInput(rawInput);
+        rawDraft.value = sanitized;
+        inputElement.value = sanitized;
+
+        if (sanitized === '' || sanitized === '-' || sanitized === '.' || sanitized === '-.') {
+            modelValue.value = '';
+            return;
+        }
+
+        const parsed = Number(sanitized);
+        modelValue.value = Number.isNaN(parsed) ? '' : parsed;
+        return;
+    }
+
+    const sanitized = sanitizeIntegerInput(rawInput);
+    inputElement.value = sanitized;
+    modelValue.value = sanitized;
+}
 function handleInput(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
 
     if (type === 'number') {
-        const sanitized = inputElement.value.replace(/[^0-9-]/g, '');
-        inputElement.value = sanitized;
-        modelValue.value = sanitized;
+        applyNumberInput(inputElement, inputElement.value);
     } else {
         modelValue.value = inputElement.value;
     }
 }
 function handleFocus(): void {
     isFocused.value = true;
+    if (isDecimalNumber.value) {
+        rawDraft.value =
+            modelValue.value === null || modelValue.value === undefined
+                ? ''
+                : String(modelValue.value);
+    }
 }
 function handleBlur(): void {
     isFocused.value = false;
+    rawDraft.value = '';
 }
 function handlePaste(event: ClipboardEvent): void {
     if (type !== 'number') return;
@@ -106,11 +162,8 @@ function handlePaste(event: ClipboardEvent): void {
     if (!clipboardData) return;
 
     const pastedText = clipboardData.getData('text');
-    const sanitizedPaste = pastedText.replace(/[^0-9-]/g, '');
-
     const target = event.target as HTMLInputElement;
-    target.value = sanitizedPaste;
-    modelValue.value = sanitizedPaste;
+    applyNumberInput(target, pastedText);
 }
 </script>
 
@@ -134,7 +187,9 @@ function handlePaste(event: ClipboardEvent): void {
         <input
             :id="id"
             :type="effectiveType"
-            :inputmode="type === 'number' ? 'numeric' : undefined"
+            :inputmode="inputMode"
+            :min="min"
+            :max="max"
             :value="displayValue"
             :placeholder="placeholder"
             class="flex w-full items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 py-1.5 text-sm text-mist-300 shadow-md transition-colors hover:border-mist-700 focus:border-lime-500 focus:ring-lime-500 focus:outline-none"
