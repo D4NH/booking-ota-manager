@@ -19,13 +19,10 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
     const selectedYear = ref<number>(todayParsed.getFullYear());
 
     const currentMonth = computed<string>(() => getCurrentMonth());
-
     const selectedCycle = computed<string>(
         () => `${selectedYear.value}-${String(selectedMonth.value + 1).padStart(2, '0')}`
     );
-
     const isCurrentMonth = computed<boolean>(() => selectedCycle.value === currentMonth.value);
-
     const calendarDays = computed<CalendarDay[]>(() => {
         const year = selectedYear.value;
         const month = selectedMonth.value;
@@ -79,7 +76,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
 
         return days;
     });
-
     const yearOptions = computed<number[]>(() => {
         const list = toValue(bookingsSource) || [];
         const years = new Set<number>();
@@ -104,7 +100,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
 
         return Array.from(years).sort((a, b) => a - b);
     });
-
     const staysByDateMap = computed<Map<string, Booking[]>>(() => {
         const list = toValue(bookingsSource) || [];
         const map = new Map<string, Booking[]>();
@@ -155,7 +150,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
     function getStaysForDate(dateStr: string): Booking[] {
         return staysByDateMap.value.get(dateStr) || [];
     }
-
     function multiDayStyling(b: Booking, dateStr: string, dayIndex: number): string {
         const dayOfWeek = dayIndex % 7;
         const isCheckIn = b.checkIn === dateStr;
@@ -180,7 +174,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
 
         return classes.join(' ');
     }
-
     function prevMonth(): void {
         const prev = getPreviousMonth(parseISODate(`${selectedCycle.value}-01`));
         const [y, m] = prev.split('-').map(Number);
@@ -190,7 +183,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
             currentDate.value = new Date(y, m - 1, 1);
         }
     }
-
     function nextMonth(): void {
         if (selectedMonth.value === 11) {
             selectedMonth.value = 0;
@@ -200,19 +192,16 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
         }
         currentDate.value = new Date(selectedYear.value, selectedMonth.value, 1);
     }
-
     function goToToday(): void {
         const today = parseISODate(getCurrentDate());
         currentDate.value = today;
         selectedMonth.value = today.getMonth();
         selectedYear.value = today.getFullYear();
     }
-
     function setMonth(newMonth: number): void {
         selectedMonth.value = newMonth;
         currentDate.value = new Date(selectedYear.value, newMonth, 1);
     }
-
     function setYear(newYear: number): void {
         selectedYear.value = newYear;
         currentDate.value = new Date(newYear, selectedMonth.value, 1);

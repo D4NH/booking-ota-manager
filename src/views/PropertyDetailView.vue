@@ -3,8 +3,6 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
     RefreshCw,
-    TrendingUp,
-    TrendingDown,
     HouseArrowLeft,
     Key,
     Wifi,
@@ -29,6 +27,7 @@ import { formatIDR } from '@/utils/money';
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import PageTitle from '@/components/PageTitle.vue';
+import GrowthBadge from '@/components/GrowthBadge.vue';
 import OccupiedTag from '@/components/OccupiedTag.vue';
 import UpcomingBookings from '@/features/bookings/UpcomingBookings.vue';
 import CurrentWeekView from '@/features/bookings/CurrentWeekView.vue';
@@ -46,15 +45,12 @@ const bookingStore = useBookingStore();
 const { bookings } = storeToRefs(bookingStore);
 const modalStore = useModalStore();
 const financeStore = useFinanceStore();
-const currentMonth = getCurrentMonth();
-
 const { occupancyPercentage, totalCapacityNights, occupiedNights } = useMonthlyMetrics(
     () => bookings.value,
     {
         propertyId: () => id,
     }
 );
-
 const {
     selectedProperty,
     unitBookings,
@@ -65,7 +61,9 @@ const {
     staySections,
 } = usePropertyDetails(() => id);
 
-const monthlyFinance = computed(() => financeStore.getPropertyFinancialMetrics(id, currentMonth));
+const monthlyFinance = computed(() =>
+    financeStore.getPropertyFinancialMetrics(id, getCurrentMonth())
+);
 const totalPayout = computed(() => monthlyFinance.value.revenue);
 const revenueGrowthPercent = computed(() => Math.round(monthlyFinance.value.revenueGrowthPct ?? 0));
 const activeBooking = computed<Booking | undefined>(() => {
@@ -122,29 +120,8 @@ function handleEditProperty(): void {
                     {{ formatIDR(totalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
-                    <span
-                        v-if="revenueGrowthPercent !== 0"
-                        class="inline-flex items-center gap-1 font-medium"
-                        :class="
-                            revenueGrowthPercent > 0
-                                ? 'text-emerald-400'
-                                : revenueGrowthPercent < 0
-                                  ? 'text-rose-400'
-                                  : 'text-mist-400'
-                        ">
-                        <component :is="revenueGrowthPercent >= 0 ? TrendingUp : TrendingDown" />
-                        {{ Math.abs(revenueGrowthPercent) }}%
-                    </span>
-                    <span
-                        v-else
-                        class="font-medium text-mist-500">
-                        No data for last month
-                    </span>
-                    <span
-                        v-if="revenueGrowthPercent !== 0"
-                        class="text-mist-500">
-                        vs last month
-                    </span>
+                    <GrowthBadge :value="revenueGrowthPercent" />
+                    <span class="text-mist-500"> vs last month </span>
                 </p>
             </div>
             <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">

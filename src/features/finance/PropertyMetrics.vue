@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
+import { Minus, Plus, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatIDR } from '@/utils/money';
+
+import GrowthBadge from '@/components/GrowthBadge.vue';
 
 interface Props {
     propertyId?: PropertyId | 'all';
@@ -14,22 +16,22 @@ const { propertyId = 'all' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
 
+const metrics = computed<PropertyFinancialMetrics>(() =>
+    financeStore.getPropertyFinancialMetrics(propertyId)
+);
 const growthState = computed<{ icon: Component; className: string }>(() => {
-    const pct = metrics.value.revenueGrowthPct;
+    const pct = metrics.value.revenueAfterDraws;
 
     if (pct === null || pct === 0) {
         return { icon: LineDotLeftHorizontal, className: 'text-mist-400' };
     }
     if (pct > 0) {
-        return { icon: TrendingUp, className: 'text-emerald-400' };
+        return { icon: Plus, className: 'text-emerald-400' };
     }
-    return { icon: TrendingDown, className: 'text-rose-400' };
+    return { icon: Minus, className: 'text-rose-400' };
 });
 const growthIcon = computed(() => growthState.value.icon);
 const growthClass = computed(() => growthState.value.className);
-const metrics = computed<PropertyFinancialMetrics>(() =>
-    financeStore.getPropertyFinancialMetrics(propertyId)
-);
 </script>
 
 <template>
@@ -40,18 +42,7 @@ const metrics = computed<PropertyFinancialMetrics>(() =>
                 {{ formatIDR(metrics.revenueAfterDraws) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
-                <span
-                    v-if="metrics.revenueAfterDrawsGrowthPct !== null"
-                    class="inline-flex items-center gap-1 font-medium"
-                    :class="growthClass">
-                    <component :is="growthIcon" />
-                    {{ Math.abs(metrics.revenueAfterDrawsGrowthPct) }}%
-                </span>
-                <span
-                    v-else
-                    class="inline-flex items-center gap-1 font-medium text-mist-400">
-                    <LineDotLeftHorizontal /> 0%
-                </span>
+                <GrowthBadge :value="metrics.revenueAfterDrawsGrowthPct" />
                 <span class="text-mist-500">vs last month</span>
             </p>
         </div>
@@ -62,31 +53,9 @@ const metrics = computed<PropertyFinancialMetrics>(() =>
                 {{ formatIDR(metrics.expenses) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
-                <span
-                    v-if="metrics.expenseGrowthPct !== null"
-                    class="inline-flex items-center gap-1 font-medium"
-                    :class="
-                        metrics.expenseGrowthPct > 0
-                            ? 'text-rose-400'
-                            : metrics.expenseGrowthPct < 0
-                              ? 'text-emerald-400'
-                              : 'text-mist-400'
-                    ">
-                    <component
-                        :is="
-                            metrics.expenseGrowthPct > 0
-                                ? TrendingUp
-                                : metrics.expenseGrowthPct < 0
-                                  ? TrendingDown
-                                  : LineDotLeftHorizontal
-                        " />
-                    {{ Math.abs(metrics.expenseGrowthPct) }}%
-                </span>
-                <span
-                    v-else
-                    class="inline-flex items-center gap-1 font-medium text-mist-400">
-                    <LineDotLeftHorizontal /> 0%
-                </span>
+                <GrowthBadge
+                    :value="metrics.revenueAfterDrawsGrowthPct"
+                    invert />
                 <span class="text-mist-500">vs last month</span>
             </p>
         </div>
@@ -108,21 +77,13 @@ const metrics = computed<PropertyFinancialMetrics>(() =>
             </p>
             <p class="flex items-center gap-1 text-xs">
                 <span
-                    class="font-medium"
-                    :class="
-                        metrics.revenueAfterDraws > 0
-                            ? 'text-emerald-400'
-                            : metrics.revenueAfterDraws < 0
-                              ? 'text-rose-400'
-                              : 'text-mist-400'
-                    ">
-                    {{
-                        metrics.revenueAfterDraws > 0
-                            ? '+'
-                            : metrics.revenueAfterDraws < 0
-                              ? '-'
-                              : ''
-                    }}
+                    class="flex items-center gap-0.5 font-medium"
+                    :class="growthClass">
+                    <component
+                        :is="growthIcon"
+                        class="-ml-0.5"
+                        :size="9"
+                        :stroke-width="3" />
                     {{ formatIDR(Math.abs(metrics.revenueAfterDraws)) }}
                 </span>
                 <span class="text-mist-500">this cycle</span>

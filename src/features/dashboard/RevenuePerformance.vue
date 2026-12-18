@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { MONTH_NAMES as monthsList } from '@/config/constants';
 import type { Booking } from '@/types/booking';
 import { formatIDR } from '@/utils/money';
 import { getCurrentYear } from '@/utils/date';
 
 import CardTitle from '@/components/CardTitle.vue';
+import GrowthBadge from '@/components/GrowthBadge.vue';
 
 const quartersList = [
     { id: 0, label: 'Q1', startMonthIdx: 0 },
@@ -148,26 +148,7 @@ function getBarHeightPct(amount: number): number {
                     <div
                         v-if="summaryStats.prevMonthLabel"
                         class="flex items-center gap-1 text-xs">
-                        <span
-                            :class="
-                                summaryStats.momChange > 0
-                                    ? 'text-emerald-400'
-                                    : summaryStats.momChange < 0
-                                      ? 'text-rose-400'
-                                      : 'text-mist-400'
-                            "
-                            class="inline-flex items-center gap-1 font-medium">
-                            <component
-                                :is="
-                                    summaryStats.momChange > 0
-                                        ? TrendingUp
-                                        : summaryStats.momChange < 0
-                                          ? TrendingDown
-                                          : LineDotLeftHorizontal
-                                "
-                                class="shrink-0" />
-                            {{ Math.abs(summaryStats.momChange) }}%
-                        </span>
+                        <GrowthBadge :value="summaryStats.momChange" />
                         <span class="text-mist-500">vs {{ summaryStats.prevMonthLabel }}</span>
                     </div>
                 </div>

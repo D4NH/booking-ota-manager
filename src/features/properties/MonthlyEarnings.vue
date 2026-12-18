@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
 import { formatIDR } from '@/utils/money';
 import type { WeeklyData, MonthlyData } from '@/utils/revenue';
 
 import CardTitle from '@/components/CardTitle.vue';
+import GrowthBadge from '@/components/GrowthBadge.vue';
 
 interface CoordinatePoint {
     x: number;
@@ -192,12 +192,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                         {{ formatIDR(currentTotal) }}
                     </p>
                     <p class="flex items-center gap-1 text-xs">
-                        <span
-                            class="inline-flex items-center gap-1 font-medium"
-                            :class="growthPercentage >= 0 ? 'text-lime-400' : 'text-rose-400'">
-                            <component :is="growthPercentage >= 0 ? TrendingUp : TrendingDown" />
-                            {{ Math.abs(growthPercentage) }}%
-                        </span>
+                        <GrowthBadge :value="growthPercentage" />
                         <span class="text-mist-500">
                             vs {{ activeView === 'weekly' ? 'last week' : 'last month' }}
                         </span>

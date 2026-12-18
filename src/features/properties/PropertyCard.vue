@@ -30,7 +30,6 @@ const {
 }>();
 
 const financeStore = useFinanceStore();
-const currentMonth = getCurrentMonth();
 const { occupancyPercentage, totalBookingsCount } = useMonthlyMetrics(() => bookings, {
     propertyId: () => property.id,
 });
@@ -39,7 +38,7 @@ const { staySections, isOccupied } = useDailyOperations(() => bookings, {
 });
 
 const totalPayout = computed(
-    () => financeStore.getPropertyFinancialMetrics(property.id, currentMonth).revenue
+    () => financeStore.getPropertyFinancialMetrics(property.id, getCurrentMonth()).revenue
 );
 const nextUpcoming = computed(
     () =>

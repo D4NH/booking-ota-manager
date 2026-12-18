@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { TrendingDown, TrendingUp, LineDotLeftHorizontal } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, OwnerFinancialMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
+
+import GrowthBadge from '@/components/GrowthBadge.vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
@@ -42,31 +43,7 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
                 {{ formatIDR(metrics.inflow) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
-                <span
-                    v-if="metrics.revenueGrowthPct !== null"
-                    :class="
-                        metrics.revenueGrowthPct > 0
-                            ? 'text-emerald-400'
-                            : metrics.revenueGrowthPct < 0
-                              ? 'text-rose-400'
-                              : 'text-mist-400'
-                    "
-                    class="inline-flex items-center gap-1 font-medium">
-                    <component
-                        :is="
-                            metrics.revenueGrowthPct > 0
-                                ? TrendingUp
-                                : metrics.revenueGrowthPct < 0
-                                  ? TrendingDown
-                                  : LineDotLeftHorizontal
-                        " />
-                    {{ Math.abs(metrics.revenueGrowthPct) }}%
-                </span>
-                <span
-                    v-else
-                    class="inline-flex items-center gap-1 font-medium text-mist-400">
-                    <LineDotLeftHorizontal /> 0%
-                </span>
+                <GrowthBadge :value="metrics.revenueGrowthPct" />
                 <span class="text-mist-500">vs last month</span>
             </p>
         </div>

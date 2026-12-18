@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
-import { normalizeDate, formatDate } from '@/utils/date';
+import { normalizeDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
+
 import CardTitle from '@/components/CardTitle.vue';
 
 interface NetWorthPoint {
@@ -158,17 +158,6 @@ const currentMonthPoint = computed<NetWorthPoint>(() => {
         }
     );
 });
-const previousMonthPoint = computed<NetWorthPoint | null>(() => {
-    const list = trajectoryData.value;
-    const currentIdx = list.findIndex((d) => d.monthStr === selectedMonth.value);
-    if (currentIdx > 0) return list[currentIdx - 1] || null;
-    return null;
-});
-const netWorthGrowthPct = computed<number | null>(() => {
-    if (!previousMonthPoint.value || previousMonthPoint.value.totalNetWorth === 0) return null;
-    const diff = currentMonthPoint.value.totalNetWorth - previousMonthPoint.value.totalNetWorth;
-    return Number(((diff / previousMonthPoint.value.totalNetWorth) * 100).toFixed(1));
-});
 const maxVal = computed<number>(() => {
     let highest = 0;
     trajectoryData.value.forEach((d) => {
@@ -297,33 +286,13 @@ function handleSelectMonth(targetMonthStr: string): void {
                     <span class="font-mono text-lg font-semibold">
                         {{ formatIDR(currentMonthPoint.totalNetWorth) }}
                     </span>
-                    <p class="flex items-center gap-1 text-xs">
-                        <span
-                            v-if="netWorthGrowthPct !== null"
-                            :class="netWorthGrowthPct >= 0 ? 'text-lime-400' : 'text-rose-400'"
-                            class="inline-flex items-center gap-1 font-medium">
-                            <component :is="netWorthGrowthPct >= 0 ? TrendingUp : TrendingDown" />
-                            {{ Math.abs(netWorthGrowthPct) }}%
-                        </span>
-                        <span
-                            v-else
-                            class="text-mist-500">
-                            —
-                        </span>
-                        <span class="text-mist-500">
-                            vs previous month in
-                            {{ formatDate(selectedMonth, { monthHeader: true }) }}
-                        </span>
-                    </p>
+                    <span class="font-mono text-xs text-mist-300">Savings + SBN + Gold</span>
                 </div>
 
                 <div class="flex items-center gap-4 text-xs font-medium text-mist-400">
                     <div class="flex items-center gap-1.5">
                         <span class="h-2 w-2 rounded-full bg-lime-400" />
                         <span class="text-mist-200">Total Net Worth</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 font-mono text-xs text-mist-500">
-                        <span>(Savings + SBN + Gold)</span>
                     </div>
                 </div>
             </div>

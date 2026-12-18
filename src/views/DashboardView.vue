@@ -2,15 +2,7 @@
 import { ref, computed, watchEffect } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useWindowSize } from '@vueuse/core';
-import {
-    ArrowDown,
-    ArrowUp,
-    ChevronDown,
-    Houses,
-    TrendingDown,
-    TrendingUp,
-    LineDotLeftHorizontal,
-} from '@lucide/vue';
+import { ArrowDown, ArrowUp, ChevronDown, Houses } from '@lucide/vue';
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -23,6 +15,7 @@ import { getCurrentMonth, formatDate } from '@/utils/date';
 
 import CardTitle from '@/components/CardTitle.vue';
 import PageTitle from '@/components/PageTitle.vue';
+import GrowthBadge from '@/components/GrowthBadge.vue';
 import PropertyCard from '@/features/properties/PropertyCard.vue';
 import RevenuePerformance from '@/features/dashboard/RevenuePerformance.vue';
 import UpcomingBookings from '@/features/bookings/UpcomingBookings.vue';
@@ -82,25 +75,7 @@ function handleEditBooking(booking: Booking): void {
                     {{ formatIDR(totalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
-                    <span
-                        class="inline-flex items-center gap-1 font-medium"
-                        :class="
-                            revenueGrowthPercent > 0
-                                ? 'text-emerald-400'
-                                : revenueGrowthPercent < 0
-                                  ? 'text-rose-400'
-                                  : 'text-mist-400'
-                        ">
-                        <component
-                            :is="
-                                revenueGrowthPercent > 0
-                                    ? TrendingUp
-                                    : revenueGrowthPercent < 0
-                                      ? TrendingDown
-                                      : LineDotLeftHorizontal
-                            " />
-                        {{ Math.abs(revenueGrowthPercent) }}%
-                    </span>
+                    <GrowthBadge :value="revenueGrowthPercent" />
                     <span class="text-mist-500">vs last month</span>
                 </p>
             </div>

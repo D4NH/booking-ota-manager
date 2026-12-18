@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
 import type { Property } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 import { getCurrentDate, getDaysInMonth, parseISODate } from '@/utils/date';
 
 import CardTitle from '@/components/CardTitle.vue';
+import GrowthBadge from '@/components/GrowthBadge.vue';
 
 interface Props {
     currentRevenue: number;
@@ -76,12 +76,7 @@ const projectedRevenue = computed(() => {
                         </p>
                     </div>
                     <p class="flex items-center gap-1 text-xs">
-                        <span
-                            class="inline-flex items-center gap-1 font-medium"
-                            :class="isAheadOfPace ? 'text-emerald-400' : 'text-rose-400'">
-                            <component :is="isAheadOfPace ? TrendingUp : TrendingDown" />
-                            {{ Math.abs(pacingDiff) }}%
-                        </span>
+                        <GrowthBadge :value="pacingDiff" />
                         <span class="text-mist-500">
                             {{ isAheadOfPace ? 'ahead of pace' : 'behind pace' }}
                         </span>
