@@ -2,10 +2,14 @@
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { PersonalOwner, PersonalFinance, SharedFinance } from '@/types/finance';
+import type {
+    OwnerFinancialMetrics,
+    PersonalFinance,
+    PersonalOwner,
+    SharedFinance,
+} from '@/types/finance';
 import { getDaysInMonth, normalizeDate, getCurrentMonth } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
-
 import CardTitle from '@/components/CardTitle.vue';
 import GrowthBadge from '@/components/GrowthBadge.vue';
 
@@ -47,6 +51,8 @@ const PADDING_TOP = 12;
 const PADDING_BOTTOM = 12;
 const PADDING_LEFT = 12;
 const PADDING_RIGHT = 12;
+const MAX_CALENDAR_DAYS = 31;
+const X_AXIS_TICK_DAYS: readonly number[] = [1, 5, 9, 13, 17, 21, 25, 29];
 const chartPlotWidth = SVG_WIDTH - PADDING_LEFT - PADDING_RIGHT;
 const chartPlotHeight = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
 
@@ -59,25 +65,29 @@ const PALETTE: readonly string[] = [
     '#EC4899',
     '#64748B',
     '#818CF8',
-] as const;
+];
 
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const { personalFinances, sharedFinances, selectedMonth } = storeToRefs(financeStore);
+const {
+    personalFinances,
+    sharedFinances,
+    filteredPersonalFinances,
+    filteredSharedFinances,
+    selectedMonth,
+    previousMonth,
+} = storeToRefs(financeStore);
 
 const activeView = ref<ViewMode>('trajectory');
 const hoveredIndex = ref<number | null>(null);
 
+const ownerMetrics = computed<OwnerFinancialMetrics>(() =>
+    financeStore.getOwnerFinancialMetrics(owner)
+);
 const currentCycle = computed<string>(() => selectedMonth.value || getCurrentMonth());
-const prevCycle = computed<string>(() => {
-    const [y, m] = currentCycle.value.split('-').map(Number);
-    const d = new Date(y!, m! - 2, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-});
 const daysInCurrentMonth = computed<number>(() => getDaysInMonth(currentCycle.value));
-const daysInPrevMonth = computed<number>(() => getDaysInMonth(prevCycle.value));
-const maxCalendarDays = 31;
+const daysInPrevMonth = computed<number>(() => getDaysInMonth(previousMonth.value));
 const activeElapsedDay = computed<number>(() => {
     const today = new Date();
     const isThisActualMonth = getCurrentMonth() === currentCycle.value;
@@ -86,15 +96,42 @@ const activeElapsedDay = computed<number>(() => {
     }
     return daysInCurrentMonth.value;
 });
-const currentPoints = computed<number[]>(() =>
-    calculateDailyCumulative(currentCycle.value, activeElapsedDay.value)
-);
-const previousPoints = computed<number[]>(() =>
-    calculateDailyCumulative(prevCycle.value, daysInPrevMonth.value)
-);
+const cumulativeTrajectories = computed<{ current: number[]; previous: number[] }>(() => {
+    const currCycle = currentCycle.value;
+    const prevCycle = previousMonth.value;
+    const currDaily: number[] = Array.from({ length: 32 }, () => 0);
+    const prevDaily: number[] = Array.from({ length: 32 }, () => 0);
+
+    if (owner === 'All' || owner === 'Danh Nguyen' || owner === 'Citra Ayu Wardani') {
+        const personal = personalFinances.value;
+        for (let i = 0; i < personal.length; i++) {
+            const item = personal[i];
+            if (item && (owner === 'All' || item.owner === owner)) {
+                accumulateDailyItem(item, currCycle, prevCycle, currDaily, prevDaily);
+            }
+        }
+    }
+
+    if (owner === 'All' || owner === 'Shared') {
+        const shared = sharedFinances.value;
+        for (let i = 0; i < shared.length; i++) {
+            const item = shared[i];
+            if (item) {
+                accumulateDailyItem(item, currCycle, prevCycle, currDaily, prevDaily);
+            }
+        }
+    }
+
+    return {
+        current: buildCumulativeSeries(currDaily, activeElapsedDay.value),
+        previous: buildCumulativeSeries(prevDaily, daysInPrevMonth.value),
+    };
+});
+const currentPoints = computed<number[]>(() => cumulativeTrajectories.value.current);
+const previousPoints = computed<number[]>(() => cumulativeTrajectories.value.previous);
 const currentTotal = computed<number>(() => {
-    if (!currentPoints.value.length) return 0;
-    return currentPoints.value[currentPoints.value.length - 1] ?? 0;
+    const points = currentPoints.value;
+    return points.length ? (points[points.length - 1] ?? 0) : 0;
 });
 const pacingPercentage = computed<number>(() => {
     const elapsed = activeElapsedDay.value;
@@ -111,20 +148,17 @@ const maxVal = computed<number>(() => {
 });
 const yAxisTicks = computed<YAxisTick[]>(() => {
     const max = maxVal.value;
-    const step = max / 4;
+    const mid = max / 2;
     return [
         {
             value: max,
             y: PADDING_TOP,
-            label:
-                max >= 1_000_000
-                    ? `${(max / 1_000_000).toFixed(1)}jt`
-                    : `${(max / 1_000).toFixed(0)}rb`,
+            label: formatAxisTick(max),
         },
         {
-            value: step * 2,
+            value: mid,
             y: PADDING_TOP + chartPlotHeight / 2,
-            label: `${((step * 2) / 1_000_000).toFixed(1)}jt`,
+            label: formatAxisTick(mid),
         },
         {
             value: 0,
@@ -149,76 +183,43 @@ const currentAreaPath = computed<string>(() => {
     const bottomY = PADDING_TOP + chartPlotHeight;
     return `${line} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
 });
-const xAxisTickDays = [1, 5, 9, 13, 17, 21, 25, 29];
 const xAxisLabels = computed<XAxisTickLabel[]>(() => {
-    const stepX = chartPlotWidth / (maxCalendarDays - 1);
-    return xAxisTickDays.map((day) => ({
+    const stepX = chartPlotWidth / (MAX_CALENDAR_DAYS - 1);
+    return X_AXIS_TICK_DAYS.map((day) => ({
         day,
         label: `Day ${day}`,
         x: PADDING_LEFT + (day - 1) * stepX,
     }));
 });
-const scopedExpenseItems = computed<(PersonalFinance | SharedFinance)[]>(() => {
-    const personal = personalFinances.value || [];
-    const shared = sharedFinances.value || [];
-    const cycle = currentCycle.value;
-    const items: (PersonalFinance | SharedFinance)[] = [];
-
-    function checkAndPush(item: PersonalFinance | SharedFinance): void {
-        if (!item?.date) return;
-        if (owner !== 'All' && 'owner' in item && item.owner !== owner) return;
-
-        const normalized = normalizeDate(item.date);
-        if (!normalized.startsWith(cycle)) return;
-
-        const cat = item.category?.toLowerCase().trim();
-        if (cat === 'savings' || cat === 'gold' || cat === 'loan') return;
-
-        if (item.type === 'expense' || item.type === 'fixed_cost') {
-            items.push(item);
-        }
-    }
-
-    if (owner === 'All' || owner === 'Danh Nguyen' || owner === 'Citra Ayu Wardani') {
-        for (let i = 0; i < personal.length; i++) {
-            const item = personal[i];
-            if (item) checkAndPush(item);
-        }
-    }
-    if (owner === 'All' || owner === 'Shared') {
-        for (let i = 0; i < shared.length; i++) {
-            const item = shared[i];
-            if (item) checkAndPush(item);
-        }
-    }
-
-    return items;
-});
-const breakdownTotal = computed<number>(() => {
-    let sum = 0;
-    const items = scopedExpenseItems.value;
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (item) sum += Number(item.amount) || 0;
-    }
-    return sum;
-});
+const breakdownTotal = computed<number>(() => ownerMetrics.value.outflow);
 const categoryBreakdowns = computed<CategoryBreakdown[]>(() => {
     const total = breakdownTotal.value;
     const map = new Map<string, number>();
-    const items = scopedExpenseItems.value;
 
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (!item?.category) continue;
-        const cat = item.category.trim();
-        map.set(cat, (map.get(cat) ?? 0) + (Number(item.amount) || 0));
+    if (owner === 'All' || owner === 'Danh Nguyen' || owner === 'Citra Ayu Wardani') {
+        const personal = filteredPersonalFinances.value;
+        for (let i = 0; i < personal.length; i++) {
+            const item = personal[i];
+            if (item && (owner === 'All' || item.owner === owner)) {
+                collectCategoryBreakdown(item, map);
+            }
+        }
+    }
+
+    if (owner === 'All' || owner === 'Shared') {
+        const shared = filteredSharedFinances.value;
+        for (let i = 0; i < shared.length; i++) {
+            const item = shared[i];
+            if (item) {
+                collectCategoryBreakdown(item, map);
+            }
+        }
     }
 
     const result: CategoryBreakdown[] = [];
     let idx = 0;
     map.forEach((amount, category) => {
-        const pct = total > 0 ? Math.round((amount / total) * 100) : 0;
+        const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((amount / total) * 100))) : 0;
         result.push({
             category,
             amount,
@@ -231,55 +232,78 @@ const categoryBreakdowns = computed<CategoryBreakdown[]>(() => {
     return result.sort((a, b) => b.amount - a.amount);
 });
 
-function calculateDailyCumulative(cycleStr: string, upToDay: number): number[] {
-    const personal = personalFinances.value || [];
-    const shared = sharedFinances.value || [];
-    const dailyMap = Array.from({ length: 32 }, () => 0);
-
-    function checkAndAdd(item: PersonalFinance | SharedFinance): void {
-        if (!item?.date) return;
-        if (owner !== 'All' && 'owner' in item && item.owner !== owner) return;
-
-        const normalized = normalizeDate(item.date);
-        if (!normalized.startsWith(cycleStr)) return;
-
-        const category = item.category?.toLowerCase().trim();
-        if (category === 'gold' || category === 'loan') return;
-
-        if (item.type === 'expense' || item.type === 'fixed_cost') {
-            const dayNum = Number(normalized.slice(8, 10));
-            if (dayNum >= 1 && dayNum <= 31) {
-                dailyMap[dayNum] = (dailyMap[dayNum] ?? 0) + (Number(item.amount) || 0);
-            }
-        }
+function toNormalizedDateStr(rawDate: string): string {
+    if (rawDate.length >= 10 && rawDate[4] === '-') {
+        return rawDate;
     }
+    return normalizeDate(rawDate);
+}
+function accumulateDailyItem(
+    item: PersonalFinance | SharedFinance,
+    currCycle: string,
+    prevCycle: string,
+    currDaily: number[],
+    prevDaily: number[]
+): void {
+    if (!item.date) return;
+    if (item.type !== 'expense' && item.type !== 'fixed_cost') return;
 
-    if (owner === 'All' || owner === 'Danh Nguyen' || owner === 'Citra Ayu Wardani') {
-        for (let i = 0; i < personal.length; i++) {
-            const item = personal[i];
-            if (item) checkAndAdd(item);
-        }
-    }
-    if (owner === 'All' || owner === 'Shared') {
-        for (let i = 0; i < shared.length; i++) {
-            const item = shared[i];
-            if (item) checkAndAdd(item);
-        }
-    }
+    const category = item.category?.toLowerCase().trim();
+    if (category === 'gold' || category === 'loan') return;
 
+    const normalized = toNormalizedDateStr(item.date);
+    const monthKey = normalized.slice(0, 7);
+    if (monthKey !== currCycle && monthKey !== prevCycle) return;
+
+    const dayNum = Number(normalized.slice(8, 10));
+    if (dayNum < 1 || dayNum > 31) return;
+
+    const amount = Number(item.amount) || 0;
+    if (monthKey === currCycle) {
+        currDaily[dayNum] = (currDaily[dayNum] ?? 0) + amount;
+    } else {
+        prevDaily[dayNum] = (prevDaily[dayNum] ?? 0) + amount;
+    }
+}
+function buildCumulativeSeries(dailyMap: number[], upToDay: number): number[] {
     const cumulative: number[] = [];
     let runningTotal = 0;
+
     for (let day = 1; day <= upToDay; day++) {
         runningTotal += dailyMap[day] ?? 0;
         cumulative.push(runningTotal);
     }
+
     return cumulative;
 }
+function collectCategoryBreakdown(
+    item: PersonalFinance | SharedFinance,
+    map: Map<string, number>
+): void {
+    if (item.type !== 'expense' && item.type !== 'fixed_cost') return;
+
+    const cat = item.category?.trim();
+    if (!cat) return;
+
+    const normalized = cat.toLowerCase();
+    if (normalized === 'savings' || normalized === 'gold' || normalized === 'loan') return;
+
+    map.set(cat, (map.get(cat) ?? 0) + (Number(item.amount) || 0));
+}
+function formatAxisTick(value: number): string {
+    if (value <= 0) return '0';
+    if (value >= 1_000_000) {
+        return `${Number((value / 1_000_000).toFixed(1))}jt`;
+    }
+    return `${Math.round(value / 1_000)}rb`;
+}
 function mapPointsToCoordinates(data: number[]): CoordinatePoint[] {
-    const stepX = chartPlotWidth / (maxCalendarDays - 1);
+    const stepX = chartPlotWidth / (MAX_CALENDAR_DAYS - 1);
+    const max = maxVal.value;
+
     return data.map((val, i) => {
         const x = PADDING_LEFT + i * stepX;
-        const normalizedY = maxVal.value > 0 ? val / maxVal.value : 0;
+        const normalizedY = max > 0 ? Math.max(0, val) / max : 0;
         const y = PADDING_TOP + (1 - normalizedY) * chartPlotHeight;
         return { x, y, val, day: i + 1 };
     });
@@ -299,6 +323,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
 }
 function setViewMode(mode: ViewMode): void {
     activeView.value = mode;
+    hoveredIndex.value = null;
 }
 </script>
 
@@ -388,11 +413,11 @@ function setViewMode(mode: ViewMode): void {
                 <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between">
                     <div
                         v-if="hoveredIndex !== null"
-                        :style="{ left: `${(hoveredIndex / (maxCalendarDays - 1)) * 100}%` }"
+                        :style="{ left: `${(hoveredIndex / (MAX_CALENDAR_DAYS - 1)) * 100}%` }"
                         :class="[
                             hoveredIndex <= 2
                                 ? 'translate-x-0'
-                                : hoveredIndex >= maxCalendarDays - 3
+                                : hoveredIndex >= MAX_CALENDAR_DAYS - 3
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
@@ -488,18 +513,18 @@ function setViewMode(mode: ViewMode): void {
                             </g>
 
                             <g
-                                v-for="dayIdx in maxCalendarDays"
+                                v-for="dayIdx in MAX_CALENDAR_DAYS"
                                 :key="dayIdx">
                                 <line
                                     v-if="hoveredIndex === dayIdx - 1"
                                     :x1="
                                         PADDING_LEFT +
-                                        (dayIdx - 1) * (chartPlotWidth / (maxCalendarDays - 1))
+                                        (dayIdx - 1) * (chartPlotWidth / (MAX_CALENDAR_DAYS - 1))
                                     "
                                     :y1="PADDING_TOP"
                                     :x2="
                                         PADDING_LEFT +
-                                        (dayIdx - 1) * (chartPlotWidth / (maxCalendarDays - 1))
+                                        (dayIdx - 1) * (chartPlotWidth / (MAX_CALENDAR_DAYS - 1))
                                     "
                                     :y2="PADDING_TOP + chartPlotHeight"
                                     class="stroke-lime-400/60"
@@ -509,11 +534,11 @@ function setViewMode(mode: ViewMode): void {
                                 <rect
                                     :x="
                                         PADDING_LEFT +
-                                        (dayIdx - 1) * (chartPlotWidth / (maxCalendarDays - 1)) -
-                                        chartPlotWidth / maxCalendarDays / 2
+                                        (dayIdx - 1) * (chartPlotWidth / (MAX_CALENDAR_DAYS - 1)) -
+                                        chartPlotWidth / MAX_CALENDAR_DAYS / 2
                                     "
                                     :y="0"
-                                    :width="chartPlotWidth / maxCalendarDays"
+                                    :width="chartPlotWidth / MAX_CALENDAR_DAYS"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
                                     class="cursor-pointer"
@@ -522,7 +547,8 @@ function setViewMode(mode: ViewMode): void {
                         </svg>
                     </div>
 
-                    <div class="relative mt-2 h-3.5 w-full text-xs text-mist-500 select-none">
+                    <div
+                        class="relative mt-2 h-3.5 w-full text-[10px] text-mist-500 select-none sm:text-xs">
                         <span
                             v-for="tick in xAxisLabels"
                             :key="tick.day"
@@ -552,7 +578,7 @@ function setViewMode(mode: ViewMode): void {
                 </p>
             </div>
 
-            <div class="min-h-0 flex-1 pr-1">
+            <div class="min-h-0 flex-1 overflow-y-auto pr-1">
                 <div
                     v-for="item in categoryBreakdowns"
                     :key="item.category"

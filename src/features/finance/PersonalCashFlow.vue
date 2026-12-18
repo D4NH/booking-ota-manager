@@ -3,10 +3,9 @@ import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
-import { normalizeDate } from '@/utils/date';
+import type { OwnerFinancialMetrics, PersonalOwner } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
 import CardTitle from '@/components/CardTitle.vue';
-import type { PersonalOwner } from '@/types/finance';
 
 interface Props {
     owner?: PersonalOwner | 'Shared' | 'All';
@@ -15,6 +14,7 @@ interface Props {
 interface MonthlyPoint {
     monthStr: string;
     label: string;
+    tooltipLabel: string;
     income: number;
     expenses: number;
     netMargin: number;
@@ -51,7 +51,7 @@ const chartPlotHeight = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const { personalFinances, sharedFinances, selectedMonth } = storeToRefs(financeStore);
+const { selectedMonth } = storeToRefs(financeStore);
 
 const activeView = ref<'6M' | 'YTD'>('6M');
 const hoveredIndex = ref<number | null>(null);
@@ -79,99 +79,65 @@ const monthsToInspect = computed<string[]>(() => {
     return list;
 });
 const chartData = computed<MonthlyPoint[]>(() => {
-    const personal = personalFinances.value || [];
-    const shared = sharedFinances.value || [];
+    const isYtd = activeView.value === 'YTD';
 
     return monthsToInspect.value.map((cycle): MonthlyPoint => {
-        let inc = 0;
-        let exp = 0;
-
-        if (owner === 'All' || owner === 'Danh Nguyen' || owner === 'Citra Ayu Wardani') {
-            for (let i = 0; i < personal.length; i++) {
-                const item = personal[i];
-                if (!item?.date) continue;
-                if (owner !== 'All' && item.owner !== owner) continue;
-
-                const itemCycle = normalizeDate(item.date).slice(0, 7);
-                if (itemCycle !== cycle) continue;
-
-                const category = item.category?.toLowerCase().trim();
-                if (category === 'gold' || category === 'loan') continue;
-
-                const amount = Number(item.amount) || 0;
-                if (item.type === 'income') inc += amount;
-                else if (item.type === 'expense' || item.type === 'fixed_cost') exp += amount;
-            }
-        }
-
-        if (owner === 'All' || owner === 'Shared') {
-            for (let i = 0; i < shared.length; i++) {
-                const item = shared[i];
-                if (!item?.date) continue;
-
-                const itemCycle = normalizeDate(item.date).slice(0, 7);
-                if (itemCycle !== cycle) continue;
-
-                const category = item.category?.toLowerCase().trim();
-                if (category === 'savings' || category === 'gold') continue;
-
-                const amount = Number(item.amount) || 0;
-                if (item.type === 'income') inc += amount;
-                else if (item.type === 'expense' || item.type === 'fixed_cost') exp += amount;
-            }
-        }
-
+        const metrics: OwnerFinancialMetrics = financeStore.getOwnerFinancialMetrics(owner, cycle);
         const [y, m] = cycle.split('-');
         const monthIdx = Number(m) - 1;
-        const shortMonth = MONTH_NAMES_SHORT[monthIdx] || m;
-        const label = `${shortMonth} ${y?.slice(2)}`;
+        const shortMonth = MONTH_NAMES_SHORT[monthIdx] || m || cycle;
+        const tooltipLabel = `${shortMonth} ${y?.slice(2) ?? ''}`.trim();
 
         return {
             monthStr: cycle,
-            label,
-            income: inc,
-            expenses: exp,
-            netMargin: inc - exp,
+            label: isYtd ? shortMonth : tooltipLabel,
+            tooltipLabel,
+            income: metrics.inflow,
+            expenses: metrics.outflow + metrics.savings,
+            netMargin: metrics.net,
         };
     });
 });
 const currentMonthPoint = computed<MonthlyPoint>(() => {
-    return (
-        chartData.value.find((d) => d.monthStr === selectedMonth.value) || {
-            monthStr: selectedMonth.value,
-            label: selectedMonth.value,
-            netMargin: 0,
-            income: 0,
-            expenses: 0,
-        }
-    );
+    const metrics = financeStore.getOwnerFinancialMetrics(owner);
+    return {
+        monthStr: selectedMonth.value,
+        label: selectedMonth.value,
+        tooltipLabel: selectedMonth.value,
+        income: metrics.inflow,
+        expenses: metrics.outflow + metrics.savings,
+        netMargin: metrics.net,
+    };
 });
 const maxVal = computed<number>(() => {
+    const points = chartData.value;
     let highest = 0;
-    chartData.value.forEach((d) => {
-        if (d.income > highest) highest = d.income;
-        if (d.expenses > highest) highest = d.expenses;
-    });
+
+    for (let i = 0; i < points.length; i++) {
+        const point = points[i];
+        if (!point) continue;
+        if (point.income > highest) highest = point.income;
+        if (point.expenses > highest) highest = point.expenses;
+    }
+
     if (highest <= 0) return 1_000_000;
     const step = highest > 10_000_000 ? 5_000_000 : 1_000_000;
     return Math.ceil(highest / step) * step;
 });
 const yAxisTicks = computed<YAxisTick[]>(() => {
     const max = maxVal.value;
-    const step = max / 4;
+    const mid = max / 2;
+
     return [
         {
             value: max,
             y: PADDING_TOP,
-            label:
-                max >= 1_000_000
-                    ? `${(max / 1_000_000).toFixed(0)}jt`
-                    : `${(max / 1_000).toFixed(0)}rb`,
+            label: formatAxisTick(max),
         },
         {
-            value: step * 2,
+            value: mid,
             y: PADDING_TOP + chartPlotHeight / 2,
-            label: `${((step * 2) / 1_000_000).toFixed(0)}jt`,
+            label: formatAxisTick(mid),
         },
         {
             value: 0,
@@ -181,21 +147,24 @@ const yAxisTicks = computed<YAxisTick[]>(() => {
     ];
 });
 const barGroups = computed<BarGroupItem[]>(() => {
-    const len = chartData.value.length;
+    const points = chartData.value;
+    const len = points.length;
     if (len === 0) return [];
+
+    const max = maxVal.value;
     const stepX = chartPlotWidth / len;
     const barWidth = Math.min(22, Math.max(12, stepX * 0.32));
     const gap = 2;
 
-    return chartData.value.map((d, i): BarGroupItem => {
+    return points.map((d, i): BarGroupItem => {
         const groupCenterX = PADDING_LEFT + i * stepX + stepX / 2;
 
-        const incomeNorm = maxVal.value > 0 ? d.income / maxVal.value : 0;
+        const incomeNorm = max > 0 ? d.income / max : 0;
         const incomeHeight = Math.max(0, incomeNorm * chartPlotHeight);
         const incomeY = PADDING_TOP + chartPlotHeight - incomeHeight;
         const incomeX = groupCenterX - barWidth - gap / 2;
 
-        const expenseNorm = maxVal.value > 0 ? d.expenses / maxVal.value : 0;
+        const expenseNorm = max > 0 ? d.expenses / max : 0;
         const expenseHeight = Math.max(0, expenseNorm * chartPlotHeight);
         const expenseY = PADDING_TOP + chartPlotHeight - expenseHeight;
         const expenseX = groupCenterX + gap / 2;
@@ -216,6 +185,17 @@ const barGroups = computed<BarGroupItem[]>(() => {
     });
 });
 
+function formatAxisTick(value: number): string {
+    if (value <= 0) return '0';
+    if (value >= 1_000_000) {
+        return `${Number((value / 1_000_000).toFixed(1))}jt`;
+    }
+    return `${Math.round(value / 1_000)}rb`;
+}
+function setActiveView(view: '6M' | 'YTD'): void {
+    activeView.value = view;
+    hoveredIndex.value = null;
+}
 function handleSelectMonth(targetMonthStr: string): void {
     financeStore.selectedMonth = targetMonthStr;
 }
@@ -241,10 +221,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200'
                     "
-                    @click="
-                        activeView = '6M';
-                        hoveredIndex = null;
-                    ">
+                    @click="setActiveView('6M')">
                     6 Months
                 </button>
                 <button
@@ -255,10 +232,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200'
                     "
-                    @click="
-                        activeView = 'YTD';
-                        hoveredIndex = null;
-                    ">
+                    @click="setActiveView('YTD')">
                     Full Year
                 </button>
             </div>
@@ -280,7 +254,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                         </span>
                     </div>
                     <p class="flex items-center gap-1 text-xs text-mist-500">
-                        Net income this month
+                        Net position this month
                     </p>
                 </div>
 
@@ -321,7 +295,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                         ]"
                         class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="border-b border-mist-800 pb-0.5 text-xs text-mist-400">
-                            {{ barGroups[hoveredIndex]!.label }}
+                            {{ barGroups[hoveredIndex]!.tooltipLabel }}
                         </div>
                         <div class="flex justify-between gap-3 text-emerald-400">
                             <span>Income:</span>
@@ -338,7 +312,12 @@ function handleSelectMonth(targetMonthStr: string): void {
                         <div
                             class="flex justify-between gap-3 border-t border-mist-800/80 pt-0.5 text-mist-300">
                             <span>Net:</span>
-                            <span>
+                            <span
+                                :class="
+                                    barGroups[hoveredIndex]!.netMargin < 0
+                                        ? 'text-rose-400'
+                                        : 'text-emerald-400'
+                                ">
                                 {{ formatIDR(barGroups[hoveredIndex]!.netMargin) }}
                             </span>
                         </div>
@@ -411,8 +390,8 @@ function handleSelectMonth(targetMonthStr: string): void {
                         </svg>
                     </div>
 
-                    <!-- X-Axis Labels -->
-                    <div class="relative mt-2 h-3.5 w-full text-xs text-mist-500 select-none">
+                    <div
+                        class="relative mt-2 h-3.5 w-full text-[10px] text-mist-500 select-none sm:text-xs">
                         <span
                             v-for="(group, idx) in barGroups"
                             :key="group.monthStr"
