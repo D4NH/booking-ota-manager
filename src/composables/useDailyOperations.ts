@@ -4,18 +4,29 @@ import type { PropertyId } from '@/types/property';
 import { getCurrentDate, getCurrentHour } from '@/utils/date';
 
 export interface UseDailyOperationsOptions {
-    /**
-     * Target property ID filter. Supports a static ID, a `Ref`, or a getter function.
-     * When omitted or set to `'all'`, aggregates operations across all properties.
-     *
-     * @example () => id
-     */
     propertyId?: MaybeRefOrGetter<PropertyId | 'all' | undefined>;
 }
 
 export interface StaySection {
     label: string;
     items: Booking[];
+}
+
+export interface TodayTurnoverSummary {
+    departing: string;
+    arriving: string;
+}
+
+interface DailyOperationsSnapshot {
+    currentDay: string;
+    arrivals: Booking[];
+    stays: Booking[];
+    departures: Booking[];
+    turnover: {
+        in: number;
+        out: number;
+    };
+    isOccupied: boolean;
 }
 
 /**
@@ -37,18 +48,15 @@ export interface StaySection {
  * - `todaysDepartures`: Computed list of guests departing today (12:00–15:00).
  * - `todaysTurnover`: Total scheduled check-in (`in`) and check-out (`out`) counts.
  * - `isOccupied`: Boolean indicating if unit(s) have active guests right now.
- * - `staySections`: Deduplicated sections ready for direct template rendering.
+ * - `staySections`: Sections ready for direct template rendering.
  */
 export function useDailyOperations(
     bookings: MaybeRefOrGetter<Booking[]>,
     options: UseDailyOperationsOptions = {}
 ) {
-    /**
-     * All daily operations based on date, time of day, and status.
-     */
-    const dailyOperationsData = computed(() => {
+    const dailyOperationsData = computed<DailyOperationsSnapshot>(() => {
         const today = getCurrentDate();
-        const hour = getCurrentHour(); // 0 to 23
+        const hour = getCurrentHour();
         const activePropertyId = getActivePropertyId();
         const list = toValue(bookings) || [];
 
@@ -58,6 +66,7 @@ export function useDailyOperations(
 
         let totalScheduledArrivals = 0;
         let totalScheduledDepartures = 0;
+        let hasCheckedInToday = false;
 
         for (let i = 0; i < list.length; i++) {
             const b = list[i];
@@ -67,8 +76,15 @@ export function useDailyOperations(
             const checkIn = b.checkIn || '';
             const checkOut = b.checkOut || '';
 
-            if (checkIn === today) totalScheduledArrivals++;
-            if (checkOut === today) totalScheduledDepartures++;
+            if (checkIn === today) {
+                totalScheduledArrivals++;
+                if (b.status === 'Checked-in') {
+                    hasCheckedInToday = true;
+                }
+            }
+            if (checkOut === today) {
+                totalScheduledDepartures++;
+            }
 
             // Arrivals before 15:00
             if (checkIn === today && hour < 15) {
@@ -87,6 +103,7 @@ export function useDailyOperations(
         }
 
         return {
+            currentDay: today,
             arrivals,
             stays,
             departures,
@@ -94,54 +111,50 @@ export function useDailyOperations(
                 in: totalScheduledArrivals,
                 out: totalScheduledDepartures,
             },
+            isOccupied: stays.length > 0 || arrivals.length > 0 || hasCheckedInToday,
         };
     });
-    const todaysArrivals = computed(() => dailyOperationsData.value.arrivals);
-    const currentStays = computed(() => dailyOperationsData.value.stays);
-    const todaysDepartures = computed(() => dailyOperationsData.value.departures);
-    const todaysTurnover = computed(() => dailyOperationsData.value.turnover);
-    const isOccupied = computed<boolean>(() => {
-        // 1. In-house or in the arrivals queue
-        if (currentStays.value.length > 0 || todaysArrivals.value.length > 0) {
-            return true;
+
+    const currentDay = computed<string>(() => dailyOperationsData.value.currentDay);
+    const todaysArrivals = computed<Booking[]>(() => dailyOperationsData.value.arrivals);
+    const currentStays = computed<Booking[]>(() => dailyOperationsData.value.stays);
+    const todaysDepartures = computed<Booking[]>(() => dailyOperationsData.value.departures);
+    const todaysTurnover = computed<{ in: number; out: number }>(
+        () => dailyOperationsData.value.turnover
+    );
+    const isOccupied = computed<boolean>(() => dailyOperationsData.value.isOccupied);
+    const todayTurnover = computed<TodayTurnoverSummary | null>(() => {
+        const departures = todaysDepartures.value;
+        const arrivals = todaysArrivals.value;
+
+        if (departures.length > 0 && arrivals.length > 0) {
+            return {
+                departing: departures[0]?.guestName ?? 'Guest',
+                arriving: arrivals[0]?.guestName ?? 'Guest',
+            };
         }
-
-        // 2. Fallback: Anyone already 'Checked-in' today (even if before 15:00)
-        const activePropertyId = getActivePropertyId();
-        const list = toValue(bookings) || [];
-        const today = getCurrentDate();
-
-        return list.some((b) => {
-            if (!b || b.status === 'Unavailable') return false;
-            if (activePropertyId && b.propertyId !== activePropertyId) return false;
-            return b.checkIn === today && b.status === 'Checked-in';
-        });
+        return null;
     });
-    /**
-     * Formatted operational sections ready for direct template rendering.
-     * Automatically omits empty sections.
-     */
     const staySections = computed<StaySection[]>(() =>
         [
-            { label: 'Arriving Today', items: todaysArrivals.value },
-            { label: 'Currently Staying', items: currentStays.value },
             { label: 'Leaving Today', items: todaysDepartures.value },
+            { label: 'Currently Staying', items: currentStays.value },
+            { label: 'Arriving Today', items: todaysArrivals.value },
         ].filter((section) => section.items.length > 0)
     );
 
-    /**
-     * Resolves property ID filter using `toValue` to support getters, refs, and strings.
-     */
     function getActivePropertyId(): PropertyId | null {
         const rawId = toValue(options.propertyId);
         return rawId && rawId !== 'all' ? (rawId as PropertyId) : null;
     }
 
     return {
+        currentDay,
         todaysArrivals,
         currentStays,
         todaysDepartures,
         todaysTurnover,
+        todayTurnover,
         isOccupied,
         staySections,
     };

@@ -5,10 +5,20 @@ import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Booking } from '@/types/booking';
 import type { Property, PropertyId } from '@/types/property';
+import { getBookedPropertiesCount } from '@/utils/booking';
 import { getCurrentDate } from '@/utils/date';
 
 interface Options {
     includeUnavailable?: boolean;
+}
+
+interface UnitSummaryData {
+    bookings: Booking[];
+    revenue: number;
+    nights: number;
+    adr: number;
+    occupancy: number;
+    nextUpcoming: Booking | undefined;
 }
 
 /**
@@ -40,38 +50,47 @@ export function usePropertyDetails(
     const { bookings } = storeToRefs(bookingStore);
     const { properties } = storeToRefs(propertyStore);
 
-    const dailyOps = useDailyOperations(bookings, {
-        propertyId: () => id.value,
-    });
-
-    const id = computed(() => toValue(propertyIdSource));
+    const id = computed<PropertyId | 'all'>(() => toValue(propertyIdSource));
     const selectedProperty = computed<Property | undefined>(() =>
         id.value === 'all' ? undefined : properties.value.find((p) => p.id === id.value)
     );
-    const unitData = computed(() => {
+    const unitData = computed<UnitSummaryData>(() => {
         const propId = id.value;
-        const currentYearStr = String(new Date().getFullYear());
+        const list = bookings.value;
+        const today = getCurrentDate();
+        const currentYearStr = today.slice(0, 4);
         const validBookings: Booking[] = [];
 
         let revenue = 0;
         let nights = 0;
+        let nextUpcoming: Booking | undefined;
 
-        for (const b of bookings.value) {
+        for (let i = 0; i < list.length; i++) {
+            const b = list[i];
+            if (!b) continue;
             if (propId !== 'all' && b.propertyId !== propId) continue;
-            if (!options.includeUnavailable && b.status === 'Unavailable') continue;
+
+            const isUnavailable = b.status === 'Unavailable';
+            if (!options.includeUnavailable && isUnavailable) continue;
 
             validBookings.push(b);
 
-            if (b.status !== 'Unavailable' && b.checkIn.startsWith(currentYearStr)) {
-                revenue += b.payout || 0;
-                nights += b.nights || 0;
+            if (!isUnavailable) {
+                if (b.checkIn.startsWith(currentYearStr)) {
+                    revenue += b.payout || 0;
+                    nights += b.nights || 0;
+                }
+                if (b.checkIn > today && (!nextUpcoming || b.checkIn < nextUpcoming.checkIn)) {
+                    nextUpcoming = b;
+                }
             }
         }
 
         validBookings.sort((a, b) => b.checkIn.localeCompare(a.checkIn));
 
+        const activeUnitsCount = propId === 'all' ? Math.max(1, getBookedPropertiesCount(list)) : 1;
         const adr = nights > 0 ? Math.round(revenue / nights) : 0;
-        const occupancy = Math.min(100, Math.round((nights / 365) * 100));
+        const occupancy = Math.min(100, Math.round((nights / (365 * activeUnitsCount)) * 100));
 
         return {
             bookings: validBookings,
@@ -79,42 +98,26 @@ export function usePropertyDetails(
             nights,
             adr,
             occupancy,
+            nextUpcoming,
         };
     });
-    const nextUpcoming = computed(() => {
-        const today = getCurrentDate();
-        return unitData.value.bookings
-            .filter((b) => b.checkIn > today)
-            .sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0];
-    });
-    const currentDay = computed(() => getCurrentDate());
-    const todayTurnover = computed(() => {
-        const departures = dailyOps.todaysDepartures.value;
-        const arrivals = dailyOps.todaysArrivals.value;
 
-        if (departures.length > 0 && arrivals.length > 0) {
-            return {
-                departing: departures[0]?.guestName ?? 'Guest',
-                arriving: arrivals[0]?.guestName ?? 'Guest',
-            };
-        }
-        return null;
-    });
+    const dailyOps = useDailyOperations(() => unitData.value.bookings);
 
     return {
         selectedProperty,
-        unitBookings: computed(() => unitData.value.bookings),
-        totalYearRevenue: computed(() => unitData.value.revenue),
-        totalNights: computed(() => unitData.value.nights),
-        adr: computed(() => unitData.value.adr),
-        annualOccupancy: computed(() => unitData.value.occupancy),
-        nextUpcoming,
+        unitBookings: computed<Booking[]>(() => unitData.value.bookings),
+        totalYearRevenue: computed<number>(() => unitData.value.revenue),
+        totalNights: computed<number>(() => unitData.value.nights),
+        adr: computed<number>(() => unitData.value.adr),
+        annualOccupancy: computed<number>(() => unitData.value.occupancy),
+        nextUpcoming: computed<Booking | undefined>(() => unitData.value.nextUpcoming),
         isOccupied: dailyOps.isOccupied,
         staySections: dailyOps.staySections,
         todaysArrivals: dailyOps.todaysArrivals,
         todaysDepartures: dailyOps.todaysDepartures,
-        todayTurnover,
+        todayTurnover: dailyOps.todayTurnover,
         dailyOps,
-        currentDay,
+        currentDay: dailyOps.currentDay,
     };
 }
