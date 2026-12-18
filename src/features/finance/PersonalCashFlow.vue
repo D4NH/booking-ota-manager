@@ -316,7 +316,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                                 :class="
                                     barGroups[hoveredIndex]!.netMargin < 0
                                         ? 'text-rose-400'
-                                        : 'text-emerald-400'
+                                        : 'text-mist-300'
                                 ">
                                 {{ formatIDR(barGroups[hoveredIndex]!.netMargin) }}
                             </span>
