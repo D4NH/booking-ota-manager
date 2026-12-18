@@ -9,6 +9,7 @@ export interface GrowthState {
 
 export interface UseGrowthIndicatorOptions {
     invert?: MaybeRefOrGetter<boolean>;
+    invertArrows?: MaybeRefOrGetter<boolean>;
 }
 
 export interface UseGrowthIndicatorReturn {
@@ -35,10 +36,13 @@ export function useGrowthIndicator(
 
         const isPositive = pct > 0;
         const isInverted = Boolean(toValue(options.invert));
+        const isArrowInverted = Boolean(toValue(options.invertArrows));
+
         const isGood = isInverted ? !isPositive : isPositive;
+        const isArrowUp = isArrowInverted ? !isGood : isGood;
 
         return {
-            icon: isGood ? TrendingUp : TrendingDown,
+            icon: isArrowUp ? TrendingUp : TrendingDown,
             className: isGood ? 'text-emerald-400' : 'text-rose-400',
             formattedPct: `${Math.abs(pct)}%`,
         };
