@@ -35,17 +35,29 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
 
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
-                Total Income
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-mist-200">
-                {{ formatIDR(metrics.inflow) }}
-            </p>
-            <p class="flex items-center gap-1 text-xs">
-                <GrowthBadge :value="metrics.revenueGrowthPct" />
-                <span class="text-mist-500">vs last month</span>
-            </p>
+        <div
+            class="flex justify-between space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div>
+                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    Total Income
+                </h3>
+                <p class="font-mono text-lg font-extrabold text-mist-200">
+                    {{ formatIDR(metrics.inflow) }}
+                </p>
+                <p class="flex items-center gap-1 text-xs">
+                    <GrowthBadge :value="metrics.revenueGrowthPct" />
+                    <span class="text-mist-500">vs last month</span>
+                </p>
+            </div>
+
+            <div
+                v-if="owner !== 'Shared'"
+                class="space-y-0.5 text-right">
+                <p class="text-[10px] text-mist-400">Property Share (15%)</p>
+                <p class="font-mono text-xs font-bold text-mist-200">
+                    {{ formatIDR(metrics.propertyShare15Pct) }}
+                </p>
+            </div>
         </div>
 
         <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
