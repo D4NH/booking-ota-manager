@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { CalendarCheck } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import type { Booking } from '@/types/booking';
 import { getCurrentDate } from '@/utils/date';
-import { CalendarCheck } from '@lucide/vue';
+import { pluralize } from '@/utils/pluralize';
 
 const { bookings, today = getCurrentDate() } = defineProps<{
     bookings: Booking[];
@@ -115,7 +116,7 @@ const upcomingEvents = computed(() => {
                             </span>
                         </div>
                         <p class="mt-1 text-xs text-mist-400">
-                            {{ event.date }} &bull; {{ event.booking.nights }} night(s)
+                            {{ event.date }} &bull; {{ pluralize(event.booking.nights, 'night') }}
                         </p>
                     </div>
                 </div>

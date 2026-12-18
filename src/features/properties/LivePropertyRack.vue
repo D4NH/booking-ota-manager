@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { PROPERTY_LIST } from '@/config/properties';
 import type { Booking } from '@/types/booking';
 import { getCurrentDate } from '@/utils/date';
+import { pluralize } from '@/utils/pluralize';
 
 const { bookings, today = getCurrentDate() } = defineProps<{
     bookings: Booking[];
@@ -134,7 +135,8 @@ const propertyRack = computed(() =>
                                 {{ item.arrivingToday.guestName }}
                             </p>
                             <p class="mt-1 text-[11px] text-mist-400">
-                                Arriving today &bull; {{ item.arrivingToday.nights }} night(s)
+                                Arriving today &bull;
+                                {{ pluralize(item.arrivingToday.nights, 'night') }}
                             </p>
                         </div>
 

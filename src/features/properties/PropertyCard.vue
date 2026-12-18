@@ -16,6 +16,7 @@ import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
 import { formatDate, getCurrentDate, getCurrentMonth } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
+import { pluralize } from '@/utils/pluralize';
 
 import OccupiedTag from '@/components/OccupiedTag.vue';
 
@@ -120,7 +121,7 @@ function handleImageError(e: Event): void {
                                             shortMonth: true,
                                         })
                                     }}
-                                    &bull; {{ b.nights }} night{{ b.nights > 1 ? 's' : '' }}
+                                    &bull; {{ pluralize(b.nights, 'night') }}
                                 </span>
                                 <span class="text-xs font-medium text-mist-500">
                                     via {{ b.listing }}
@@ -205,7 +206,7 @@ function handleImageError(e: Event): void {
                             <ShowerHead
                                 class="text-mist-300"
                                 :size="16" />
-                            {{ property.bathrooms }} Bathrooms
+                            {{ pluralize(property.bathrooms, 'Bathroom') }}
                         </span>
                         <span class="text-mist-700">&bull;</span>
                         <span class="flex items-center gap-1.5">

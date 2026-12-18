@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { CircleCheckBig } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import type { Booking } from '@/types/booking';
 import { getCurrentDate, getCurrentHour } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
-import { CircleCheckBig } from '@lucide/vue';
+import { pluralize } from '@/utils/pluralize';
 
 const { bookings, today = getCurrentDate() } = defineProps<{
     bookings: Booking[];
@@ -101,7 +102,8 @@ const departedGuests = computed(() =>
                     </div>
 
                     <p class="mt-1 text-xs text-mist-400">
-                        {{ b.checkIn }} &rarr; {{ b.checkOut }} &bull; {{ b.nights }} night(s) via
+                        {{ b.checkIn }} &rarr; {{ b.checkOut }} &bull;
+                        {{ pluralize(b.nights, 'night') }} via
                         {{ b.listing }}
                     </p>
                 </div>

@@ -16,6 +16,7 @@ import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 import { sanitizeDoorCode } from '@/utils/lockbox';
+import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
@@ -404,7 +405,7 @@ async function handleReject(): Promise<void> {
                                 </span>
                                 <div
                                     class="flex h-9.5 items-center rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-xs text-mist-200 select-none">
-                                    {{ form.nights }} night{{ form.nights > 1 ? 's' : '' }}
+                                    {{ pluralize(form.nights, 'night') }}
                                 </div>
                             </div>
                         </div>

@@ -6,6 +6,7 @@ import { getStatusStyle } from '@/config/status';
 import type { Booking } from '@/types/booking';
 import { formatIDR } from '@/utils/money';
 import { formatDate, getCurrentDate } from '@/utils/date';
+import { pluralize } from '@/utils/pluralize';
 
 import CardTitle from '@/components/CardTitle.vue';
 
@@ -114,7 +115,7 @@ const displaySections = computed<MonthSection[]>(() => {
                                                 relativeDay: true,
                                             })
                                         }}
-                                        &bull; {{ b.nights }} night{{ b.nights > 1 ? 's' : '' }}
+                                        &bull; {{ pluralize(b.nights, 'night') }}
                                         via
                                         <span class="font-medium text-mist-300">
                                             {{ b.listing }}

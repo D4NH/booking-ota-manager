@@ -4,6 +4,7 @@ import { formatIDR } from '@/utils/money';
 import { getPropertyStyle } from '@/config/properties';
 import type { Booking, StagedBooking } from '@/types/booking';
 import { formatDate } from '@/utils/date';
+import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import { Bell, CircleCheck, ClipboardCheck, SquarePen } from '@lucide/vue';
@@ -112,7 +113,7 @@ function handleMarkComplete(b: Booking): void {
                     </p>
                     <p class="font-mono text-xs text-mist-400">
                         {{ formatDate(staged.checkIn, { shortWeekday: true, shortMonth: true }) }}
-                        &bull; {{ staged.nights }} night(s)
+                        &bull; {{ pluralize(staged.nights, 'night') }}
                     </p>
                     <p class="text-xs text-mist-400">
                         {{ staged.listing }} &bull;
@@ -153,7 +154,7 @@ function handleMarkComplete(b: Booking): void {
                     </p>
                     <p class="font-mono text-xs text-mist-400">
                         {{ formatDate(b.checkIn, { shortWeekday: true, shortMonth: true }) }} &bull;
-                        {{ b.nights }} night(s)
+                        {{ pluralize(b.nights, 'night') }}
                     </p>
                     <p class="text-xs text-mist-400">
                         {{ b.listing }}
@@ -190,7 +191,7 @@ function handleMarkComplete(b: Booking): void {
                     </p>
                     <p class="font-mono text-xs text-mist-400">
                         {{ formatDate(b.checkIn, { shortWeekday: true, shortMonth: true }) }} &bull;
-                        {{ b.nights }} night(s)
+                        {{ pluralize(b.nights, 'night') }}
                     </p>
                     <p class="text-xs text-mist-400">
                         {{ b.listing }}
