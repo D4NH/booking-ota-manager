@@ -168,7 +168,7 @@ function handleCloseTransferModal(): void {
                     label="Add Entry"
                     @click="openAddModal">
                     <template #icon>
-                        <Plus :stroke-width="3" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>

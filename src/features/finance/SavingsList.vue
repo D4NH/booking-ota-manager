@@ -71,7 +71,7 @@ function handleCloseTransferModal(): void {
                 @click="openTransferModal()">
                 <span
                     class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
-                    <ArrowRightLeft class="size-3.5 shrink-0" />
+                    <ArrowRightLeft :size="13" />
                     <span>Transfer Savings</span>
                 </span>
             </button>
@@ -117,13 +117,14 @@ function handleCloseTransferModal(): void {
                     Saving Goals
                 </h3>
             </div>
+
             <button
                 type="button"
-                class="rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
                 @click="openAddGoal">
                 <span
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
-                    <Plus :stroke-width="3" />
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-blue-400 transition hover:bg-mist-700">
+                    <Plus />
                     Add Goal
                 </span>
             </button>
@@ -177,12 +178,12 @@ function handleCloseTransferModal(): void {
                             {{ formatIDR(goal.targetAmount) }}
                         </span>
                     </div>
-                    <div>
-                        <strong
+                    <div class="flex shrink-0 items-center">
+                        <span
                             v-if="goal.isCompleted"
-                            class="inline-flex items-center gap-1 font-sans font-medium text-blue-400">
+                            class="inline-flex items-center gap-1 text-blue-400">
                             <Check /> Goal Achieved
-                        </strong>
+                        </span>
                         <div v-if="!goal.isCompleted">
                             <span>
                                 {{ formatIDR(goal.remainingAmount) }}
@@ -195,7 +196,7 @@ function handleCloseTransferModal(): void {
             <p
                 v-if="scopedGoals.length === 0"
                 class="mb-6 text-center text-xs text-mist-400">
-                No active savings goals found for {{ owner }}.
+                No active savings goals found for {{ owner }}
             </p>
         </div>
 

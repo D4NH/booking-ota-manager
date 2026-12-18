@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue';
-import { Minus, Plus, LineDotLeftHorizontal } from '@lucide/vue';
+import { computed } from 'vue';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
@@ -19,18 +18,14 @@ const financeStore = useFinanceStore();
 const metrics = computed<PropertyFinancialMetrics>(() =>
     financeStore.getPropertyFinancialMetrics(propertyId)
 );
-const growthState = computed<{ icon: Component; className: string }>(() => {
+const growthState = computed<{ className: string }>(() => {
     const pct = metrics.value.revenueAfterDraws;
 
-    if (pct === null || pct === 0) {
-        return { icon: LineDotLeftHorizontal, className: 'text-mist-400' };
-    }
     if (pct > 0) {
-        return { icon: Plus, className: 'text-emerald-400' };
+        return { className: 'text-emerald-400' };
     }
-    return { icon: Minus, className: 'text-rose-400' };
+    return { className: 'text-rose-400' };
 });
-const growthIcon = computed(() => growthState.value.icon);
 const growthClass = computed(() => growthState.value.className);
 </script>
 
@@ -78,13 +73,9 @@ const growthClass = computed(() => growthState.value.className);
             </p>
             <p class="flex items-center gap-1 text-xs">
                 <span
-                    class="flex items-center gap-0.5 font-medium"
+                    class="flex items-center gap-1 font-medium"
                     :class="growthClass">
-                    <component
-                        :is="growthIcon"
-                        class="-ml-0.5"
-                        :size="9"
-                        :stroke-width="3" />
+                    {{ metrics.revenueAfterDraws > 0 ? '+' : '-' }}
                     {{ formatIDR(Math.abs(metrics.revenueAfterDraws)) }}
                 </span>
                 <span class="text-mist-500">this cycle</span>

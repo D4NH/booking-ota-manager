@@ -192,7 +192,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                         <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                             Available Balance
                         </span>
-                        <div class="text-md flex gap-2 font-mono font-bold">
+                        <div class="text-md flex gap-1 font-mono font-bold">
                             <span
                                 v-if="activeMetrics.net < 0"
                                 class="text-rose-400">
@@ -202,7 +202,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                         </div>
 
                         <div
-                            class="grid grid-cols-2 gap-2 border-t border-mist-800/60 pt-2 font-mono text-xs">
+                            class="grid grid-cols-2 border-t border-mist-800/60 pt-2 font-mono text-xs">
                             <div>
                                 <span class="block text-xs text-mist-500">In</span>
                                 <span
@@ -210,7 +210,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                     class="font-semibold text-emerald-400">
                                     +
                                 </span>
-                                {{ formatIDR(activeMetrics.inflow) }}
+                                <span class="-ml-1">{{ formatIDR(activeMetrics.inflow) }}</span>
                             </div>
                             <div class="text-right">
                                 <span class="block text-xs text-mist-500">Out</span>
@@ -219,7 +219,9 @@ function handleUserTabChange(tabId: UserTabId): void {
                                     class="font-semibold text-rose-400">
                                     -
                                 </span>
-                                {{ formatIDR(activeMetrics.outflow + activeMetrics.savings) }}
+                                <span class="-ml-1">
+                                    {{ formatIDR(activeMetrics.outflow + activeMetrics.savings) }}
+                                </span>
                             </div>
                         </div>
                     </div>

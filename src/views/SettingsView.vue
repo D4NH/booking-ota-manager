@@ -169,7 +169,7 @@ async function handleWipeDatabase(): Promise<void> {
                     label="Add Property"
                     @click="handleAddProperty">
                     <template #icon>
-                        <Plus :stroke-width="3" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>

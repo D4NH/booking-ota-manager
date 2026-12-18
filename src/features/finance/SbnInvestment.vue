@@ -52,28 +52,26 @@ const maturity = computed(() =>
                 </div>
                 <span
                     class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs">
-                    <span class="rounded-xs bg-mist-800 py-1 pr-3 pl-2 font-semibold text-teal-400">
+                    <span class="rounded-xs bg-mist-800 px-2 py-1 font-semibold text-teal-400">
                         Coupon {{ activeData.couponRate }}% p.a.
                     </span>
                 </span>
             </div>
 
             <div
-                class="relative mb-4 space-y-5 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
-                            Series
-                        </span>
-                        <span class="text-xs font-semibold tracking-wider text-teal-400">
+                class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
+                <div class="flex items-start justify-between text-xs">
+                    <div class="space-y-1">
+                        <span class="block tracking-wider text-mist-400 uppercase"> Series </span>
+                        <span class="font-semibold tracking-wider text-teal-400">
                             {{ activeData.series }}
                         </span>
                     </div>
-                    <div class="text-right">
-                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
+                    <div class="space-y-1 text-right">
+                        <span class="block tracking-wider text-mist-400 uppercase">
                             Coupon Payout
                         </span>
-                        <span class="text-xs font-semibold text-mist-200">
+                        <span class="font-semibold text-mist-200">
                             Day {{ activeData.payoutDay }} of month
                         </span>
                     </div>
@@ -93,7 +91,7 @@ const maturity = computed(() =>
                     </div>
                 </div>
 
-                <div class="flex items-baseline justify-between font-mono">
+                <div class="flex items-center justify-between font-mono">
                     <div>
                         <span class="block text-xs tracking-wider text-mist-400 uppercase">
                             Principal
@@ -103,23 +101,26 @@ const maturity = computed(() =>
                         </div>
                     </div>
                     <div class="text-right">
-                        <div class="text-sm font-semibold text-teal-400">
-                            +{{ formatIDR(activeData.monthlyNet) }}/mo
+                        <div class="text-sm text-teal-400">
+                            <span>+</span>
+                            <span class="ml-1 font-semibold">
+                                {{ formatIDR(activeData.monthlyNet) }}/mo
+                            </span>
                         </div>
                         <span class="text-xs text-mist-400">Net after 10% tax</span>
                     </div>
                 </div>
 
                 <div
-                    class="grid grid-cols-2 gap-2 border-t border-mist-700/50 pt-2.5 font-mono text-xs">
-                    <div>
-                        <span class="mb-1 block text-xs text-mist-400">Monthly Gross:</span>
+                    class="flex justify-between gap-2 border-t border-mist-700/50 pt-4 font-mono text-xs">
+                    <div class="space-y-1">
+                        <span class="block text-mist-400">Monthly Gross:</span>
                         <span class="font-semibold text-mist-300">
                             {{ formatIDR(activeData.monthlyGross) }}
                         </span>
                     </div>
-                    <div class="text-right">
-                        <span class="mb-1 block text-xs text-mist-400">Collected Yield:</span>
+                    <div class="space-y-1 text-right">
+                        <span class="block text-mist-400">Collected Yield:</span>
                         <span class="font-semibold text-teal-400">
                             {{ formatIDR(activeData.collected) }}
                         </span>

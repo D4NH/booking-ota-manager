@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue';
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
     RefreshCw,
@@ -12,8 +12,6 @@ import {
     ShowerHead,
     Plus,
     RulerDimensionLine,
-    LineDotLeftHorizontal,
-    Minus,
 } from '@lucide/vue';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
@@ -80,19 +78,6 @@ const activeBooking = computed<Booking | undefined>(() => {
 const activeDoorCode = computed<string>(() => {
     return activeBooking.value?.doorCode || '----';
 });
-const growthState = computed<{ icon: Component; className: string }>(() => {
-    const pct = totalPayout.value;
-
-    if (pct === null || pct === 0) {
-        return { icon: LineDotLeftHorizontal, className: 'text-mist-400' };
-    }
-    if (pct > 0) {
-        return { icon: Plus, className: 'text-emerald-400' };
-    }
-    return { icon: Minus, className: 'text-rose-400' };
-});
-const growthIcon = computed(() => growthState.value.icon);
-const growthClass = computed(() => growthState.value.className);
 
 function handleAddBooking(propertyId: PropertyId): void {
     modalStore.openBookingModal({ propertyId });
@@ -167,18 +152,11 @@ function handleEditProperty(): void {
                 <p class="font-mono text-lg font-extrabold text-mist-200">
                     {{ formatIDR(totalYearRevenue) }}
                 </p>
-                <p class="flex items-center gap-1 text-xs">
-                    <span
-                        class="flex items-center gap-0.5 font-medium"
-                        :class="growthClass">
-                        <component
-                            :is="growthIcon"
-                            class="-ml-0.5"
-                            :size="9"
-                            :stroke-width="3" />
-                        {{ formatIDR(Math.abs(totalPayout)) }}
+                <p class="text-xs">
+                    <span class="font-medium text-emerald-400">
+                        + {{ formatIDR(Math.abs(totalPayout)) }}
                     </span>
-                    <span class="text-mist-500">this month</span>
+                    <span class="text-mist-500"> this month</span>
                 </p>
             </div>
         </div>
@@ -381,7 +359,7 @@ function handleEditProperty(): void {
                     label="Add Booking"
                     @click="handleAddBooking(id)">
                     <template #icon>
-                        <Plus :stroke-width="3" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>

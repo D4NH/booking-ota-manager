@@ -49,6 +49,15 @@ const activeData = computed<GoldSummaryData>(() => {
         brands: acc?.brands || [],
     };
 });
+const growthState = computed<{ className: string }>(() => {
+    const pct = activeData.value.pnl;
+
+    if (pct > 0) {
+        return { className: 'text-amber-300' };
+    }
+    return { className: 'text-rose-400' };
+});
+const growthClass = computed(() => growthState.value.className);
 
 function openAddGoldModal(): void {
     editingGoldItem.value = null;
@@ -111,7 +120,7 @@ function handleCloseModal(): void {
                         @click="openAddGoldModal">
                         <span
                             class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-mist-700">
-                            <Plus :stroke-width="3" />
+                            <Plus />
                             Add Gold
                         </span>
                     </button>
@@ -120,9 +129,9 @@ function handleCloseModal(): void {
 
             <div v-if="activeView === 'info'">
                 <div
-                    class="relative mb-4 space-y-5 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
+                    class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
                     <div class="flex items-start justify-between">
-                        <div class="text-xs">
+                        <div class="space-y-1 text-xs">
                             <span class="block tracking-wider text-mist-400 uppercase">
                                 {{ activeData.label }}
                             </span>
@@ -130,7 +139,7 @@ function handleCloseModal(): void {
                                 {{ activeData.brands.map((b) => b.brand).join(' / ') || 'None' }}
                             </span>
                         </div>
-                        <div class="text-right">
+                        <div class="space-y-1 text-right">
                             <div
                                 class="flex items-center justify-end gap-1.5 text-xs text-mist-400">
                                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
@@ -176,7 +185,7 @@ function handleCloseModal(): void {
                         </div>
                     </div>
 
-                    <div class="flex items-baseline justify-between font-mono">
+                    <div class="flex items-center justify-between font-mono">
                         <div>
                             <span class="block text-xs tracking-wider text-mist-400 uppercase">
                                 Current Valuation
@@ -197,20 +206,20 @@ function handleCloseModal(): void {
                     </div>
 
                     <div
-                        class="grid grid-cols-2 border-t border-mist-700/60 pt-2.5 font-mono text-xs">
-                        <div>
-                            <span class="mb-1 block text-xs text-mist-400">Cost Basis:</span>
+                        class="flex justify-between border-t border-mist-700/60 pt-4 font-mono text-xs">
+                        <div class="space-y-1">
+                            <span class="block text-mist-400">Cost Basis:</span>
                             <span class="font-semibold text-mist-300">
                                 {{ formatIDR(activeData.costBasis) }}
                             </span>
                         </div>
-                        <div class="text-right">
-                            <span class="mb-1 block text-xs text-mist-400">Unrealized P&L:</span>
+                        <div class="space-y-1 text-right">
+                            <span class="block text-mist-400">Unrealized P&L:</span>
                             <span
-                                class="font-semibold whitespace-nowrap"
-                                :class="activeData.pnl >= 0 ? 'text-amber-300' : 'text-rose-400'">
-                                {{ activeData.pnl >= 0 ? '+' : ''
-                                }}{{ formatIDR(activeData.pnl) }} ({{ activeData.pnlPct }}%)
+                                class="flex items-center gap-1 font-semibold"
+                                :class="growthClass">
+                                {{ activeData.pnl >= 0 ? '+' : '-' }}
+                                {{ formatIDR(Math.abs(activeData.pnl)) }}
                             </span>
                         </div>
                     </div>

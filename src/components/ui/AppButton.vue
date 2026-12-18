@@ -53,7 +53,7 @@ const COLOR_PALETTES = {
         icon: { text: 'text-mist-400', hover: 'hover:text-mist-200' },
     },
     blue: {
-        primary: { bg: 'bg-blue-600', text: 'text-white', hover: 'hover:bg-blue-500' },
+        primary: { bg: 'bg-blue-500', text: 'text-white', hover: 'hover:bg-blue-400' },
         outline: {
             bg: 'bg-transparent',
             text: 'text-blue-400',
@@ -112,7 +112,7 @@ const currentVariantConfig = computed<StyleTokens>(() => {
 const buttonClass = computed<string>(() => {
     const base =
         'inline-flex items-center gap-2 cursor-pointer rounded-sm transition font-semibold text-xs select-none';
-    const spacing = variant === 'icon' ? 'p-1.5' : slots.icon ? 'py-2 pl-2.5 pr-3' : 'py-2 px-3';
+    const spacing = variant === 'icon' ? 'p-1.5' : slots.icon ? 'py-2 pl-2 pr-3' : 'py-2 px-3';
     const disabledClass = disabled ? 'disabled:cursor-not-allowed disabled:opacity-50' : '';
     const layoutClass = fullWidth ? 'w-full justify-center' : 'justify-center';
     const hoverClass = !disabled ? currentVariantConfig.value.hover : '';

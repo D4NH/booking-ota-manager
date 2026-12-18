@@ -36,8 +36,8 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div
-            class="flex justify-between space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
-            <div>
+            class="flex justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-1">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Income
                 </h3>

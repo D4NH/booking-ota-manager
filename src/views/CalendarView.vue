@@ -140,7 +140,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
                 label="Add Booking"
                 @click="handleAddBooking">
                 <template #icon>
-                    <Plus :stroke-width="3" />
+                    <Plus />
                 </template>
             </AppButton>
         </div>

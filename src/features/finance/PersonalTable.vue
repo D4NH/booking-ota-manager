@@ -263,7 +263,7 @@ function handleCloseModal(): void {
                     label="Add Record"
                     @click="openAddModal">
                     <template #icon>
-                        <Plus :stroke-width="3" />
+                        <Plus />
                     </template>
                 </AppButton>
             </div>
@@ -329,13 +329,17 @@ function handleCloseModal(): void {
                             </div>
                         </td>
                         <td class="px-4 py-2.5 text-right font-mono text-xs font-medium">
-                            <span
-                                :class="
-                                    item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
-                                ">
-                                {{ item.type === 'income' ? '+' : '-' }}
-                            </span>
-                            {{ formatIDR(item.amount) }}
+                            <div class="flex items-center gap-1">
+                                <span
+                                    :class="
+                                        item.type === 'income'
+                                            ? 'text-emerald-400'
+                                            : 'text-rose-400'
+                                    ">
+                                    {{ item.type === 'income' ? '+' : '-' }}
+                                </span>
+                                {{ formatIDR(item.amount) }}
+                            </div>
                         </td>
                         <td class="h-7 px-2 py-2.5">
                             <div class="flex items-center justify-end">
