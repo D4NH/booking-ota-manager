@@ -54,8 +54,9 @@ const growthClass = computed(() => growthState.value.className);
             </p>
             <p class="flex items-center gap-1 text-xs">
                 <GrowthBadge
-                    :value="metrics.revenueAfterDrawsGrowthPct"
-                    invert />
+                    :value="metrics.expenseGrowthPct"
+                    invert
+                    invert-arrows />
                 <span class="text-mist-500">vs last month</span>
             </p>
         </div>
