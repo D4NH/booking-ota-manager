@@ -101,12 +101,9 @@ const maturity = computed(() =>
                         </div>
                     </div>
                     <div class="text-right">
-                        <div class="text-sm text-teal-400">
-                            <span>+</span>
-                            <span class="ml-1 font-semibold">
-                                {{ formatIDR(activeData.monthlyNet) }}/mo
-                            </span>
-                        </div>
+                        <span class="block text-sm font-semibold text-teal-400">
+                            {{ formatIDR(activeData.monthlyNet) }}/mo
+                        </span>
                         <span class="text-xs text-mist-400">Net after 10% tax</span>
                     </div>
                 </div>

@@ -218,7 +218,7 @@ function handleCloseModal(): void {
                             <span
                                 class="flex items-center gap-1 font-semibold"
                                 :class="growthClass">
-                                {{ activeData.pnl >= 0 ? '+' : '-' }}
+                                <span>{{ activeData.pnl >= 0 ? '+' : '-' }}</span>
                                 {{ formatIDR(Math.abs(activeData.pnl)) }}
                             </span>
                         </div>

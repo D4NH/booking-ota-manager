@@ -161,6 +161,9 @@ const activeLoans = computed<OwnerLoanSummary[]>(() => {
     return result;
 });
 
+function isPositiveAmount(item: { type: string; amount: number }): boolean {
+    return (item.type === 'income') !== Number(item.amount) < 0;
+}
 function matchLoanAccount(raw: string | undefined, activeAccount: LoanAccount): LoanAccount | null {
     const clean = (raw || '').trim();
     if (!clean) return null;
@@ -329,16 +332,16 @@ function handleCloseModal(): void {
                             </div>
                         </td>
                         <td class="px-4 py-2.5 text-right font-mono text-xs font-medium">
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center justify-end gap-1">
                                 <span
                                     :class="
-                                        item.type === 'income'
+                                        isPositiveAmount(item)
                                             ? 'text-emerald-400'
                                             : 'text-rose-400'
                                     ">
-                                    {{ item.type === 'income' ? '+' : '-' }}
+                                    {{ isPositiveAmount(item) ? '+' : '-' }}
                                 </span>
-                                {{ formatIDR(item.amount) }}
+                                {{ formatIDR(Math.abs(item.amount)) }}
                             </div>
                         </td>
                         <td class="h-7 px-2 py-2.5">
