@@ -65,7 +65,7 @@ const projectedRevenue = computed(() => {
             <!-- Metric Highlight & Pacing Badge -->
             <div class="flex items-center justify-between">
                 <div class="flex flex-col space-y-1">
-                    <div class="flex items-end gap-1">
+                    <div class="flex items-baseline gap-1">
                         <span class="text-md font-mono font-bold">
                             {{ formatIDR(currentRevenue) }}
                         </span>

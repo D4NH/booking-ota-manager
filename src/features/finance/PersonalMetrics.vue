@@ -53,7 +53,7 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
             <div
                 v-if="owner !== 'Shared'"
                 class="space-y-0.5 text-right">
-                <p class="text-[10px] text-mist-400">Property Share (15%)</p>
+                <p class="text-[10px] text-mist-400">Property Payout</p>
                 <p class="font-mono text-xs font-bold text-mist-200">
                     {{ formatIDR(metrics.propertyShare15Pct) }}
                 </p>

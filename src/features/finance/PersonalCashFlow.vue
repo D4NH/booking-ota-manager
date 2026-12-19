@@ -280,7 +280,8 @@ function handleSelectMonth(targetMonthStr: string): void {
                     </span>
                 </div>
 
-                <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between">
+                <div
+                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-mist-300">
                     <div
                         v-if="hoveredIndex !== null && barGroups[hoveredIndex]"
                         :style="{
@@ -293,33 +294,44 @@ function handleSelectMonth(targetMonthStr: string): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
-                        <div class="border-b border-mist-800 pb-0.5 text-xs text-mist-400">
+                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        <div class="text-mist-400">
                             {{ barGroups[hoveredIndex]!.tooltipLabel }}
                         </div>
-                        <div class="flex justify-between gap-3 text-emerald-400">
-                            <span>Income:</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                Income:
+                            </span>
                             <span class="font-bold">
                                 {{ formatIDR(barGroups[hoveredIndex]!.income) }}
                             </span>
                         </div>
-                        <div class="flex justify-between gap-3 text-rose-400">
-                            <span>Expenses:</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                                Expenses:
+                            </span>
                             <span class="font-bold">
                                 {{ formatIDR(barGroups[hoveredIndex]!.expenses) }}
                             </span>
                         </div>
                         <div
-                            class="flex justify-between gap-3 border-t border-mist-800/80 pt-0.5 text-mist-300">
-                            <span>Net:</span>
-                            <span
-                                :class="
-                                    barGroups[hoveredIndex]!.netMargin < 0
-                                        ? 'text-rose-400'
-                                        : 'text-mist-300'
-                                ">
-                                {{ formatIDR(barGroups[hoveredIndex]!.netMargin) }}
+                            class="flex justify-between gap-3 border-t border-mist-800/80 pt-1 text-mist-300">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-mist-300" />
+                                Net:
                             </span>
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    v-if="barGroups[hoveredIndex]!.netMargin < 0"
+                                    class="font-bold text-rose-400">
+                                    -
+                                </span>
+                                <span class="font-bold">
+                                    {{ formatIDR(Math.abs(barGroups[hoveredIndex]!.netMargin)) }}
+                                </span>
+                            </div>
                         </div>
                     </div>
 

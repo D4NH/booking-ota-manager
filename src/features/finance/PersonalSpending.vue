@@ -410,7 +410,8 @@ function setViewMode(mode: ViewMode): void {
                     </span>
                 </div>
 
-                <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between">
+                <div
+                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-mist-300">
                     <div
                         v-if="hoveredIndex !== null"
                         :style="{ left: `${(hoveredIndex / (MAX_CALENDAR_DAYS - 1)) * 100}%` }"
@@ -422,18 +423,24 @@ function setViewMode(mode: ViewMode): void {
                                   : '-translate-x-1/2',
                         ]"
                         class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
-                        <div class="border-b border-mist-800 pb-0.5 text-[11px] text-mist-400">
-                            Day {{ hoveredIndex + 1 }} of Month
-                        </div>
-                        <div class="flex justify-between gap-3 text-emerald-400">
-                            <span>This Month:</span>
-                            <span class="font-bold">
+                        <div class="text-mist-400">Day {{ hoveredIndex + 1 }}</div>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                This month:
+                            </span>
+                            <span class="font-bold text-mist-300">
                                 {{ formatIDR(currentPoints[hoveredIndex] ?? 0) }}
                             </span>
                         </div>
-                        <div class="flex justify-between gap-3 text-mist-400">
-                            <span>Last Month:</span>
-                            <span>{{ formatIDR(previousPoints[hoveredIndex] ?? 0) }}</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-mist-400" />
+                                Last month:
+                            </span>
+                            <span class="font-bold text-mist-300">{{
+                                formatIDR(previousPoints[hoveredIndex] ?? 0)
+                            }}</span>
                         </div>
                     </div>
 

@@ -45,7 +45,7 @@ interface MappedActiveLoan extends ActiveLoan {
 }
 
 const DEFAULT_PERSONAL_CATEGORY = 'Food & Drinks';
-const DEFAULT_SHARED_CATEGORY = 'House';
+const DEFAULT_SHARED_CATEGORY = 'Groceries';
 const FLEXIBLE_TYPE_CATEGORIES = new Set<string>(['loan', 'other', 'creditcard', 'investments']);
 const SAVINGS_INSTITUTION_OPTIONS: SelectOption[] = [
     { label: 'BCA', value: 'BCA' },

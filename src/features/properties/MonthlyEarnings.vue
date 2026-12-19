@@ -224,7 +224,8 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                     </span>
                 </div>
 
-                <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between">
+                <div
+                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-mist-300">
                     <div
                         v-if="hoveredIndex !== null && currentCoords[hoveredIndex]"
                         :style="{ left: `${(currentCoords[hoveredIndex]!.x / SVG_WIDTH) * 100}%` }"
@@ -239,14 +240,20 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                         <div class="text-mist-400">
                             {{ activeLabels[hoveredIndex] }}
                         </div>
-                        <div class="flex justify-between gap-3 text-lime-400">
-                            <span>Current:</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-lime-400" />
+                                Current:
+                            </span>
                             <span class="font-bold">
                                 {{ formatIDR(currentPoints[hoveredIndex] ?? 0) }}
                             </span>
                         </div>
                         <div class="flex justify-between gap-3">
-                            <span>Previous:</span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-mist-400" />
+                                Previous:
+                            </span>
                             <span class="font-bold">
                                 {{ formatIDR(previousPoints[hoveredIndex] ?? 0) }}
                             </span>

@@ -40,7 +40,7 @@ const CATEGORY_OPTIONS: readonly string[] = [
     'Furniture',
     'Taxes, Permits & Insurance',
     'Supplies',
-    'Other',
+    'Miscellaneous',
 ];
 
 const { itemToEdit = null, defaultPropertyId = 'piyungan' } = defineProps<Props>();

@@ -5,12 +5,12 @@ import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { normalizeDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
-
 import CardTitle from '@/components/CardTitle.vue';
 
 interface NetWorthPoint {
     monthStr: string;
     label: string;
+    tooltipLabel: string;
     liquidSavings: number;
     sbnPrincipal: number;
     goldValuation: number;
@@ -41,7 +41,7 @@ const chartPlotHeight = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
 
 const financeStore = useFinanceStore();
 const {
-    personalFinances,
+    dynamicSavingsTransactions,
     sharedFinances,
     sbnInvestments,
     goldAssets,
@@ -74,71 +74,91 @@ const monthsToInspect = computed<string[]>(() => {
     }
     return list;
 });
+const savingsDeltaByMonth = computed<Map<string, number>>(() => {
+    const map = new Map<string, number>();
+
+    const personalSavingsTxs = dynamicSavingsTransactions.value;
+    for (let i = 0; i < personalSavingsTxs.length; i++) {
+        const tx = personalSavingsTxs[i];
+        if (!tx?.date) continue;
+        const cycle = toMonthKey(tx.date);
+        map.set(cycle, (map.get(cycle) ?? 0) + (Number(tx.amount) || 0));
+    }
+
+    const shared = sharedFinances.value;
+    for (let i = 0; i < shared.length; i++) {
+        const item = shared[i];
+        if (!item?.date || item.category?.toLowerCase().trim() !== 'savings') continue;
+        const cycle = toMonthKey(item.date);
+        map.set(cycle, (map.get(cycle) ?? 0) + (Number(item.amount) || 0));
+    }
+
+    return map;
+});
+const goldGramsDeltaByMonth = computed<Map<string, number>>(() => {
+    const map = new Map<string, number>();
+    const list = goldAssets.value;
+
+    for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        if (!g?.purchaseDate) continue;
+        const cycle = toMonthKey(g.purchaseDate);
+        map.set(cycle, (map.get(cycle) ?? 0) + (Number(g.weightGrams) || 0));
+    }
+
+    return map;
+});
 const trajectoryData = computed<NetWorthPoint[]>(() => {
-    const personal = personalFinances.value || [];
-    const shared = sharedFinances.value || [];
-    const sbnList = sbnInvestments.value || [];
-    const goldList = goldAssets.value || [];
+    const isYtd = activeView.value === 'YTD';
+    const cycles = monthsToInspect.value;
+    if (!cycles.length) return [];
+
+    const firstCycle = cycles[0]!;
+    const sbnList = sbnInvestments.value;
     const goldPrice = currentGoldPricePerGram.value || 0;
 
-    return monthsToInspect.value.map((cycle) => {
-        let cumulativeSavings = 0;
+    let baseSavings = 0;
+    savingsDeltaByMonth.value.forEach((delta, cycle) => {
+        if (cycle < firstCycle) baseSavings += delta;
+    });
 
-        const processSavingsItem = (item: {
-            date?: string;
-            category?: string;
-            amount?: number;
-        }): void => {
-            if (!item?.date) return;
-            const itemDate = normalizeDate(item.date);
-            if (itemDate.slice(0, 7) > cycle) return;
-            if (item.category?.toLowerCase().trim() === 'savings') {
-                cumulativeSavings += Number(item.amount) || 0;
-            }
-        };
+    let baseGoldGrams = 0;
+    goldGramsDeltaByMonth.value.forEach((grams, cycle) => {
+        if (cycle < firstCycle) baseGoldGrams += grams;
+    });
 
-        for (let i = 0; i < personal.length; i++) {
-            const p = personal[i];
-            if (p) processSavingsItem(p);
-        }
-        for (let i = 0; i < shared.length; i++) {
-            const s = shared[i];
-            if (s) processSavingsItem(s);
-        }
+    let runningSavings = baseSavings;
+    let runningGoldGrams = baseGoldGrams;
+
+    return cycles.map((cycle): NetWorthPoint => {
+        runningSavings += savingsDeltaByMonth.value.get(cycle) ?? 0;
+        runningGoldGrams += goldGramsDeltaByMonth.value.get(cycle) ?? 0;
 
         let activeSbn = 0;
         for (let i = 0; i < sbnList.length; i++) {
             const b = sbnList[i];
             if (!b || !b.active) continue;
-            const issueCycle = b.issueDate ? normalizeDate(b.issueDate).slice(0, 7) : '0000-00';
-            const maturityCycle = b.maturityDate
-                ? normalizeDate(b.maturityDate).slice(0, 7)
-                : '9999-99';
+            const issueCycle = b.issueDate ? toMonthKey(b.issueDate) : '0000-00';
+            const maturityCycle = b.maturityDate ? toMonthKey(b.maturityDate) : '9999-99';
             if (issueCycle <= cycle && maturityCycle >= cycle) {
                 activeSbn += Number(b.principalAmount) || 0;
             }
         }
 
-        let cumulativeGoldGrams = 0;
-        for (let i = 0; i < goldList.length; i++) {
-            const g = goldList[i];
-            if (!g?.purchaseDate) continue;
-            const buyCycle = normalizeDate(g.purchaseDate).slice(0, 7);
-            if (buyCycle <= cycle) {
-                cumulativeGoldGrams += Number(g.weightGrams) || 0;
-            }
-        }
-        const goldValuation = Math.round(cumulativeGoldGrams * goldPrice);
-        const totalNetWorth = Math.max(0, cumulativeSavings) + activeSbn + goldValuation;
+        const liquidSavings = Math.max(0, runningSavings);
+        const goldValuation = Math.round(runningGoldGrams * goldPrice);
+        const totalNetWorth = liquidSavings + activeSbn + goldValuation;
+
         const [y, m] = cycle.split('-');
         const monthIdx = Number(m) - 1;
-        const shortMonth = MONTH_NAMES_SHORT[monthIdx] || m;
-        const label = `${shortMonth} ${y?.slice(2)}`;
+        const shortMonth = MONTH_NAMES_SHORT[monthIdx] || m || cycle;
+        const tooltipLabel = `${shortMonth} ${y?.slice(2) ?? ''}`.trim();
 
         return {
             monthStr: cycle,
-            label,
-            liquidSavings: Math.max(0, cumulativeSavings),
+            label: isYtd ? shortMonth : tooltipLabel,
+            tooltipLabel,
+            liquidSavings,
             sbnPrincipal: activeSbn,
             goldValuation,
             totalNetWorth,
@@ -151,6 +171,7 @@ const currentMonthPoint = computed<NetWorthPoint>(() => {
         trajectoryData.value[trajectoryData.value.length - 1] || {
             monthStr: selectedMonth.value,
             label: selectedMonth.value,
+            tooltipLabel: selectedMonth.value,
             liquidSavings: 0,
             sbnPrincipal: 0,
             goldValuation: 0,
@@ -159,30 +180,34 @@ const currentMonthPoint = computed<NetWorthPoint>(() => {
     );
 });
 const maxVal = computed<number>(() => {
+    const points = trajectoryData.value;
     let highest = 0;
-    trajectoryData.value.forEach((d) => {
-        if (d.totalNetWorth > highest) highest = d.totalNetWorth;
-    });
+
+    for (let i = 0; i < points.length; i++) {
+        const point = points[i];
+        if (point && point.totalNetWorth > highest) {
+            highest = point.totalNetWorth;
+        }
+    }
+
     if (highest <= 0) return 50_000_000;
     const step = highest > 100_000_000 ? 50_000_000 : 10_000_000;
     return Math.ceil(highest / step) * step;
 });
 const yAxisTicks = computed<YAxisTick[]>(() => {
     const max = maxVal.value;
-    const step = max / 4;
+    const mid = max / 2;
+
     return [
         {
             value: max,
             y: PADDING_TOP,
-            label:
-                max >= 1_000_000
-                    ? `${(max / 1_000_000).toFixed(0)}jt`
-                    : `${(max / 1_000).toFixed(0)}rb`,
+            label: formatAxisTick(max),
         },
         {
-            value: step * 2,
+            value: mid,
             y: PADDING_TOP + chartPlotHeight / 2,
-            label: `${((step * 2) / 1_000_000).toFixed(0)}jt`,
+            label: formatAxisTick(mid),
         },
         {
             value: 0,
@@ -192,13 +217,16 @@ const yAxisTicks = computed<YAxisTick[]>(() => {
     ];
 });
 const coordinates = computed<SvgCoordinatePoint[]>(() => {
-    const len = trajectoryData.value.length;
+    const points = trajectoryData.value;
+    const len = points.length;
     if (len === 0) return [];
+
+    const max = maxVal.value;
     const stepX = chartPlotWidth / Math.max(1, len - 1);
 
-    return trajectoryData.value.map((point, i) => {
+    return points.map((point, i) => {
         const x = PADDING_LEFT + i * stepX;
-        const normalizedY = maxVal.value > 0 ? point.totalNetWorth / maxVal.value : 0;
+        const normalizedY = max > 0 ? point.totalNetWorth / max : 0;
         const y = PADDING_TOP + (1 - normalizedY) * chartPlotHeight;
         return { x, y, val: point.totalNetWorth, point };
     });
@@ -213,6 +241,19 @@ const areaPath = computed<string>(() => {
     return `${line} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
 });
 
+function toMonthKey(dateStr: string): string {
+    if (dateStr.length >= 7 && dateStr[4] === '-') {
+        return dateStr.slice(0, 7);
+    }
+    return normalizeDate(dateStr).slice(0, 7);
+}
+function formatAxisTick(value: number): string {
+    if (value <= 0) return '0';
+    if (value >= 1_000_000) {
+        return `${Number((value / 1_000_000).toFixed(1))}jt`;
+    }
+    return `${Math.round(value / 1_000)}rb`;
+}
 function generateSmoothPath(points: { x: number; y: number }[]): string {
     if (!points.length) return '';
     if (points.length === 1) return `M ${points[0]!.x} ${points[0]!.y}`;
@@ -225,6 +266,10 @@ function generateSmoothPath(points: { x: number; y: number }[]): string {
         path += ` C ${controlX} ${p0.y}, ${controlX} ${p1.y}, ${p1.x} ${p1.y}`;
     }
     return path;
+}
+function setActiveView(view: '6M' | 'YTD'): void {
+    activeView.value = view;
+    hoveredIndex.value = null;
 }
 function handleSelectMonth(targetMonthStr: string): void {
     financeStore.selectedMonth = targetMonthStr;
@@ -255,10 +300,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
-                    @click="
-                        activeView = '6M';
-                        hoveredIndex = null;
-                    ">
+                    @click="setActiveView('6M')">
                     6 Months
                 </button>
                 <button
@@ -269,10 +311,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
-                    @click="
-                        activeView = 'YTD';
-                        hoveredIndex = null;
-                    ">
+                    @click="setActiveView('YTD')">
                     Full Year
                 </button>
             </div>
@@ -307,7 +346,8 @@ function handleSelectMonth(targetMonthStr: string): void {
                     </span>
                 </div>
 
-                <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between">
+                <div
+                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-mist-300">
                     <div
                         v-if="hoveredIndex !== null && coordinates[hoveredIndex]"
                         :style="{ left: `${(coordinates[hoveredIndex]!.x / SVG_WIDTH) * 100}%` }"
@@ -318,34 +358,43 @@ function handleSelectMonth(targetMonthStr: string): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
-                        <div class="border-b border-mist-800 pb-0.5 text-xs text-mist-400">
-                            {{ coordinates[hoveredIndex]!.point.label }}
+                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        <div class="text-mist-400">
+                            {{ coordinates[hoveredIndex]!.point.tooltipLabel }}
                         </div>
-                        <div class="flex justify-between gap-3 text-amber-400">
-                            <span>Gold Value:</span>
-                            <span>{{
-                                formatIDR(coordinates[hoveredIndex]!.point.goldValuation)
-                            }}</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                                Gold:
+                            </span>
+                            <span>
+                                {{ formatIDR(coordinates[hoveredIndex]!.point.goldValuation) }}
+                            </span>
                         </div>
-                        <div class="flex justify-between gap-3 text-blue-400">
-                            <span>Savings:</span>
-                            <span>{{
-                                formatIDR(coordinates[hoveredIndex]!.point.liquidSavings)
-                            }}</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-blue-400" />
+                                Savings:
+                            </span>
+                            <span>
+                                {{ formatIDR(coordinates[hoveredIndex]!.point.liquidSavings) }}
+                            </span>
                         </div>
-                        <div class="flex justify-between gap-3 text-teal-400">
-                            <span>SBN:</span>
-                            <span>{{
-                                formatIDR(coordinates[hoveredIndex]!.point.sbnPrincipal)
-                            }}</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                <span class="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                                SBN:
+                            </span>
+                            <span>
+                                {{ formatIDR(coordinates[hoveredIndex]!.point.sbnPrincipal) }}
+                            </span>
                         </div>
                         <div
-                            class="flex justify-between gap-3 border-t border-mist-800/80 pt-0.5 font-bold">
+                            class="flex justify-between gap-3 border-t border-mist-800/80 pt-2 font-bold">
                             <span>Net Worth:</span>
-                            <span>{{
-                                formatIDR(coordinates[hoveredIndex]!.point.totalNetWorth)
-                            }}</span>
+                            <span>
+                                {{ formatIDR(coordinates[hoveredIndex]!.point.totalNetWorth) }}
+                            </span>
                         </div>
                     </div>
 
@@ -450,7 +499,8 @@ function handleSelectMonth(targetMonthStr: string): void {
                         </svg>
                     </div>
 
-                    <div class="mt-2 flex justify-between text-xs text-mist-500 select-none">
+                    <div
+                        class="mt-2 flex justify-between text-[10px] text-mist-500 select-none sm:text-xs">
                         <span
                             v-for="(pt, idx) in coordinates"
                             :key="pt.point.monthStr"
