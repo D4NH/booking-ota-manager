@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Plus, X, Zap } from '@lucide/vue';
+import { Zap } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
-import { useFinanceSync } from '@/composables/useFinanceSync';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { Booking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
-import { formatDate, getCurrentDate, normalizeDate } from '@/utils/date';
+import { formatDate, normalizeDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
-import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
-import DatePicker from '@/components/ui/DatePicker.vue';
-import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
     propertyId?: PropertyId;
@@ -71,8 +67,6 @@ interface ReadingStats {
     latestKnownBalance: number | null;
 }
 
-const DEFAULT_TOPUP_KWH = 272;
-const DEFAULT_TOPUP_COST = 500_000;
 const REGEX_PLN_TAG = /\[PLN:\s*([\d.]+)\s*kWh(?:\s*\|\s*prev:\s*([\d.]+)\s*kWh)?\]/i;
 const SVG_WIDTH = 600;
 const SVG_HEIGHT = 160;
@@ -89,7 +83,6 @@ const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const { bookings } = storeToRefs(bookingStore);
 const { sheetPropertyFinances, meterReadings, selectedMonth } = storeToRefs(financeStore);
-const { addPropertyTransaction } = useFinanceSync();
 useEscapeKey(closeTopUpModal, {
     enabled: () => isModalOpen.value,
     disabled: () => isSubmitting.value,
@@ -100,11 +93,6 @@ const activeView = ref<'6M' | 'YTD'>('6M');
 const hoveredIndex = ref<number | null>(null);
 const isModalOpen = ref<boolean>(false);
 const isSubmitting = ref<boolean>(false);
-const formDate = ref<string>(getCurrentDate());
-const formRemainingKwh = ref<number | ''>('');
-const formAddedKwh = ref<number | ''>(DEFAULT_TOPUP_KWH);
-const formCostIdr = ref<number | ''>(DEFAULT_TOPUP_COST);
-const formNotes = ref<string>('');
 
 const activeYear = computed<string>(() => selectedMonth.value.slice(0, 4));
 const checkoutBookingByDate = computed<Map<string, Booking>>(() => {
@@ -352,14 +340,6 @@ const bars = computed<BarItem[]>(() => {
         };
     });
 });
-const canSubmit = computed<boolean>(
-    () =>
-        !isSubmitting.value &&
-        Boolean(formDate.value) &&
-        (formRemainingKwh.value === '' || Number(formRemainingKwh.value) >= 0) &&
-        Number(formAddedKwh.value) > 0 &&
-        Number(formCostIdr.value) > 0
-);
 
 function toIsoDate(raw: string): string {
     if (raw.length >= 10 && raw[4] === '-') {
@@ -420,46 +400,8 @@ function setActiveView(view: '6M' | 'YTD'): void {
     activeView.value = view;
     hoveredIndex.value = null;
 }
-function openTopUpModal(): void {
-    formDate.value = getCurrentDate();
-    formRemainingKwh.value = '';
-    formAddedKwh.value = DEFAULT_TOPUP_KWH;
-    formCostIdr.value = DEFAULT_TOPUP_COST;
-    formNotes.value = '';
-    isModalOpen.value = true;
-}
 function closeTopUpModal(): void {
     isModalOpen.value = false;
-}
-async function handleSubmitTopUp(): Promise<void> {
-    if (!canSubmit.value) return;
-
-    isSubmitting.value = true;
-    try {
-        const added = Number(formAddedKwh.value);
-        const cost = Number(formCostIdr.value);
-        const extraNote = formNotes.value.trim();
-        const tag =
-            formRemainingKwh.value !== ''
-                ? `[PLN: ${added}kWh | prev: ${Number(formRemainingKwh.value)}kWh]`
-                : `[PLN: ${added}kWh]`;
-        const notes = extraNote ? `${tag} ${extraNote}` : tag;
-
-        const success = await addPropertyTransaction({
-            propertyId,
-            type: 'expense',
-            category: 'Utilities',
-            amount: cost,
-            date: formDate.value,
-            notes,
-        });
-
-        if (success) {
-            closeTopUpModal();
-        }
-    } finally {
-        isSubmitting.value = false;
-    }
 }
 </script>
 
@@ -533,15 +475,6 @@ async function handleSubmitTopUp(): Promise<void> {
                         1Y
                     </button>
                 </div>
-
-                <AppButton
-                    label="Top Up"
-                    color="amber"
-                    @click="openTopUpModal">
-                    <template #icon>
-                        <Plus :stroke-width="3" />
-                    </template>
-                </AppButton>
             </div>
         </div>
 
