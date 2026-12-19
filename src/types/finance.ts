@@ -35,28 +35,38 @@ export type TransactionType = 'income' | 'fixed_cost' | 'expense';
 export const CATEGORIES_PERSONAL = [
     'Creditcard',
     'Food & Drinks',
+    'Gifts',
     'Groceries',
+    'Healthcare',
+    'House',
+    'Insurance',
     'Investments',
     'Loan',
-    'Other',
+    'Miscellaneous',
     'Savings',
-    'Subscription',
+    'Shopping',
+    'Subscriptions',
     'Travel & Transport',
+    'Utilities',
 ] as const;
 
 export const CATEGORIES_SHARED = [
-    'BPJS',
-    'Electricity',
+    'Creditcard',
     'Food & Drinks',
+    'Gifts',
     'Groceries',
+    'Healthcare',
     'House',
-    'Internet',
+    'Insurance',
     'Investments',
     'Kirana',
     'Loan',
-    'Other',
-    'Subscription',
+    'Miscellaneous',
+    'Savings',
+    'Shopping',
+    'Subscriptions',
     'Travel & Transport',
+    'Utilities',
 ] as const;
 
 export type PersonalCategory = (typeof CATEGORIES_PERSONAL)[number] | (string & {});
@@ -324,4 +334,16 @@ export interface ActiveLoan {
     counterparty: string;
     direction: 'receivable' | 'payable';
     remainingBalance: number;
+}
+
+export type MeterReadingType = 'PLN' | 'Water';
+
+export interface MeterReading {
+    id: string;
+    timestamp: string;
+    date: string;
+    propertyId: string;
+    type: MeterReadingType;
+    reading: number;
+    notes?: string;
 }

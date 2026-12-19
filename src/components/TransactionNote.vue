@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { RefreshCw, ArrowRightLeft, HandCoins, PiggyBank } from '@lucide/vue';
+import { RefreshCw, ArrowRightLeft, HandCoins, PiggyBank, Zap } from '@lucide/vue';
 
 interface NoteIconRule {
     id: string;
@@ -52,6 +52,14 @@ const NOTE_RULES: readonly NoteIconRule[] = [
         className: 'text-lime-400',
         stripMatch: true,
     },
+    {
+        id: 'pln',
+        pattern: /\[PLN\b[^\]]*\]/i,
+        icon: Zap,
+        tooltip: 'Electricity Top-Up',
+        className: 'text-amber-400',
+        stripMatch: true,
+    },
 ];
 
 const { notes = '' } = defineProps<Props>();
@@ -67,7 +75,7 @@ const cleanNote = computed<string>(() => {
             text = text.replace(new RegExp(rule.pattern.source, 'gi'), '');
         }
     }
-    return text.trim();
+    return text.replace(/\s{2,}/g, ' ').trim();
 });
 </script>
 

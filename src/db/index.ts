@@ -11,6 +11,7 @@ import type {
     RecurringTemplate,
     SavingGoal,
     SbnInvestment,
+    MeterReading,
 } from '@/types/finance';
 
 export const db = new Dexie('YogyakartaRentalsDB') as Dexie & {
@@ -26,14 +27,10 @@ export const db = new Dexie('YogyakartaRentalsDB') as Dexie & {
     savingGoals: EntityTable<SavingGoal, 'id'>;
     stagedBookings: EntityTable<StagedBooking, 'id'>;
     sbnInvestments: EntityTable<SbnInvestment, 'id'>;
+    meterReadings: EntityTable<MeterReading, 'id'>;
 };
 
-db.version(1).stores({
-    properties: 'id, name',
-    bookings: 'id, propertyId, bookingId, checkIn, checkOut, status, listing',
-});
-
-db.version(7).stores({
+db.version(8).stores({
     properties: 'id, name',
     bookings: 'id, propertyId, bookingId, checkIn, checkOut, status, listing',
     propertyFinances: 'id, propertyId, type, category, date, bookingId',
@@ -46,6 +43,7 @@ db.version(7).stores({
     savingGoals: 'id, owner, priority',
     stagedBookings: 'id, propertyId, status',
     sbnInvestments: 'id, series, owner, active',
+    meterReadings: 'id, propertyId, type, date, timestamp',
 });
 
 export default db;

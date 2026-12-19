@@ -26,6 +26,8 @@ import type {
     AccountGoldBreakdown,
     PersonalOwner,
     PersonalSavings,
+    MeterReading,
+    MeterReadingType,
 } from '@/types/finance';
 
 interface GoldPriceApiResponse {
@@ -47,6 +49,7 @@ const FINANCE_SHEET_RANGES = {
     recurringTemplates: "'Recurring_Templates'!A2:L",
     savingGoals: "'Saving_Goals'!A2:G",
     sbnInvestments: "'SBN_Investments'!A2:K",
+    meterReadings: "'Meter_Readings'!A2:E",
 } as const;
 
 type FinanceSheetKey = keyof typeof FINANCE_SHEET_RANGES;
@@ -75,6 +78,30 @@ function loadCachedJson<T>(key: string, fallback: T): T {
     } catch {
         return fallback;
     }
+}
+function parseMeterTimestamp(raw: unknown): { timestamp: string; date: string } {
+    const str = String(raw ?? '').trim();
+    if (!str) return { timestamp: '', date: '' };
+
+    const timeMatch = str.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+    const date = normalizeDate(str).slice(0, 10);
+    if (!date) return { timestamp: '', date: '' };
+
+    return {
+        timestamp: timeMatch ? `${date} ${timeMatch[1]}` : date,
+        date,
+    };
+}
+function parseDecimalValue(raw: unknown): number {
+    const str = String(raw ?? '').trim();
+    if (!str) return 0;
+
+    const cleaned = str.replace(/[^0-9.,-]/g, '');
+    const normalized = cleaned.includes('.')
+        ? cleaned.replace(/,/g, '')
+        : cleaned.replace(',', '.');
+    const num = Number(normalized);
+    return Number.isNaN(num) ? 0 : num;
 }
 function getAssetBuybackValuation(
     asset: GoldAsset,
@@ -171,6 +198,7 @@ export const useFinanceStore = defineStore('finance', () => {
     const selectedMonth = ref<string>(getCurrentMonth());
     const isLoading = ref<boolean>(false);
     const error = ref<string | null>(null);
+    const meterReadings = shallowRef<MeterReading[]>([]);
 
     const previousMonth = computed<string>(() => getPreviousMonthStr(selectedMonth.value));
 
@@ -1053,17 +1081,19 @@ export const useFinanceStore = defineStore('finance', () => {
     async function loadLocalFinanceData(): Promise<void> {
         try {
             if (!db.propertyFinances) return;
-            const [pFin, persFin, sFin, trans, pSav, gold, rec, goals, sbn] = await Promise.all([
-                db.propertyFinances.toArray(),
-                db.personalFinances.toArray(),
-                db.sharedFinances.toArray(),
-                db.transfers.toArray(),
-                db.personalSavings ? db.personalSavings.toArray() : Promise.resolve([]),
-                db.goldAssets.toArray(),
-                db.recurringTemplates.toArray(),
-                db.savingGoals ? db.savingGoals.toArray() : Promise.resolve([]),
-                db.sbnInvestments ? db.sbnInvestments.toArray() : Promise.resolve([]),
-            ]);
+            const [pFin, persFin, sFin, trans, pSav, gold, rec, goals, sbn, mReadings] =
+                await Promise.all([
+                    db.propertyFinances.toArray(),
+                    db.personalFinances.toArray(),
+                    db.sharedFinances.toArray(),
+                    db.transfers.toArray(),
+                    db.personalSavings ? db.personalSavings.toArray() : Promise.resolve([]),
+                    db.goldAssets.toArray(),
+                    db.recurringTemplates.toArray(),
+                    db.savingGoals ? db.savingGoals.toArray() : Promise.resolve([]),
+                    db.sbnInvestments ? db.sbnInvestments.toArray() : Promise.resolve([]),
+                    db.meterReadings ? db.meterReadings.toArray() : Promise.resolve([]),
+                ]);
 
             sheetPropertyFinances.value = pFin;
             personalFinances.value = persFin;
@@ -1074,6 +1104,7 @@ export const useFinanceStore = defineStore('finance', () => {
             recurringTemplates.value = rec;
             savingGoals.value = goals;
             sbnInvestments.value = sbn;
+            meterReadings.value = mReadings;
         } catch (err) {
             console.error('Failed to load local finance storage:', err);
         }
@@ -1092,6 +1123,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 db.recurringTemplates,
                 db.savingGoals,
                 db.sbnInvestments,
+                db.meterReadings,
             ],
             async () => {
                 await Promise.all([
@@ -1104,6 +1136,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     db.recurringTemplates.clear(),
                     db.savingGoals.clear(),
                     db.sbnInvestments.clear(),
+                    db.meterReadings.clear(),
                 ]);
             }
         );
@@ -1118,6 +1151,7 @@ export const useFinanceStore = defineStore('finance', () => {
         recurringTemplates.value = [];
         savingGoals.value = [];
         sbnInvestments.value = [];
+        meterReadings.value = [];
     }
     async function fetchFinancialData(): Promise<void> {
         isLoading.value = true;
@@ -1311,6 +1345,33 @@ export const useFinanceStore = defineStore('finance', () => {
                     notes: String(r[6] || '').trim() || undefined,
                 }));
 
+            const parsedMeterReadings: MeterReading[] = [];
+            for (let i = 0; i < sheets.meterReadings.length; i++) {
+                const r = sheets.meterReadings[i];
+                if (!r || !r[0] || !r[1]) continue;
+
+                const { timestamp, date } = parseMeterTimestamp(r[0]);
+                const propertyId = String(r[1]).trim();
+                if (!date || !propertyId) continue;
+
+                const rawType = String(r[2] || '')
+                    .trim()
+                    .toLowerCase();
+                const type: MeterReadingType = rawType === 'water' ? 'Water' : 'PLN';
+                const reading = parseDecimalValue(r[3]);
+                const notes = String(r[4] || '').trim() || undefined;
+
+                parsedMeterReadings.push({
+                    id: `meter-${propertyId}-${type}-${timestamp}-${i}`,
+                    timestamp,
+                    date,
+                    propertyId,
+                    type,
+                    reading,
+                    notes,
+                });
+            }
+
             personalSavings.value = parsedSavings;
             sbnInvestments.value = parsedSbn;
             sheetPropertyFinances.value = parsedPropFinances;
@@ -1320,6 +1381,7 @@ export const useFinanceStore = defineStore('finance', () => {
             goldAssets.value = parsedGold;
             recurringTemplates.value = parsedRecurring;
             savingGoals.value = parsedGoals;
+            meterReadings.value = parsedMeterReadings;
 
             db.transaction(
                 'rw',
@@ -1333,6 +1395,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     db.recurringTemplates,
                     db.savingGoals,
                     db.sbnInvestments,
+                    db.meterReadings,
                 ],
                 async () => {
                     const operations: Promise<unknown>[] = [];
@@ -1384,6 +1447,12 @@ export const useFinanceStore = defineStore('finance', () => {
                                 .clear()
                                 .then(() => db.sbnInvestments.bulkPut(parsedSbn))
                         );
+                    if (parsedMeterReadings.length)
+                        operations.push(
+                            db.meterReadings
+                                .clear()
+                                .then(() => db.meterReadings.bulkPut(parsedMeterReadings))
+                        );
                     await Promise.all(operations);
                 }
             ).catch((err) => console.warn('Dexie background sync warning:', err));
@@ -1402,6 +1471,7 @@ export const useFinanceStore = defineStore('finance', () => {
         personalSavings,
         sharedFinances,
         transfers,
+        meterReadings,
         selectedMonth,
         previousMonth,
         isLoading,

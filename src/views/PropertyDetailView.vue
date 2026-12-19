@@ -34,6 +34,7 @@ import CurrentWeekView from '@/features/bookings/CurrentWeekView.vue';
 import PropertyLocationMap from '@/features/properties/PropertyLocationMap.vue';
 import MonthlyRevenuePacing from '@/features/properties/MonthlyRevenuePacing.vue';
 import ForwardBookingHorizon from '@/features/properties/ForwardBookingHorizon.vue';
+import PropertyElectricityCard from '@/features/properties/PropertyElectricityCard.vue';
 
 interface Props {
     id: PropertyId;
@@ -153,7 +154,9 @@ function handleEditProperty(): void {
                     {{ formatIDR(totalYearRevenue) }}
                 </p>
                 <p class="text-xs">
-                    <span class="font-medium text-emerald-400">
+                    <span
+                        class="font-medium"
+                        :class="totalPayout === 0 ? 'text-mist-400' : 'text-emerald-400'">
                         + {{ formatIDR(Math.abs(totalPayout)) }}
                     </span>
                     <span class="text-mist-500"> this month</span>
@@ -342,6 +345,7 @@ function handleEditProperty(): void {
                             </div>
                         </div>
                     </div>
+                    hello
                 </div>
 
                 <PropertyLocationMap :property="selectedProperty" />
@@ -372,13 +376,14 @@ function handleEditProperty(): void {
 
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:grid-rows-2">
             <UpcomingBookings
-                class="max-h-[70vh] xl:row-span-2"
+                class="max-h-[38vh]"
                 :limit="15"
                 :bookings="unitBookings"
                 :show-property="false"
                 @edit-booking="handleEditBooking" />
 
-            <!-- Property Analytics -->
+            <PropertyElectricityCard :property-id="selectedProperty.id" />
+
             <MonthlyRevenuePacing
                 :current-revenue="totalPayout"
                 :property="selectedProperty" />
