@@ -3,23 +3,43 @@ import { ref, computed, watch } from 'vue';
 import { ChevronDown, ListX } from '@lucide/vue';
 import type { Booking } from '@/types/booking';
 import { formatIDR } from '@/utils/money';
-
 import CardTitle from '@/components/CardTitle.vue';
-
-const CHANNEL_COLORS: Record<string, string> = {
-    Airbnb: '#f43f5e', // rose-500
-    'Booking.com': '#2563eb', // blue-600
-    'Tiket.com': '#06b6d4', // cyan-500
-    'Trip.com': '#6366f1', // indigo-500
-    Whatsapp: '#25D366', // lime-400
-    Other: '#71717a', // mist-500
-};
-// SVG Donut Math: radius = 38, circumference = 2 * PI * 38 ≈ 238.76
-const circumference = 238.76;
 
 interface Props {
     bookings: Booking[];
 }
+
+interface ChannelEntry {
+    name: string;
+    count: number;
+    revenue: number;
+    value: number;
+    percentage: number;
+    color: string;
+}
+
+interface ChannelStats {
+    entries: ChannelEntry[];
+    totalCount: number;
+    totalRevenue: number;
+    total: number;
+}
+
+interface DonutSegment extends ChannelEntry {
+    path: string;
+    isHovered: boolean;
+}
+
+const CENTER = 50;
+const RADIUS = 38;
+const CHANNEL_COLORS: Record<string, string> = {
+    Airbnb: '#f43f5e',
+    'Booking.com': '#2563eb',
+    'Tiket.com': '#06b6d4',
+    'Trip.com': '#6366f1',
+    Whatsapp: '#25D366',
+    Other: '#71717a',
+};
 
 const { bookings } = defineProps<Props>();
 
@@ -48,7 +68,7 @@ const selectedYear = ref<number>(
         : (yearOptions.value[0] ?? new Date().getFullYear())
 );
 
-const channelStats = computed(() => {
+const channelStats = computed<ChannelStats>(() => {
     const targetYearStr = String(selectedYear.value);
     const counts = new Map<string, number>();
     const revenues = new Map<string, number>();
@@ -71,7 +91,7 @@ const channelStats = computed(() => {
 
     const total = totalCount;
 
-    const entries = Array.from(counts.entries()).map(([name, value]) => ({
+    const entries: ChannelEntry[] = Array.from(counts.entries()).map(([name, value]) => ({
         name,
         count: value,
         revenue: revenues.get(name) ?? 0,
@@ -83,20 +103,19 @@ const channelStats = computed(() => {
     entries.sort((a, b) => b.value - a.value);
     return { entries, totalCount, totalRevenue, total };
 });
-const donutSegments = computed(() => {
+const donutSegments = computed<DonutSegment[]>(() => {
     const total = channelStats.value.total || 1;
-    let accumulatedOffset = 0;
+    let currentAngle = -90;
 
     return channelStats.value.entries.map((entry, idx) => {
-        const length = (entry.value / total) * circumference;
-        const strokeDasharray = `${length} ${circumference - length}`;
-        const strokeDashoffset = -accumulatedOffset;
-        accumulatedOffset += length;
+        const sweep = (entry.value / total) * 360;
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + sweep;
+        currentAngle = endAngle;
 
         return {
             ...entry,
-            strokeDasharray,
-            strokeDashoffset,
+            path: buildArcPath(startAngle, endAngle),
             isHovered: hoveredIndex.value === idx,
         };
     });
@@ -108,6 +127,26 @@ watch(yearOptions, (available) => {
     }
 });
 
+function polarToCartesian(angleDeg: number): { x: number; y: number } {
+    const rad = (angleDeg * Math.PI) / 180;
+    return {
+        x: CENTER + RADIUS * Math.cos(rad),
+        y: CENTER + RADIUS * Math.sin(rad),
+    };
+}
+function buildArcPath(startAngle: number, endAngle: number): string {
+    const sweep = endAngle - startAngle;
+    if (sweep >= 359.999) {
+        const top = polarToCartesian(-90);
+        const bottom = polarToCartesian(90);
+        return `M ${top.x} ${top.y} A ${RADIUS} ${RADIUS} 0 1 1 ${bottom.x} ${bottom.y} A ${RADIUS} ${RADIUS} 0 1 1 ${top.x} ${top.y}`;
+    }
+
+    const start = polarToCartesian(startAngle);
+    const end = polarToCartesian(endAngle);
+    const largeArcFlag = sweep > 180 ? 1 : 0;
+    return `M ${start.x} ${start.y} A ${RADIUS} ${RADIUS} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+}
 function clearHighlight(): void {
     hoveredIndex.value = null;
 }
@@ -121,7 +160,6 @@ function clearHighlight(): void {
                 <template #subtitle>Share breakdown by volume and gross revenue</template>
             </CardTitle>
 
-            <!-- Year Selector -->
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
@@ -141,7 +179,6 @@ function clearHighlight(): void {
             </div>
         </div>
 
-        <!-- Chart Body -->
         <div
             class="flex h-full min-h-60 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <div
@@ -157,38 +194,34 @@ function clearHighlight(): void {
                     class="relative flex h-60 w-60 shrink-0 items-center justify-center"
                     @mouseleave="clearHighlight">
                     <svg
-                        class="h-full w-full -rotate-90 transform"
+                        class="h-full w-full"
                         viewBox="0 0 100 100">
-                        <!-- Background track -->
                         <circle
-                            cx="50"
-                            cy="50"
-                            r="38"
+                            :cx="CENTER"
+                            :cy="CENTER"
+                            :r="RADIUS"
                             stroke="#1c2731"
                             stroke-width="11"
-                            fill="transparent" />
+                            fill="none"
+                            pointer-events="none" />
 
-                        <!-- Dynamic Segments -->
-                        <circle
+                        <path
                             v-for="(seg, idx) in donutSegments"
                             :key="seg.name"
-                            cx="50"
-                            cy="50"
-                            r="38"
+                            :d="seg.path"
                             :stroke="seg.color"
                             :stroke-width="seg.isHovered ? 14 : 11"
-                            fill="transparent"
-                            :stroke-dasharray="seg.strokeDasharray"
-                            :stroke-dashoffset="seg.strokeDashoffset"
-                            class="cursor-pointer transition-all duration-300"
+                            fill="none"
+                            pointer-events="stroke"
+                            class="cursor-pointer transition-[stroke-width,opacity] duration-200"
                             :class="{
                                 'opacity-100': hoveredIndex === null || seg.isHovered,
                                 'opacity-40': hoveredIndex !== null && !seg.isHovered,
                             }"
-                            @mouseenter="hoveredIndex = idx" />
+                            @mouseenter="hoveredIndex = idx"
+                            @mouseleave="clearHighlight" />
                     </svg>
 
-                    <!-- Center KPI -->
                     <div
                         class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
                         <span class="font-mono text-xl font-bold">
@@ -209,7 +242,6 @@ function clearHighlight(): void {
                     </div>
                 </div>
 
-                <!-- Breakdown List -->
                 <div class="w-full flex-1 space-y-1 overflow-y-auto">
                     <div
                         v-for="(ch, index) in channelStats.entries"
