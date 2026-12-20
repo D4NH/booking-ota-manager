@@ -271,9 +271,6 @@ function setActiveView(view: '6M' | 'YTD'): void {
     activeView.value = view;
     hoveredIndex.value = null;
 }
-function handleSelectMonth(targetMonthStr: string): void {
-    financeStore.selectedMonth = targetMonthStr;
-}
 </script>
 
 <template>
@@ -492,9 +489,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                                     :width="chartPlotWidth / Math.max(1, coordinates.length - 1)"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
-                                    class="cursor-pointer"
-                                    @mouseenter="hoveredIndex = idx"
-                                    @click="handleSelectMonth(pt.point.monthStr)" />
+                                    @mouseenter="hoveredIndex = idx" />
                             </g>
                         </svg>
                     </div>
