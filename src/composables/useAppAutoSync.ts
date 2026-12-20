@@ -58,7 +58,16 @@ const consecutiveNoChangeSyncs = ref<number>(0);
 const syncHistory = ref<SyncRunRecord[]>(loadSyncHistory());
 const lastSyncLogs = ref<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
 let hasInitialSynced = false;
-let globalTickerStarted = false;
+let globalTickerId: ReturnType<typeof setInterval> | null = null;
+
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        if (globalTickerId !== null) {
+            clearInterval(globalTickerId);
+            globalTickerId = null;
+        }
+    });
+}
 
 export interface SyncOptions {
     force?: boolean;
@@ -97,8 +106,8 @@ export function useAppAutoSync() {
         () => syncHistory.value.length > 0 && !syncHistory.value[0]!.success
     );
 
-    if (!globalTickerStarted && typeof window !== 'undefined') {
-        setInterval(() => {
+    if (globalTickerId === null && typeof window !== 'undefined') {
+        globalTickerId = setInterval(() => {
             nowTimestamp.value = Date.now();
 
             if (
@@ -110,7 +119,6 @@ export function useAppAutoSync() {
                 syncAllData({ force: false, silent: true });
             }
         }, 1000);
-        globalTickerStarted = true;
     }
 
     watch([windowFocused, visibility], ([focused, vis]) => {
@@ -309,14 +317,27 @@ export function useAppAutoSync() {
             localStorage.setItem(LAST_SYNC_KEY, String(now));
             result.success = !result.logs.some((log) => log.type === 'error');
 
-            const hasBookingChanges =
-                result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
-            const hasFinanceChanges = getFinanceSnapshotKey() !== financeKeyBefore;
-            const hasStagingChanges = stagingStore.pendingCount !== stagedCountBefore;
-            const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
+            const changedStreams: string[] = [];
+            if (result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0) {
+                changedStreams.push('bookings');
+            }
+            if (getFinanceSnapshotKey() !== financeKeyBefore) {
+                changedStreams.push('finance');
+            }
+            if (stagingStore.pendingCount !== stagedCountBefore) {
+                changedStreams.push('staging');
+            }
 
-            if (options.force || hasNewData) {
+            if (options.force || changedStreams.length > 0) {
                 consecutiveNoChangeSyncs.value = 0;
+                if (!options.force && changedStreams.length > 0) {
+                    result.logs.push({
+                        type: 'finance',
+                        bookingId: 'IDLE-RESET',
+                        guestName: `Idle counter reset (${changedStreams.join(', ')} changed)`,
+                        propertyId: 'System',
+                    });
+                }
             } else if (result.success) {
                 consecutiveNoChangeSyncs.value += 1;
 
@@ -327,6 +348,13 @@ export function useAppAutoSync() {
                         type: 'finance',
                         bookingId: 'AUTO-DISCONNECT',
                         guestName: `Disconnected from Google after ${MAX_IDLE_SYNCS} idle syncs`,
+                        propertyId: 'System',
+                    });
+                } else {
+                    result.logs.push({
+                        type: 'finance',
+                        bookingId: 'IDLE-CHECK',
+                        guestName: `No changes (${consecutiveNoChangeSyncs.value}/${MAX_IDLE_SYNCS} before disconnect)`,
                         propertyId: 'System',
                     });
                 }
