@@ -221,7 +221,7 @@ function getSegmentHeightPct(value: number): number {
                     <div
                         v-for="(row, idx) in monthlyData"
                         :key="row.label"
-                        class="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end px-1 text-mist-300"
+                        class="group relative flex h-full flex-1 flex-col items-center justify-end px-1 text-mist-300"
                         @mouseenter="hoveredIndex = idx">
                         <!-- Tooltip -->
                         <div

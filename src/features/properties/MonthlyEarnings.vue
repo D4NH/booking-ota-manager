@@ -347,7 +347,6 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                                     :width="chartPlotWidth / currentCoords.length"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
-                                    class="cursor-pointer"
                                     @mouseenter="hoveredIndex = idx" />
                             </g>
                         </svg>

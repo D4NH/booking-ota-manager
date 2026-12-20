@@ -548,7 +548,6 @@ function setViewMode(mode: ViewMode): void {
                                     :width="chartPlotWidth / MAX_CALENDAR_DAYS"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
-                                    class="cursor-pointer"
                                     @mouseenter="hoveredIndex = dayIdx - 1" />
                             </g>
                         </svg>

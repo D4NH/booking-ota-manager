@@ -628,7 +628,6 @@ function closeTopUpModal(): void {
                                     :width="bar.stepX"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
-                                    class="cursor-pointer"
                                     @mouseenter="hoveredIndex = idx" />
                             </g>
                         </svg>
