@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useGoogleSheets } from '@/composables/useGoogleSheets';
-import { useAppAutoSync } from '@/composables/useAppAutoSync';
-import type { PropertyId } from '@/types/property';
+import { computed, onMounted } from 'vue';
+import { ListCheck } from '@lucide/vue';
+import { useRoute } from 'vue-router';
 import { toast } from 'vue-toastflow';
-import { ListCheck, X } from '@lucide/vue';
+import { useAppAutoSync } from '@/composables/useAppAutoSync';
+import { useGoogleSheets } from '@/composables/useGoogleSheets';
+import type { PropertyId } from '@/types/property';
 
 interface Props {
     scope?: 'all' | 'bookings' | 'finance';
@@ -15,12 +16,17 @@ interface Props {
 const { scope = 'all', propertyId = 'all', showTimer = false } = defineProps<Props>();
 
 const { isAuthenticated, refreshAuthStatus, initAuth } = useGoogleSheets();
-const { isSyncing, isEligibleToAutoSync, formattedCountdown, lastSyncLogs, syncAllData } =
-    useAppAutoSync();
+const {
+    isSyncing,
+    isEligibleToAutoSync,
+    formattedCountdown,
+    syncHistory,
+    latestSyncFailed,
+    syncAllData,
+} = useAppAutoSync();
+const route = useRoute();
 
-const showLogModal = ref(false);
-
-const buttonLabel = computed(() => {
+const buttonLabel = computed<string>(() => {
     if (isSyncing.value) return 'Syncing...';
     if (!isAuthenticated.value) return 'Connect & Sync';
     if (scope === 'finance') return 'Sync Finances';
@@ -59,7 +65,7 @@ async function handleSync(): Promise<void> {
                 });
 
                 if (!res.success) {
-                    throw new Error('Sync was interrupted or encountered network errors.');
+                    throw new Error('Sync was interrupted or encountered errors. Check Sync Logs.');
                 }
                 return res;
             },
@@ -110,7 +116,6 @@ async function handleSync(): Promise<void> {
             <span>{{ buttonLabel }}</span>
         </button>
 
-        <!-- Cooldown / Auto-Sync Timer Badge -->
         <div
             v-if="showTimer && isAuthenticated"
             class="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] select-none"
@@ -133,96 +138,17 @@ async function handleSync(): Promise<void> {
             </span>
         </div>
 
-        <!-- Audit Log View Trigger -->
-        <button
-            v-if="lastSyncLogs.length > 0"
-            type="button"
-            class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-2.5 py-1.5 text-xs text-mist-300 transition hover:bg-mist-700"
-            title="View sync audit log"
-            @click="showLogModal = true">
+        <RouterLink
+            v-if="syncHistory.length > 0 && route.path !== '/settings/sync-logs'"
+            to="/settings/sync-logs"
+            class="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs transition"
+            :class="
+                latestSyncFailed
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                    : 'border-mist-800 bg-mist-800 text-mist-300 hover:bg-mist-700'
+            "
+            title="Open sync audit logs">
             <ListCheck />
-        </button>
-
-        <!-- Audit Log Modal -->
-        <div
-            v-if="showLogModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-            @click.self="showLogModal = false">
-            <div
-                class="flex max-h-[80vh] w-full max-w-2xl flex-col space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg">
-                <div class="flex items-center justify-between border-b border-mist-800 pb-3">
-                    <h3 class="flex items-center gap-2 text-sm font-semibold">
-                        <span>Sync Audit Diagnostics</span>
-                        <span
-                            class="rounded bg-mist-800 px-2 py-0.5 font-mono text-xs text-mist-400">
-                            {{ lastSyncLogs.length }} events
-                        </span>
-                    </h3>
-                    <button
-                        type="button"
-                        class="cursor-pointer text-base text-mist-400 hover:text-mist-100"
-                        @click="showLogModal = false">
-                        <X />
-                    </button>
-                </div>
-
-                <div class="flex-1 space-y-2 overflow-y-auto pr-1">
-                    <div
-                        v-for="(log, idx) in lastSyncLogs"
-                        :key="idx"
-                        class="space-y-1.5 rounded-xl border border-mist-800 bg-mist-950/50 p-3 text-xs">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span
-                                    class="rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
-                                    :class="[
-                                        log.type === 'imported' &&
-                                            'border border-lime-500/20 bg-lime-500/10 text-lime-400',
-                                        log.type === 'updated' &&
-                                            'border border-sky-500/20 bg-sky-500/10 text-sky-400',
-                                        log.type === 'deleted' &&
-                                            'border border-rose-500/20 bg-rose-500/10 text-rose-400',
-                                        log.type === 'finance' &&
-                                            'border border-purple-500/20 bg-purple-500/10 text-purple-400',
-                                    ]">
-                                    {{ log.type }}
-                                </span>
-                                <span class="font-semibold text-mist-200">{{ log.guestName }}</span>
-                                <span class="font-mono text-[11px] text-mist-500">
-                                    ({{ log.bookingId }})
-                                </span>
-                            </div>
-                            <span
-                                class="font-mono text-[10px] font-semibold text-mist-400 capitalize">
-                                {{ log.propertyId }}
-                            </span>
-                        </div>
-
-                        <!-- Diff Viewer -->
-                        <div
-                            v-if="log.diffs && log.diffs.length > 0"
-                            class="space-y-1 rounded-lg bg-mist-900/60 p-2 font-mono text-[11px]">
-                            <div
-                                v-for="d in log.diffs"
-                                :key="String(d.field)"
-                                class="flex items-center justify-between text-mist-300">
-                                <span class="font-semibold text-mist-400 capitalize">
-                                    {{ String(d.field) }}:
-                                </span>
-                                <div>
-                                    <span class="mr-1 text-rose-400 line-through">
-                                        {{ String(d.oldValue) || '(empty)' }}
-                                    </span>
-                                    &rarr;
-                                    <span class="ml-1 font-semibold text-lime-400">
-                                        {{ String(d.newValue) || '(empty)' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </RouterLink>
     </div>
 </template>

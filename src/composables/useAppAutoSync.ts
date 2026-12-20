@@ -4,18 +4,59 @@ import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { PROPERTY_CONFIGS, getPropertyConfig } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { PropertyId } from '@/types/property';
-import type { SyncLogEntry } from '@/types/sync';
+import type { SyncLogEntry, SyncRunRecord } from '@/types/sync';
 
 const LAST_SYNC_KEY = 'app_global_last_sync';
+const SYNC_HISTORY_KEY = 'app_sync_history';
 const SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+const SYNC_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_SYNC_HISTORY = 50;
+const MAX_IDLE_SYNCS = 3;
+
+function pruneSyncHistory(records: SyncRunRecord[]): SyncRunRecord[] {
+    const cutoff = Date.now() - SYNC_HISTORY_MAX_AGE_MS;
+    return records
+        .filter((run) => {
+            const ts = Date.parse(run.timestamp);
+            return !Number.isNaN(ts) && ts >= cutoff;
+        })
+        .slice(0, MAX_SYNC_HISTORY);
+}
+
+function saveSyncHistory(records: SyncRunRecord[]): void {
+    try {
+        localStorage.setItem(SYNC_HISTORY_KEY, JSON.stringify(records));
+    } catch (err) {
+        console.warn('Failed to persist sync history:', err);
+    }
+}
+
+function loadSyncHistory(): SyncRunRecord[] {
+    try {
+        const raw = localStorage.getItem(SYNC_HISTORY_KEY);
+        if (!raw) return [];
+
+        const parsed = JSON.parse(raw) as SyncRunRecord[];
+        const pruned = pruneSyncHistory(parsed);
+        if (pruned.length !== parsed.length) {
+            saveSyncHistory(pruned);
+        }
+        return pruned;
+    } catch {
+        return [];
+    }
+}
 
 const isSyncing = ref<boolean>(false);
 const lastSyncTime = ref<number>(Number(localStorage.getItem(LAST_SYNC_KEY)) || 0);
 const nowTimestamp = ref<number>(Date.now());
-const lastSyncLogs = ref<SyncLogEntry[]>([]);
+const consecutiveNoChangeSyncs = ref<number>(0);
+const syncHistory = ref<SyncRunRecord[]>(loadSyncHistory());
+const lastSyncLogs = ref<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
 let hasInitialSynced = false;
 let globalTickerStarted = false;
 
@@ -28,10 +69,11 @@ export interface SyncOptions {
 
 export function useAppAutoSync() {
     const bookingStore = useBookingStore();
+    const financeStore = useFinanceStore();
     const propertyStore = usePropertyStore();
     const stagingStore = useStagingStore();
     const { syncAllFinancialData } = useFinanceSync();
-    const { fetchSheetRows, isAuthenticated, refreshAuthStatus } = useGoogleSheets();
+    const { fetchSheetRows, isAuthenticated, refreshAuthStatus, logout } = useGoogleSheets();
 
     const isOnline = useOnline();
     const windowFocused = useWindowFocus();
@@ -51,12 +93,20 @@ export function useAppAutoSync() {
         const s = sec % 60;
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     });
+    const latestSyncFailed = computed<boolean>(
+        () => syncHistory.value.length > 0 && !syncHistory.value[0]!.success
+    );
 
     if (!globalTickerStarted && typeof window !== 'undefined') {
         setInterval(() => {
             nowTimestamp.value = Date.now();
 
-            if (isEligibleToAutoSync.value && !isSyncing.value && visibility.value === 'visible') {
+            if (
+                isAuthenticated.value &&
+                isEligibleToAutoSync.value &&
+                !isSyncing.value &&
+                visibility.value === 'visible'
+            ) {
                 syncAllData({ force: false, silent: true });
             }
         }, 1000);
@@ -64,12 +114,12 @@ export function useAppAutoSync() {
     }
 
     watch([windowFocused, visibility], ([focused, vis]) => {
-        if (focused && vis === 'visible') {
+        if (focused && vis === 'visible' && isAuthenticated.value) {
             syncAllData({ force: false, silent: true });
         }
     });
     watch(isOnline, (online) => {
-        if (online) {
+        if (online && isAuthenticated.value) {
             syncAllData({ force: false, silent: true });
         }
     });
@@ -77,6 +127,37 @@ export function useAppAutoSync() {
     function shouldRevalidate(): boolean {
         return isOnline.value && isEligibleToAutoSync.value;
     }
+
+    function getFinanceSnapshotKey(): string {
+        return [
+            financeStore.sheetPropertyFinances.length,
+            financeStore.personalFinances.length,
+            financeStore.sharedFinances.length,
+            financeStore.personalSavings.length,
+            financeStore.goldAssets.length,
+            financeStore.sbnInvestments.length,
+            financeStore.savingGoals.length,
+            financeStore.recurringTemplates.length,
+            financeStore.meterReadings.length,
+            financeStore.sheetPropertyFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
+            financeStore.personalFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
+            financeStore.sharedFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
+        ].join('|');
+    }
+
+    function recordSyncRun(run: SyncRunRecord): void {
+        const nextHistory = pruneSyncHistory([run, ...syncHistory.value]);
+        syncHistory.value = nextHistory;
+        lastSyncLogs.value = [...run.logs];
+        saveSyncHistory(nextHistory);
+    }
+
+    function clearSyncHistory(): void {
+        syncHistory.value = [];
+        lastSyncLogs.value = [];
+        localStorage.removeItem(SYNC_HISTORY_KEY);
+    }
+
     async function syncAllData(options: SyncOptions = {}): Promise<{
         success: boolean;
         totalImported: number;
@@ -102,10 +183,14 @@ export function useAppAutoSync() {
         }
 
         isSyncing.value = true;
+        const startedAt = Date.now();
+        const scope = options.scope || 'all';
+        const trigger: 'auto' | 'manual' = options.force ? 'manual' : 'auto';
         const currentYear = new Date().getFullYear();
+        const financeKeyBefore = getFinanceSnapshotKey();
+        const stagedCountBefore = stagingStore.pendingCount;
 
         try {
-            const scope = options.scope || 'all';
             const syncsBookings = scope === 'all' || scope === 'bookings';
             const tasks: Promise<unknown>[] = [];
 
@@ -189,13 +274,23 @@ export function useAppAutoSync() {
 
             if (scope === 'all' || scope === 'finance') {
                 tasks.push(
-                    syncAllFinancialData({ silent: options.silent ?? true }).then(() => {
-                        result.logs.push({
-                            type: 'finance',
-                            bookingId: 'FINANCE-SYNC',
-                            guestName: 'Ledgers Synchronized',
-                            propertyId: 'Keuangan 2026',
-                        });
+                    syncAllFinancialData({ silent: options.silent ?? true }).then((ok) => {
+                        if (ok) {
+                            const summary = `P:${financeStore.sheetPropertyFinances.length} Pers:${financeStore.personalFinances.length} Shared:${financeStore.sharedFinances.length} Meter:${financeStore.meterReadings.length}`;
+                            result.logs.push({
+                                type: 'finance',
+                                bookingId: 'FINANCE-SYNC',
+                                guestName: `Ledgers Synchronized (${summary})`,
+                                propertyId: 'Finance Tracker',
+                            });
+                        } else {
+                            result.logs.push({
+                                type: 'error',
+                                bookingId: 'FINANCE-SYNC',
+                                guestName: financeStore.error || 'Finance sync failed',
+                                propertyId: 'Finance Tracker',
+                            });
+                        }
                     })
                 );
             }
@@ -212,11 +307,74 @@ export function useAppAutoSync() {
                 hasInitialSynced = true;
             }
             localStorage.setItem(LAST_SYNC_KEY, String(now));
-            lastSyncLogs.value = [...result.logs];
-            result.success = true;
+            result.success = !result.logs.some((log) => log.type === 'error');
+
+            const hasBookingChanges =
+                result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
+            const hasFinanceChanges = getFinanceSnapshotKey() !== financeKeyBefore;
+            const hasStagingChanges = stagingStore.pendingCount !== stagedCountBefore;
+            const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
+
+            if (options.force || hasNewData) {
+                consecutiveNoChangeSyncs.value = 0;
+            } else if (result.success) {
+                consecutiveNoChangeSyncs.value += 1;
+
+                if (consecutiveNoChangeSyncs.value >= MAX_IDLE_SYNCS) {
+                    logout();
+                    consecutiveNoChangeSyncs.value = 0;
+                    result.logs.push({
+                        type: 'finance',
+                        bookingId: 'AUTO-DISCONNECT',
+                        guestName: `Disconnected from Google after ${MAX_IDLE_SYNCS} idle syncs`,
+                        propertyId: 'System',
+                    });
+                }
+            }
+
+            recordSyncRun({
+                id: crypto.randomUUID(),
+                timestamp: new Date(now).toISOString(),
+                scope,
+                trigger,
+                success: result.success,
+                durationMs: now - startedAt,
+                importedCount: result.totalImported,
+                updatedCount: result.totalUpdated,
+                deletedCount: result.totalDeleted,
+                errorMessage: result.success
+                    ? undefined
+                    : result.logs.find((log) => log.type === 'error')?.guestName,
+                logs: [...result.logs],
+            });
+
             return result;
         } catch (err: unknown) {
+            const now = Date.now();
+            const errorMessage = err instanceof Error ? err.message : 'Unknown sync error';
             console.warn('Auto-sync encounter error:', err);
+
+            result.logs.push({
+                type: 'error',
+                bookingId: 'SYNC-ERROR',
+                guestName: errorMessage,
+                propertyId: scope,
+            });
+
+            recordSyncRun({
+                id: crypto.randomUUID(),
+                timestamp: new Date(now).toISOString(),
+                scope,
+                trigger,
+                success: false,
+                durationMs: now - startedAt,
+                importedCount: result.totalImported,
+                updatedCount: result.totalUpdated,
+                deletedCount: result.totalDeleted,
+                errorMessage,
+                logs: [...result.logs],
+            });
+
             return result;
         } finally {
             isSyncing.value = false;
@@ -227,9 +385,14 @@ export function useAppAutoSync() {
         isSyncing,
         lastSyncTime,
         lastSyncLogs,
+        syncHistory,
+        latestSyncFailed,
+        consecutiveNoChangeSyncs,
+        maxIdleSyncs: MAX_IDLE_SYNCS,
         cooldownRemainingSec,
         isEligibleToAutoSync,
         formattedCountdown,
         syncAllData,
+        clearSyncHistory,
     };
 }

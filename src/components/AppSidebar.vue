@@ -14,6 +14,7 @@ import {
     Landmark,
     Copyright,
     ChevronRight,
+    ListCheck,
 } from '@lucide/vue';
 import { useStorage, useWindowSize } from '@vueuse/core';
 import { useBookingSync } from '@/composables/useBookingSync';
@@ -56,6 +57,7 @@ const isFinanceOpen = ref<boolean>(false);
 const isNotificationOpen = ref<boolean>(false);
 const isPropertiesOpen = ref<boolean>(false);
 const isReviewModalOpen = ref<boolean>(false);
+const isSettingsOpen = ref<boolean>(false);
 
 const pendingPayments = computed<{
     whatsappPayments: Booking[];
@@ -96,16 +98,9 @@ const hasNotifications = computed<boolean>(() => totalNotificationsCount.value >
 watch(
     () => route.path,
     (newPath: string) => {
-        if (newPath.startsWith('/properties')) {
-            isPropertiesOpen.value = true;
-            isFinanceOpen.value = false;
-        } else if (newPath.startsWith('/finance')) {
-            isFinanceOpen.value = true;
-            isPropertiesOpen.value = false;
-        } else {
-            isPropertiesOpen.value = false;
-            isFinanceOpen.value = false;
-        }
+        isPropertiesOpen.value = newPath.startsWith('/properties');
+        isFinanceOpen.value = newPath.startsWith('/finance');
+        isSettingsOpen.value = newPath.startsWith('/settings');
     },
     { immediate: true }
 );
@@ -134,6 +129,7 @@ function toggleSidebar(): void {
     isNotificationOpen.value = false;
     isPropertiesOpen.value = false;
     isFinanceOpen.value = false;
+    isSettingsOpen.value = false;
 }
 function toggleNotifications(): void {
     isNotificationOpen.value = !isNotificationOpen.value;
@@ -191,14 +187,14 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             <div>
                 <div
                     :class="[
-                        'group flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition',
+                        'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/properties')
                             ? 'bg-mist-800/80'
                             : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
                     ]">
                     <RouterLink
                         to="/properties"
-                        class="flex min-w-0 flex-1 items-center gap-3"
+                        class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2"
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/properties') }">
                         <Houses
                             class="shrink-0 text-center"
@@ -251,14 +247,14 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             <div>
                 <div
                     :class="[
-                        'group flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition',
+                        'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/finance')
                             ? 'bg-mist-800/80'
                             : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
                     ]">
                     <RouterLink
                         to="/finance"
-                        class="flex min-w-0 flex-1 items-center gap-3"
+                        class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2"
                         :class="{ 'font-semibold text-lime-400': isLinkActive('/finance') }">
                         <HandCoins
                             class="shrink-0 text-center"
@@ -322,23 +318,59 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             </div>
             <!-- Settings -->
             <div>
-                <RouterLink
-                    to="/settings"
+                <div
                     :class="[
-                        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition',
+                        'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/settings')
-                            ? 'bg-mist-800 font-semibold text-lime-400 shadow-sm'
-                            : 'text-mist-400 hover:bg-mist-800/60 hover:text-mist-200',
+                            ? 'bg-mist-800/80'
+                            : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
                     ]">
-                    <Settings
-                        class="shrink-0 text-center"
-                        :size="20" />
-                    <span
-                        class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                        :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
-                        Settings
-                    </span>
-                </RouterLink>
+                    <RouterLink
+                        to="/settings"
+                        class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2"
+                        :class="{ 'font-semibold text-lime-400': isLinkActive('/settings') }">
+                        <Settings
+                            class="shrink-0 text-center"
+                            :size="20" />
+                        <span
+                            class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
+                            :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                            Settings
+                        </span>
+                    </RouterLink>
+                    <button
+                        type="button"
+                        class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
+                        :class="
+                            isSidebarOpen
+                                ? 'max-w-6 opacity-100'
+                                : 'pointer-events-none max-w-0 opacity-0'
+                        "
+                        @click.stop.prevent="isSettingsOpen = !isSettingsOpen">
+                        <ChevronDown
+                            class="transition-transform duration-200"
+                            :size="16"
+                            :class="{ 'rotate-180': isSettingsOpen }" />
+                    </button>
+                </div>
+                <!-- Settings Subitems -->
+                <div
+                    v-show="isSidebarOpen && isSettingsOpen"
+                    class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
+                    <RouterLink
+                        to="/settings/sync-logs"
+                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
+                        :class="[
+                            route.path === `/settings/sync-logs`
+                                ? 'font-semibold text-lime-400'
+                                : 'text-mist-400',
+                        ]">
+                        <ListCheck
+                            class="shrink-0 text-center"
+                            :size="20" />
+                        <span class="truncate capitalize">Sync Logs</span>
+                    </RouterLink>
+                </div>
             </div>
         </nav>
 

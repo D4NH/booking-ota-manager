@@ -513,7 +513,14 @@ export function useGoogleSheets() {
             const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
             const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${query}`;
             const res = await fetchWithAuth(url);
-            if (!res.ok) throw new Error(`Google Sheets Batch API Error (${res.status})`);
+            if (!res.ok) {
+                const errorBody = (await res.json().catch(() => null)) as {
+                    error?: { message?: string };
+                } | null;
+                throw new Error(
+                    `Google Sheets Batch API Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
+                );
+            }
             const data = (await res.json()) as {
                 valueRanges?: Array<{ values?: (string | number)[][] }>;
             };

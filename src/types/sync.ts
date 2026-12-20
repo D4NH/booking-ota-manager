@@ -7,7 +7,7 @@ export interface BookingChangeDiff {
 }
 
 export interface SyncLogEntry {
-    type: 'imported' | 'updated' | 'deleted' | 'finance';
+    type: 'imported' | 'updated' | 'deleted' | 'finance' | 'error';
     bookingId: string;
     guestName: string;
     propertyId: PropertyId | string;
@@ -18,5 +18,19 @@ export interface SyncResult {
     importedCount: number;
     updatedCount: number;
     deletedCount: number;
+    logs: SyncLogEntry[];
+}
+
+export interface SyncRunRecord {
+    id: string;
+    timestamp: string;
+    scope: 'all' | 'bookings' | 'finance';
+    trigger: 'auto' | 'manual';
+    success: boolean;
+    durationMs: number;
+    importedCount: number;
+    updatedCount: number;
+    deletedCount: number;
+    errorMessage?: string;
     logs: SyncLogEntry[];
 }

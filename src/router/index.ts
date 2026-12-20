@@ -56,6 +56,11 @@ const router = createRouter({
             name: 'settings',
             component: () => import('../views/SettingsView.vue'),
         },
+        {
+            path: '/settings/sync-logs',
+            name: 'sync-logs',
+            component: () => import('@/views/SyncLogsView.vue'),
+        },
     ],
     scrollBehavior() {
         return { top: 0 };
