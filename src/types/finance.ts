@@ -18,6 +18,7 @@ export interface PropertyFinance {
     amount: number;
     date: string;
     notes: string;
+    targetAccount?: TransferTargetAccount;
     createdAt?: string;
 }
 

@@ -353,13 +353,23 @@ export function usePropertyFinance(
 
         await appendSheetRow(
             SPREADSHEET_ID,
-            [id, item.propertyId, item.type, item.category, item.amount, cleanDate, item.notes],
-            "'Property_Finances'!A1"
+            [
+                id,
+                item.propertyId,
+                item.type,
+                item.category,
+                item.amount,
+                cleanDate,
+                item.notes,
+                item.targetAccount || '',
+            ],
+            "'Property_Transactions'!A1"
         );
 
         sheetPropertyFinances.value = [...sheetPropertyFinances.value, item];
         await db.propertyFinances.put(item);
     }
+
     async function updatePropertyTransaction(
         id: string,
         payload: Omit<PropertyFinance, 'id'>
@@ -374,6 +384,7 @@ export function usePropertyFinance(
             ...payload,
             id,
             date: cleanDate,
+            targetAccount: payload.targetAccount ?? existing?.targetAccount,
             createdAt: existing?.createdAt ?? payload.createdAt,
         };
 
@@ -388,8 +399,9 @@ export function usePropertyFinance(
                 updatedRecord.amount,
                 cleanDate,
                 updatedRecord.notes,
+                updatedRecord.targetAccount || '',
             ],
-            'Property_Finances'
+            'Property_Transactions'
         );
 
         sheetPropertyFinances.value = sheetPropertyFinances.value.map((i) =>
@@ -397,6 +409,7 @@ export function usePropertyFinance(
         );
         await db.propertyFinances.put(updatedRecord);
     }
+
     async function persistDexieBookingsToRemoteSheet(): Promise<number> {
         const unrecorded = [...unrecordedBookingRecords.value];
         if (unrecorded.length === 0) return 0;
@@ -421,8 +434,9 @@ export function usePropertyFinance(
                         record.amount,
                         record.date,
                         taggedNotes,
+                        '',
                     ],
-                    "'Property_Finances'!A1"
+                    "'Property_Transactions'!A1"
                 );
 
                 newEntries.push({ ...record, id: rowId, notes: taggedNotes, createdAt });

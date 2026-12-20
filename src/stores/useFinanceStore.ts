@@ -28,6 +28,7 @@ import type {
     PersonalSavings,
     MeterReading,
     MeterReadingType,
+    TransferTargetAccount,
 } from '@/types/finance';
 
 interface GoldPriceApiResponse {
@@ -40,11 +41,10 @@ interface GoldPriceApiResponse {
 
 const FINANCE_SHEET_RANGES = {
     properties: "'Properties'!A2:C",
-    propertyFinances: "'Property_Finances'!A2:G",
+    propertyFinances: "'Property_Transactions'!A2:H",
     personalTransactions: "'Personal_Transactions'!A2:I",
     personalSavings: "'Personal_Savings'!A2:G",
     sharedTransactions: "'Shared_Transactions'!A2:F",
-    transfers: "'Transfers'!A2:F",
     goldAssets: "'Gold_Assets'!A2:G",
     recurringTemplates: "'Recurring_Templates'!A2:L",
     savingGoals: "'Saving_Goals'!A2:G",
@@ -179,7 +179,6 @@ export const useFinanceStore = defineStore('finance', () => {
     const personalFinances = shallowRef<PersonalFinance[]>([]);
     const personalSavings = shallowRef<PersonalSavings[]>([]);
     const sharedFinances = shallowRef<SharedFinance[]>([]);
-    const transfers = shallowRef<OwnerTransfer[]>([]);
     const goldAssets = shallowRef<GoldAsset[]>([]);
     const recurringTemplates = shallowRef<RecurringTemplate[]>([]);
     const currentGoldPricePerGram = ref<number>(
@@ -214,6 +213,28 @@ export const useFinanceStore = defineStore('finance', () => {
         personalSavings
     );
 
+    const transfers = computed<OwnerTransfer[]>(() =>
+        sheetPropertyFinances.value
+            .filter((item) => item.category === 'Owner Payout Outflow')
+            .map((item): OwnerTransfer => {
+                const ownerMatch = item.notes.match(
+                    /Payout to (Danh Nguyen|Citra Ayu Wardani|Shared)/i
+                );
+                const targetAccount =
+                    item.targetAccount ||
+                    (ownerMatch?.[1] as TransferTargetAccount | undefined) ||
+                    'Shared';
+
+                return {
+                    id: item.id,
+                    sourcePropertyId: item.propertyId,
+                    targetAccount,
+                    amount: Number(item.amount) || 0,
+                    date: item.date,
+                    notes: item.notes,
+                };
+            })
+    );
     const filteredTransfers = computed<OwnerTransfer[]>(() =>
         transfers.value
             .filter((item) => isDateInMonth(item.date, selectedMonth.value))
@@ -566,12 +587,10 @@ export const useFinanceStore = defineStore('finance', () => {
             const owners: PersonalOwner[] = ['Danh Nguyen', 'Citra Ayu Wardani'];
             const tasks: Promise<unknown>[] = [];
             const newPropEntries: PropertyFinance[] = [];
-            const newTransfers: OwnerTransfer[] = [];
             const newPersonalEntries: PersonalFinance[] = [];
 
             for (const owner of owners) {
                 const outflowId = crypto.randomUUID();
-                const transferId = crypto.randomUUID();
                 const entryId = crypto.randomUUID();
                 const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' - ');
 
@@ -583,15 +602,8 @@ export const useFinanceStore = defineStore('finance', () => {
                     amount,
                     date: cleanDate,
                     notes: noteText,
-                    createdAt,
-                });
-                newTransfers.push({
-                    id: transferId,
-                    sourcePropertyId: payload.sourcePropertyId,
                     targetAccount: owner,
-                    amount,
-                    date: cleanDate,
-                    notes: noteText,
+                    createdAt,
                 });
                 newPersonalEntries.push({
                     id: entryId,
@@ -616,13 +628,9 @@ export const useFinanceStore = defineStore('finance', () => {
                             amount,
                             cleanDate,
                             noteText,
+                            owner,
                         ],
-                        "'Property_Finances'!A1"
-                    ),
-                    appendSheetRow(
-                        SPREADSHEET_ID,
-                        [transferId, payload.sourcePropertyId, owner, amount, cleanDate, noteText],
-                        "'Transfers'!A1"
+                        "'Property_Transactions'!A1"
                     ),
                     appendSheetRow(
                         SPREADSHEET_ID,
@@ -644,32 +652,21 @@ export const useFinanceStore = defineStore('finance', () => {
 
             await Promise.all(tasks);
             sheetPropertyFinances.value = [...sheetPropertyFinances.value, ...newPropEntries];
-            transfers.value = [...transfers.value, ...newTransfers];
             personalFinances.value = [...personalFinances.value, ...newPersonalEntries];
 
             await Promise.all([
                 db.propertyFinances.bulkPut(newPropEntries),
-                db.transfers.bulkPut(newTransfers),
                 db.personalFinances.bulkPut(newPersonalEntries),
             ]);
             return;
         }
 
-        const transferId = crypto.randomUUID();
         const outflowId = crypto.randomUUID();
         const entryId = crypto.randomUUID();
         const noteText = [`Payout to ${payload.targetAccount}`, trimmedNotes]
             .filter(Boolean)
             .join(' - ');
 
-        const newTransfer: OwnerTransfer = {
-            id: transferId,
-            sourcePropertyId: payload.sourcePropertyId,
-            targetAccount: payload.targetAccount,
-            amount,
-            date: cleanDate,
-            notes: trimmedNotes,
-        };
         const newPropEntry: PropertyFinance = {
             id: outflowId,
             propertyId: payload.sourcePropertyId,
@@ -678,6 +675,7 @@ export const useFinanceStore = defineStore('finance', () => {
             amount,
             date: cleanDate,
             notes: noteText,
+            targetAccount: payload.targetAccount,
             createdAt,
         };
 
@@ -708,18 +706,6 @@ export const useFinanceStore = defineStore('finance', () => {
             appendSheetRow(
                 SPREADSHEET_ID,
                 [
-                    transferId,
-                    payload.sourcePropertyId,
-                    payload.targetAccount,
-                    amount,
-                    cleanDate,
-                    trimmedNotes,
-                ],
-                "'Transfers'!A1"
-            ),
-            appendSheetRow(
-                SPREADSHEET_ID,
-                [
                     outflowId,
                     payload.sourcePropertyId,
                     'expense',
@@ -727,13 +713,13 @@ export const useFinanceStore = defineStore('finance', () => {
                     amount,
                     cleanDate,
                     noteText,
+                    payload.targetAccount,
                 ],
-                "'Property_Finances'!A1"
+                "'Property_Transactions'!A1"
             ),
             targetTask,
         ]);
 
-        transfers.value = [...transfers.value, newTransfer];
         sheetPropertyFinances.value = [...sheetPropertyFinances.value, newPropEntry];
 
         if (payload.targetAccount === 'Shared') {
@@ -748,7 +734,6 @@ export const useFinanceStore = defineStore('finance', () => {
             };
             sharedFinances.value = [...sharedFinances.value, newSharedEntry];
             await Promise.all([
-                db.transfers.put(newTransfer),
                 db.propertyFinances.put(newPropEntry),
                 db.sharedFinances.put(newSharedEntry),
             ]);
@@ -766,7 +751,6 @@ export const useFinanceStore = defineStore('finance', () => {
             };
             personalFinances.value = [...personalFinances.value, newPersonalEntry];
             await Promise.all([
-                db.transfers.put(newTransfer),
                 db.propertyFinances.put(newPropEntry),
                 db.personalFinances.put(newPersonalEntry),
             ]);
@@ -780,7 +764,7 @@ export const useFinanceStore = defineStore('finance', () => {
         const targetItem = sheetPropertyFinances.value.find((i) => i.id === id);
         if (!targetItem) return;
 
-        await deleteSheetRowById(SPREADSHEET_ID, id, 'Property_Finances');
+        await deleteSheetRowById(SPREADSHEET_ID, id, 'Property_Transactions');
         sheetPropertyFinances.value = sheetPropertyFinances.value.filter((i) => i.id !== id);
         await db.propertyFinances.delete(id);
 
@@ -790,57 +774,45 @@ export const useFinanceStore = defineStore('finance', () => {
             const ownerMatch = targetItem.notes.match(
                 /Payout to (Danh Nguyen|Citra Ayu Wardani|Shared)/i
             );
-            const recipient = ownerMatch ? ownerMatch[1] : null;
+            const recipient = targetItem.targetAccount || ownerMatch?.[1] || null;
+            if (!recipient) return;
 
-            const matchingTransfer = transfers.value.find(
-                (t) =>
-                    t.date === targetDate &&
-                    Math.abs(Number(t.amount) - targetAmount) < 100 &&
-                    (!recipient || t.targetAccount.toLowerCase() === recipient.toLowerCase())
-            );
-
-            if (matchingTransfer) {
-                await deleteSheetRowById(SPREADSHEET_ID, matchingTransfer.id, 'Transfers');
-                transfers.value = transfers.value.filter((t) => t.id !== matchingTransfer.id);
-                await db.transfers.delete(matchingTransfer.id);
-
-                if (matchingTransfer.targetAccount === 'Shared') {
-                    const matchingShared = sharedFinances.value.find(
-                        (s) =>
-                            s.date === targetDate &&
-                            s.type === 'income' &&
-                            Math.abs(Number(s.amount) - targetAmount) < 100
+            if (recipient === 'Shared') {
+                const matchingShared = sharedFinances.value.find(
+                    (s) =>
+                        s.date === targetDate &&
+                        s.type === 'income' &&
+                        Math.abs(Number(s.amount) - targetAmount) < 100
+                );
+                if (matchingShared) {
+                    await deleteSheetRowById(
+                        SPREADSHEET_ID,
+                        matchingShared.id,
+                        'Shared_Transactions'
                     );
-                    if (matchingShared) {
-                        await deleteSheetRowById(
-                            SPREADSHEET_ID,
-                            matchingShared.id,
-                            'Shared_Transactions'
-                        );
-                        sharedFinances.value = sharedFinances.value.filter(
-                            (s) => s.id !== matchingShared.id
-                        );
-                        await db.sharedFinances.delete(matchingShared.id);
-                    }
-                } else {
-                    const matchingPersonal = personalFinances.value.find(
-                        (p) =>
-                            p.owner === matchingTransfer.targetAccount &&
-                            p.date === targetDate &&
-                            p.type === 'income' &&
-                            Math.abs(Number(p.amount) - targetAmount) < 100
+                    sharedFinances.value = sharedFinances.value.filter(
+                        (s) => s.id !== matchingShared.id
                     );
-                    if (matchingPersonal) {
-                        await deleteSheetRowById(
-                            SPREADSHEET_ID,
-                            matchingPersonal.id,
-                            'Personal_Transactions'
-                        );
-                        personalFinances.value = personalFinances.value.filter(
-                            (p) => p.id !== matchingPersonal.id
-                        );
-                        await db.personalFinances.delete(matchingPersonal.id);
-                    }
+                    await db.sharedFinances.delete(matchingShared.id);
+                }
+            } else {
+                const matchingPersonal = personalFinances.value.find(
+                    (p) =>
+                        p.owner === recipient &&
+                        p.date === targetDate &&
+                        p.type === 'income' &&
+                        Math.abs(Number(p.amount) - targetAmount) < 100
+                );
+                if (matchingPersonal) {
+                    await deleteSheetRowById(
+                        SPREADSHEET_ID,
+                        matchingPersonal.id,
+                        'Personal_Transactions'
+                    );
+                    personalFinances.value = personalFinances.value.filter(
+                        (p) => p.id !== matchingPersonal.id
+                    );
+                    await db.personalFinances.delete(matchingPersonal.id);
                 }
             }
         }
@@ -1081,25 +1053,24 @@ export const useFinanceStore = defineStore('finance', () => {
     async function loadLocalFinanceData(): Promise<void> {
         try {
             if (!db.propertyFinances) return;
-            const [pFin, persFin, sFin, trans, pSav, gold, rec, goals, sbn, mReadings] =
-                await Promise.all([
+            const [pFin, persFin, sFin, pSav, gold, rec, goals, sbn, mReadings] = await Promise.all(
+                [
                     db.propertyFinances.toArray(),
                     db.personalFinances.toArray(),
                     db.sharedFinances.toArray(),
-                    db.transfers.toArray(),
                     db.personalSavings ? db.personalSavings.toArray() : Promise.resolve([]),
                     db.goldAssets.toArray(),
                     db.recurringTemplates.toArray(),
                     db.savingGoals ? db.savingGoals.toArray() : Promise.resolve([]),
                     db.sbnInvestments ? db.sbnInvestments.toArray() : Promise.resolve([]),
                     db.meterReadings ? db.meterReadings.toArray() : Promise.resolve([]),
-                ]);
+                ]
+            );
 
             sheetPropertyFinances.value = pFin;
             personalFinances.value = persFin;
             personalSavings.value = pSav;
             sharedFinances.value = sFin;
-            transfers.value = trans;
             goldAssets.value = gold;
             recurringTemplates.value = rec;
             savingGoals.value = goals;
@@ -1109,7 +1080,6 @@ export const useFinanceStore = defineStore('finance', () => {
             console.error('Failed to load local finance storage:', err);
         }
     }
-
     async function clearLocalFinanceData(): Promise<void> {
         await db.transaction(
             'rw',
@@ -1117,7 +1087,6 @@ export const useFinanceStore = defineStore('finance', () => {
                 db.propertyFinances,
                 db.personalFinances,
                 db.sharedFinances,
-                db.transfers,
                 db.personalSavings,
                 db.goldAssets,
                 db.recurringTemplates,
@@ -1130,7 +1099,6 @@ export const useFinanceStore = defineStore('finance', () => {
                     db.propertyFinances.clear(),
                     db.personalFinances.clear(),
                     db.sharedFinances.clear(),
-                    db.transfers.clear(),
                     db.personalSavings.clear(),
                     db.goldAssets.clear(),
                     db.recurringTemplates.clear(),
@@ -1146,7 +1114,6 @@ export const useFinanceStore = defineStore('finance', () => {
         personalFinances.value = [];
         personalSavings.value = [];
         sharedFinances.value = [];
-        transfers.value = [];
         goldAssets.value = [];
         recurringTemplates.value = [];
         savingGoals.value = [];
@@ -1225,6 +1192,8 @@ export const useFinanceStore = defineStore('finance', () => {
                         amount,
                         date: normalizeDate(r[5]),
                         notes,
+                        targetAccount:
+                            (String(r[7] || '').trim() as TransferTargetAccount) || undefined,
                         createdAt: existingPropTimestamps.get(id),
                     };
                 });
@@ -1261,17 +1230,6 @@ export const useFinanceStore = defineStore('finance', () => {
                         createdAt: existingSharedTimestamps.get(id),
                     };
                 });
-
-            const parsedTransfers = sheets.transfers
-                .filter((r) => r[0] && String(r[0]).trim())
-                .map((r): OwnerTransfer => ({
-                    id: String(r[0]),
-                    sourcePropertyId: String(r[1] || ''),
-                    targetAccount: (r[2] as OwnerTransfer['targetAccount']) || 'Shared',
-                    amount: Number(r[3]) || 0,
-                    date: normalizeDate(r[4]),
-                    notes: String(r[5] || ''),
-                }));
 
             const parsedGold = sheets.goldAssets
                 .filter((r) => r[0] && String(r[0]).trim())
@@ -1377,7 +1335,6 @@ export const useFinanceStore = defineStore('finance', () => {
             sheetPropertyFinances.value = parsedPropFinances;
             personalFinances.value = parsedPersonal;
             sharedFinances.value = parsedShared;
-            transfers.value = parsedTransfers;
             goldAssets.value = parsedGold;
             recurringTemplates.value = parsedRecurring;
             savingGoals.value = parsedGoals;
@@ -1390,7 +1347,6 @@ export const useFinanceStore = defineStore('finance', () => {
                     db.personalFinances,
                     db.personalSavings,
                     db.sharedFinances,
-                    db.transfers,
                     db.goldAssets,
                     db.recurringTemplates,
                     db.savingGoals,
@@ -1422,10 +1378,6 @@ export const useFinanceStore = defineStore('finance', () => {
                             db.sharedFinances
                                 .clear()
                                 .then(() => db.sharedFinances.bulkPut(parsedShared))
-                        );
-                    if (parsedTransfers.length)
-                        operations.push(
-                            db.transfers.clear().then(() => db.transfers.bulkPut(parsedTransfers))
                         );
                     if (parsedGold.length)
                         operations.push(

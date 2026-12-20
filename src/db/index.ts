@@ -5,7 +5,6 @@ import type {
     PropertyFinance,
     PersonalFinance,
     SharedFinance,
-    OwnerTransfer,
     PersonalSavings,
     GoldAsset,
     RecurringTemplate,
@@ -20,7 +19,6 @@ export const db = new Dexie('YogyakartaRentalsDB') as Dexie & {
     propertyFinances: EntityTable<PropertyFinance, 'id'>;
     personalFinances: EntityTable<PersonalFinance, 'id'>;
     sharedFinances: EntityTable<SharedFinance, 'id'>;
-    transfers: EntityTable<OwnerTransfer, 'id'>;
     personalSavings: EntityTable<PersonalSavings, 'id'>;
     goldAssets: EntityTable<GoldAsset, 'id'>;
     recurringTemplates: EntityTable<RecurringTemplate, 'id'>;
@@ -30,13 +28,13 @@ export const db = new Dexie('YogyakartaRentalsDB') as Dexie & {
     meterReadings: EntityTable<MeterReading, 'id'>;
 };
 
-db.version(8).stores({
+db.version(9).stores({
     properties: 'id, name',
     bookings: 'id, propertyId, bookingId, checkIn, checkOut, status, listing',
-    propertyFinances: 'id, propertyId, type, category, date, bookingId',
+    propertyFinances: 'id, propertyId, type, category, date, bookingId, targetAccount',
     personalFinances: 'id, owner, type, category, date',
     sharedFinances: 'id, type, category, date',
-    transfers: 'id, sourcePropertyId, targetAccount, date',
+    transfers: null,
     personalSavings: 'id, owner, institution',
     goldAssets: 'id, owner, type, purchaseDate',
     recurringTemplates: 'id, targetLedger, category, active',

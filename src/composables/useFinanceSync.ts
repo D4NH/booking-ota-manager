@@ -45,7 +45,7 @@ export function useFinanceSync() {
     function persistDexieBookings(): Promise<boolean> {
         return runWithToast(() => financeStore.persistDexieBookingsToRemoteSheet(), {
             loadingTitle: 'Persisting Bookings...',
-            loadingDesc: 'Pushing reservations into Property_Finances Google Sheet.',
+            loadingDesc: 'Pushing reservations into Property_Transactions Google Sheet.',
             successTitle: 'Bookings Synchronized',
             successDesc: (count: unknown) =>
                 `Pushed ${Number(count) || 0} reservation(s) to remote sheets.`,
