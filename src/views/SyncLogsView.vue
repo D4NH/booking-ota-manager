@@ -1,0 +1,313 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { ChevronDown, ChevronRight, Trash } from '@lucide/vue';
+import { useAppAutoSync } from '@/composables/useAppAutoSync';
+import type { SyncLogEntry, SyncRunRecord } from '@/types/sync';
+import AppButton from '@/components/ui/AppButton.vue';
+import GoogleSyncButton from '@/components/GoogleSyncButton.vue';
+import PageTitle from '@/components/PageTitle.vue';
+
+type LogFilter = 'all' | SyncLogEntry['type'];
+
+const FILTER_OPTIONS: readonly { label: string; value: LogFilter }[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Imported', value: 'imported' },
+    { label: 'Updated', value: 'updated' },
+    { label: 'Deleted', value: 'deleted' },
+    { label: 'Finance', value: 'finance' },
+    { label: 'Errors', value: 'error' },
+];
+
+const { isSyncing, syncHistory, clearSyncHistory } = useAppAutoSync();
+
+const activeFilter = ref<LogFilter>('all');
+const expandedRunIds = ref<Set<string>>(new Set());
+
+const totalChanges = computed<number>(() =>
+    syncHistory.value.reduce(
+        (sum, run) => sum + run.importedCount + run.updatedCount + run.deletedCount,
+        0
+    )
+);
+const failedRunsCount = computed<number>(
+    () => syncHistory.value.filter((run) => !run.success).length
+);
+const latestRun = computed<SyncRunRecord | null>(() => syncHistory.value[0] ?? null);
+const filteredRuns = computed<SyncRunRecord[]>(() => {
+    if (activeFilter.value === 'all') return syncHistory.value;
+
+    return syncHistory.value
+        .map((run) => ({
+            ...run,
+            logs: run.logs.filter((log) => log.type === activeFilter.value),
+        }))
+        .filter((run) => {
+            if (activeFilter.value === 'error' && !run.success) return true;
+            return run.logs.length > 0;
+        });
+});
+
+function formatTimestamp(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return date.toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    });
+}
+function formatDuration(ms: number): string {
+    if (ms < 1000) return `${ms}ms`;
+    return `${(ms / 1000).toFixed(1)}s`;
+}
+function isExpanded(runId: string): boolean {
+    return expandedRunIds.value.has(runId);
+}
+function toggleRun(runId: string): void {
+    const next = new Set(expandedRunIds.value);
+    if (next.has(runId)) {
+        next.delete(runId);
+    } else {
+        next.add(runId);
+    }
+    expandedRunIds.value = next;
+}
+function handleClearHistory(): void {
+    const confirmed = window.confirm('Clear all saved sync audit logs?');
+    if (!confirmed) return;
+
+    expandedRunIds.value = new Set();
+    clearSyncHistory();
+}
+function getLogBadgeClass(type: SyncLogEntry['type']): string {
+    if (type === 'imported') return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
+    if (type === 'updated') return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
+    if (type === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
+    if (type === 'finance') return 'border-purple-500/20 bg-purple-500/10 text-purple-400';
+    return 'border-rose-500/40 bg-rose-500/20 text-rose-300';
+}
+</script>
+
+<template>
+    <div class="h-full space-y-4 overflow-y-auto p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <PageTitle>
+                <template #title>Sync Logs</template>
+                <template #subtitle>
+                    Persistent audit history of automatic and manual Google Sheets syncs
+                </template>
+            </PageTitle>
+
+            <div class="flex items-center gap-2">
+                <GoogleSyncButton scope="all" />
+                <AppButton
+                    v-if="syncHistory.length > 0"
+                    label="Clear Logs"
+                    variant="text"
+                    color="rose"
+                    @click="handleClearHistory">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    Saved Runs
+                </h3>
+                <p class="font-mono text-lg font-extrabold text-mist-200">
+                    {{ syncHistory.length }}
+                </p>
+            </div>
+            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    Last Status
+                </h3>
+                <p
+                    class="font-mono text-lg font-extrabold"
+                    :class="
+                        !latestRun
+                            ? 'text-mist-400'
+                            : latestRun.success
+                              ? 'text-lime-400'
+                              : 'text-rose-400'
+                    ">
+                    {{ !latestRun ? '—' : latestRun.success ? 'OK' : 'Failed' }}
+                </p>
+            </div>
+            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    Booking Changes
+                </h3>
+                <p class="font-mono text-lg font-extrabold text-mist-200">
+                    {{ totalChanges }}
+                </p>
+            </div>
+            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Errors</h3>
+                <p
+                    class="font-mono text-lg font-extrabold"
+                    :class="failedRunsCount > 0 ? 'text-rose-400' : 'text-mist-200'">
+                    {{ failedRunsCount }}
+                </p>
+            </div>
+        </div>
+
+        <div
+            v-if="isSyncing"
+            class="flex items-center gap-2 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-300">
+            <span class="h-2 w-2 shrink-0 animate-ping rounded-full bg-indigo-400" />
+            <span>Syncing data...</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button
+                v-for="opt in FILTER_OPTIONS"
+                :key="opt.value"
+                type="button"
+                class="cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition"
+                :class="
+                    activeFilter === opt.value
+                        ? 'border-lime-500/40 bg-lime-500/10 text-lime-300'
+                        : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
+                "
+                @click="activeFilter = opt.value">
+                {{ opt.label }}
+            </button>
+        </div>
+
+        <div
+            v-if="filteredRuns.length === 0"
+            class="rounded-md border border-mist-800 bg-mist-900 p-8 text-center text-xs text-mist-400">
+            No sync logs match the current filter.
+        </div>
+
+        <div
+            v-else
+            class="space-y-3">
+            <div
+                v-for="run in filteredRuns"
+                :key="run.id"
+                class="overflow-hidden rounded-md border bg-mist-900 shadow-md"
+                :class="run.success ? 'border-mist-800' : 'border-rose-500/30'">
+                <button
+                    type="button"
+                    class="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-mist-800/40"
+                    @click="toggleRun(run.id)">
+                    <div class="flex items-center gap-2.5">
+                        <component
+                            :is="isExpanded(run.id) ? ChevronDown : ChevronRight"
+                            class="text-mist-400" />
+                        <span
+                            class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                            :class="
+                                run.success
+                                    ? 'border border-lime-500/20 bg-lime-500/10 text-lime-400'
+                                    : 'border border-rose-500/30 bg-rose-500/15 text-rose-300'
+                            ">
+                            {{ run.success ? 'OK' : 'Failed' }}
+                        </span>
+                        <span class="font-mono text-xs text-mist-200">
+                            {{ formatTimestamp(run.timestamp) }}
+                        </span>
+                        <span
+                            class="rounded bg-mist-800 px-1.5 py-0.5 font-mono text-[10px] text-mist-400 uppercase">
+                            {{ run.trigger }}
+                        </span>
+                        <span
+                            class="rounded bg-mist-950/70 px-1.5 py-0.5 font-mono text-[10px] text-mist-400 uppercase">
+                            {{ run.scope }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-3 font-mono text-[11px] text-mist-400">
+                        <span
+                            v-if="run.importedCount > 0"
+                            class="text-lime-400">
+                            +{{ run.importedCount }}
+                        </span>
+                        <span
+                            v-if="run.updatedCount > 0"
+                            class="text-sky-400">
+                            ~{{ run.updatedCount }}
+                        </span>
+                        <span
+                            v-if="run.deletedCount > 0"
+                            class="text-rose-400">
+                            -{{ run.deletedCount }}
+                        </span>
+                        <span>{{ formatDuration(run.durationMs) }}</span>
+                        <span class="text-mist-500">{{ run.logs.length }} events</span>
+                    </div>
+                </button>
+
+                <div
+                    v-if="isExpanded(run.id)"
+                    class="space-y-2 border-t border-mist-800 bg-mist-950/40 p-3">
+                    <div
+                        v-if="run.errorMessage"
+                        class="rounded-md border border-rose-500/30 bg-rose-950/20 p-2.5 font-mono text-xs text-rose-300">
+                        {{ run.errorMessage }}
+                    </div>
+
+                    <div
+                        v-if="run.logs.length === 0"
+                        class="py-2 text-center text-xs text-mist-500">
+                        No changes detected during this sync run.
+                    </div>
+
+                    <div
+                        v-for="(log, idx) in run.logs"
+                        :key="idx"
+                        class="space-y-1.5 rounded-md border border-mist-800 bg-mist-900/70 p-3 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                    class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                    :class="getLogBadgeClass(log.type)">
+                                    {{ log.type }}
+                                </span>
+                                <span class="font-semibold text-mist-200">{{ log.guestName }}</span>
+                                <span class="font-mono text-[11px] text-mist-500">
+                                    ({{ log.bookingId }})
+                                </span>
+                            </div>
+                            <span
+                                class="font-mono text-[10px] font-semibold text-mist-400 capitalize">
+                                {{ log.propertyId }}
+                            </span>
+                        </div>
+
+                        <div
+                            v-if="log.diffs && log.diffs.length > 0"
+                            class="space-y-1 rounded bg-mist-950/60 p-2 font-mono text-[11px]">
+                            <div
+                                v-for="d in log.diffs"
+                                :key="String(d.field)"
+                                class="flex items-center justify-between gap-2 text-mist-300">
+                                <span class="font-semibold text-mist-400 capitalize">
+                                    {{ String(d.field) }}:
+                                </span>
+                                <div>
+                                    <span class="mr-1 text-rose-400 line-through">
+                                        {{ String(d.oldValue) || '(empty)' }}
+                                    </span>
+                                    &rarr;
+                                    <span class="ml-1 font-semibold text-lime-400">
+                                        {{ String(d.newValue) || '(empty)' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
