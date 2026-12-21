@@ -466,12 +466,10 @@ export const useFinanceStore = defineStore('finance', () => {
         };
 
         personalDomain.dynamicSavingsAccounts.value.forEach((acc) => {
+            if (acc.currency === 'EUR') return;
+
             const owner = acc.owner || 'Shared';
-            const balanceIdr =
-                acc.currency === 'EUR'
-                    ? Math.round((Number(acc.balance) || 0) * eurToIdrRate.value)
-                    : Number(acc.balance) || 0;
-            pools[owner] = (pools[owner] || 0) + Math.max(0, balanceIdr);
+            pools[owner] = (pools[owner] || 0) + Math.max(0, Number(acc.balance) || 0);
         });
 
         const remainingPools: Record<string, number> = { ...pools };
