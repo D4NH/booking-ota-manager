@@ -83,6 +83,7 @@ function handleClearHistory(): void {
     clearSyncHistory();
 }
 function getLogBadgeClass(type: SyncLogEntry['type']): string {
+    if (type === 'info') return 'border-mist-500/20 bg-mist-500/10 text-mist-400';
     if (type === 'imported') return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
     if (type === 'updated') return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
     if (type === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
@@ -290,7 +291,7 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                             <div
                                 v-for="d in log.diffs"
                                 :key="String(d.field)"
-                                class="flex items-center justify-between gap-2 text-mist-300">
+                                class="flex items-center gap-2 text-mist-300">
                                 <span class="font-semibold text-mist-400 capitalize">
                                     {{ String(d.field) }}:
                                 </span>

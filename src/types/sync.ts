@@ -7,7 +7,7 @@ export interface BookingChangeDiff {
 }
 
 export interface SyncLogEntry {
-    type: 'imported' | 'updated' | 'deleted' | 'finance' | 'error';
+    type: 'imported' | 'updated' | 'deleted' | 'finance' | 'error' | 'info';
     bookingId: string;
     guestName: string;
     propertyId: PropertyId | string;
