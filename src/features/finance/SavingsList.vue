@@ -106,7 +106,7 @@ function handleCloseTransferModal(): void {
                                 }}</span>
                                 <span
                                     v-if="acc.currency === 'EUR'"
-                                    class="shrink-0 rounded border border-blue-400/25 bg-blue-400/10 px-1 py-0.25 font-mono text-[9px] font-semibold text-blue-300">
+                                    class="shrink-0 rounded border border-blue-400/25 bg-blue-400/10 px-1 py-px font-mono text-[9px] font-semibold text-blue-300">
                                     EUR
                                 </span>
                             </div>
