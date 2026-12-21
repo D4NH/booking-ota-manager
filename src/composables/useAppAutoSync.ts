@@ -15,7 +15,7 @@ const SYNC_HISTORY_KEY = 'app_sync_history';
 const SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const SYNC_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SYNC_HISTORY = 50;
-const MAX_IDLE_SYNCS = 3;
+const MAX_IDLE_SYNCS = 2;
 
 function pruneSyncHistory(records: SyncRunRecord[]): SyncRunRecord[] {
     const cutoff = Date.now() - SYNC_HISTORY_MAX_AGE_MS;
@@ -332,7 +332,7 @@ export function useAppAutoSync() {
                 consecutiveNoChangeSyncs.value = 0;
                 if (!options.force && changedStreams.length > 0) {
                     result.logs.push({
-                        type: 'finance',
+                        type: 'info',
                         bookingId: 'IDLE-RESET',
                         guestName: `Idle counter reset (${changedStreams.join(', ')} changed)`,
                         propertyId: 'System',
@@ -345,14 +345,14 @@ export function useAppAutoSync() {
                     logout();
                     consecutiveNoChangeSyncs.value = 0;
                     result.logs.push({
-                        type: 'finance',
+                        type: 'info',
                         bookingId: 'AUTO-DISCONNECT',
                         guestName: `Disconnected from Google after ${MAX_IDLE_SYNCS} idle syncs`,
                         propertyId: 'System',
                     });
                 } else {
                     result.logs.push({
-                        type: 'finance',
+                        type: 'info',
                         bookingId: 'IDLE-CHECK',
                         guestName: `No changes (${consecutiveNoChangeSyncs.value}/${MAX_IDLE_SYNCS} before disconnect)`,
                         propertyId: 'System',
