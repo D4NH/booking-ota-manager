@@ -13,6 +13,7 @@ import {
     Plus,
     RulerDimensionLine,
 } from '@lucide/vue';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { getStatusStyle } from '@/config/status';
@@ -89,6 +90,8 @@ function handleEditBooking(booking: Booking): void {
 function handleEditProperty(): void {
     modalStore.openPropertyModal({ property: selectedProperty.value });
 }
+
+const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 </script>
 
 <template>
@@ -118,7 +121,7 @@ function handleEditProperty(): void {
                     Monthly Revenue
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
-                    {{ formatIDR(totalPayout) }}
+                    {{ formatIDR(animatedTotalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="revenueGrowthPercent" />

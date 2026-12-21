@@ -1,8 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
 import { formatIDR } from '@/utils/money';
+
+interface PortfolioMetricsData {
+    revenue: number;
+    nights: number;
+    adr: number;
+    revPar: number;
+    occupancy: number;
+    activeUnits: number;
+    totalCapacity: number;
+}
 
 interface Props {
     bookings: Booking[];
@@ -12,7 +23,7 @@ interface Props {
 
 const { bookings, properties, year = new Date().getFullYear() } = defineProps<Props>();
 
-const metrics = computed(() => {
+const metrics = computed<PortfolioMetricsData>(() => {
     const yearPrefix = String(year);
     const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
     const daysInYear = isLeapYear ? 366 : 365;
@@ -21,8 +32,9 @@ const metrics = computed(() => {
     let nights = 0;
     const activePropertyIds = new Set<string>();
 
-    for (const b of bookings) {
-        if (b.status === 'Unavailable') continue;
+    for (let i = 0; i < bookings.length; i++) {
+        const b = bookings[i];
+        if (!b || b.status === 'Unavailable') continue;
         if (!b.checkIn || !b.checkIn.startsWith(yearPrefix)) continue;
 
         revenue += b.payout || 0;
@@ -47,6 +59,8 @@ const metrics = computed(() => {
         totalCapacity,
     };
 });
+
+const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
 </script>
 
 <template>
@@ -57,7 +71,7 @@ const metrics = computed(() => {
                 Portfolio Revenue
             </h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
-                {{ formatIDR(metrics.revenue) }}
+                {{ formatIDR(animatedRevenue) }}
             </p>
             <p class="text-xs text-mist-500">Total earnings in {{ year }}</p>
         </div>

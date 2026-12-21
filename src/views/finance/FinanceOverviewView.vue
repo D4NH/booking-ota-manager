@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { OwnerMonthlyMetrics, PropertyMonthlyMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
@@ -50,6 +51,8 @@ const goldAllocationPct = computed<number>(() => {
 function handleNavigate(targetRouteName: string): void {
     router.push({ name: targetRouteName });
 }
+
+const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNetWorth.value);
 </script>
 
 <template>
@@ -60,7 +63,7 @@ function handleNavigate(targetRouteName: string): void {
                     Total Net Worth
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
-                    {{ formatIDR(totalHouseholdNetWorth) }}
+                    {{ formatIDR(animatedTotalHouseholdNetWorth) }}
                 </p>
                 <p class="text-xs text-mist-500">Savings + SBN + Gold</p>
             </div>

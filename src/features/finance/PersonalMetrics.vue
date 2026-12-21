@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, OwnerFinancialMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
@@ -31,6 +32,8 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
 
     return goldValuation + sbnPrincipal + savingsTotal;
 }
+
+const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
 </script>
 
 <template>
@@ -42,7 +45,7 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
                     Total Income
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
-                    {{ formatIDR(metrics.inflow) }}
+                    {{ formatIDR(animatedInflow) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="metrics.revenueGrowthPct" />

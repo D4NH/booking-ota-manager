@@ -3,6 +3,7 @@ import { ref, computed, watchEffect } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useWindowSize } from '@vueuse/core';
 import { ArrowDown, ArrowUp, ChevronDown, Houses } from '@lucide/vue';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -51,6 +52,8 @@ watchEffect(() => {
 function handleEditBooking(booking: Booking): void {
     modalStore.openBookingModal({ booking });
 }
+
+const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 </script>
 
 <template>
@@ -72,7 +75,7 @@ function handleEditBooking(booking: Booking): void {
                     Monthly Revenue
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
-                    {{ formatIDR(totalPayout) }}
+                    {{ formatIDR(animatedTotalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="revenueGrowthPercent" />

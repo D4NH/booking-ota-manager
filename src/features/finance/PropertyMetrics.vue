@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
@@ -27,6 +28,8 @@ const growthState = computed<{ className: string }>(() => {
     return { className: 'text-rose-400' };
 });
 const growthClass = computed(() => growthState.value.className);
+
+const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueAfterDraws);
 </script>
 
 <template>
@@ -34,7 +37,7 @@ const growthClass = computed(() => growthState.value.className);
         <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Earnings</h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
-                {{ formatIDR(metrics.revenueAfterDraws) }}
+                {{ formatIDR(animatedRevenueAfterDraws) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
                 <GrowthBadge :value="metrics.revenueAfterDrawsGrowthPct" />
