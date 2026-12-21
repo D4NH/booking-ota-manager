@@ -12,10 +12,15 @@ interface Props {
     min?: string | number;
     max?: string | number;
     decimal?: boolean;
+    decimalComma?: boolean;
 }
 
 const dotFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
+});
+const euroDecimalFormatter = new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
 });
 
 const {
@@ -29,6 +34,7 @@ const {
     min = undefined,
     max = undefined,
     decimal = false,
+    decimalComma = false,
 } = defineProps<Props>();
 const [modelValue, modifiers] = defineModel<string | number | null>({
     default: '',
@@ -56,7 +62,7 @@ const rawDraft = ref<string>('');
 
 const isDecimalNumber = computed<boolean>(() => {
     if (type !== 'number') return false;
-    if (decimal || step === 'any') return true;
+    if (decimal || decimalComma || step === 'any') return true;
     return step !== undefined && String(step).includes('.');
 });
 const effectiveType = computed<string>(() => {
@@ -89,6 +95,7 @@ const displayValue = computed<string | number>(() => {
     if (modelValue.value !== null && modelValue.value !== undefined && modelValue.value !== '') {
         const num = Number(modelValue.value);
         if (isNaN(num)) return '';
+        if (decimalComma) return euroDecimalFormatter.format(num);
         return isDecimalNumber.value ? String(modelValue.value) : dotFormatter.format(num);
     }
 
@@ -101,8 +108,19 @@ function sanitizeIntegerInput(raw: string): string {
     const digits = trimmed.replace(/\D/g, '');
     return isNegative ? `-${digits}` : digits;
 }
-function sanitizeDecimalInput(raw: string): string {
+function sanitizeDecimalCommaInput(raw: string): string {
     const trimmed = raw.trim();
+    const isNegative = trimmed.startsWith('-');
+    const unsigned = trimmed.replace(/[^0-9,]/g, '');
+    const firstComma = unsigned.indexOf(',');
+    const normalized =
+        firstComma === -1
+            ? unsigned
+            : unsigned.slice(0, firstComma + 1) + unsigned.slice(firstComma + 1).replace(/,/g, '');
+    return isNegative ? `-${normalized}` : normalized;
+}
+function sanitizeDecimalInput(raw: string): string {
+    const trimmed = raw.trim().replace(/,/g, '.');
     const isNegative = trimmed.startsWith('-');
     const unsigned = trimmed.replace(/[^0-9.]/g, '');
     const firstDot = unsigned.indexOf('.');
@@ -113,6 +131,21 @@ function sanitizeDecimalInput(raw: string): string {
     return isNegative ? `-${normalized}` : normalized;
 }
 function applyNumberInput(inputElement: HTMLInputElement, rawInput: string): void {
+    if (decimalComma) {
+        const sanitized = sanitizeDecimalCommaInput(rawInput);
+        rawDraft.value = sanitized;
+        inputElement.value = sanitized;
+
+        if (sanitized === '' || sanitized === '-' || sanitized === ',' || sanitized === '-,') {
+            modelValue.value = '';
+            return;
+        }
+
+        const parsed = Number(sanitized.replace(',', '.'));
+        modelValue.value = Number.isNaN(parsed) ? '' : parsed;
+        return;
+    }
+
     if (isDecimalNumber.value) {
         const sanitized = sanitizeDecimalInput(rawInput);
         rawDraft.value = sanitized;
@@ -144,10 +177,17 @@ function handleInput(event: Event): void {
 function handleFocus(): void {
     isFocused.value = true;
     if (isDecimalNumber.value) {
-        rawDraft.value =
-            modelValue.value === null || modelValue.value === undefined
-                ? ''
+        if (
+            modelValue.value === null ||
+            modelValue.value === undefined ||
+            modelValue.value === ''
+        ) {
+            rawDraft.value = '';
+        } else {
+            rawDraft.value = decimalComma
+                ? String(modelValue.value).replace('.', ',')
                 : String(modelValue.value);
+        }
     }
 }
 function handleBlur(): void {
