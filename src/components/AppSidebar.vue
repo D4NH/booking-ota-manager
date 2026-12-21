@@ -3,7 +3,7 @@ import { ref, computed, watch, watchEffect } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import {
-    CalendarCheck,
+    BookCheck,
     CalendarDays,
     Table,
     Houses,
@@ -33,7 +33,7 @@ import ReviewBookingModal from '@/features/bookings/ReviewBookingModal.vue';
 
 const navLinks: readonly NavItem[] = [
     { name: 'Dashboard', path: '/', icon: Table },
-    { name: 'Bookings', path: '/bookings', icon: CalendarCheck },
+    { name: 'Bookings', path: '/bookings', icon: BookCheck },
     { name: 'Calendar', path: '/calendar', icon: CalendarDays },
 ] as const;
 
