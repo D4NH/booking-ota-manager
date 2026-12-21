@@ -1,14 +1,36 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { PenSquare, Trash } from '@lucide/vue';
+import {
+    ChevronDown,
+    ChevronRight,
+    ChevronUp,
+    Coins,
+    KeyRound,
+    PenSquare,
+    Trash,
+    X,
+} from '@lucide/vue';
+import { useBookingSync } from '@/composables/useBookingSync';
+import { useEscapeKey } from '@/composables/useEscapeKey';
 import { getPropertyStyle } from '@/config/properties';
-import { getStatusStyle } from '@/config/status';
-import type { Booking, BookingGroup } from '@/types/booking';
-import { formatDate } from '@/utils/date';
+import { BOOKING_STATUS, getStatusStyle } from '@/config/status';
+import { useBookingStore } from '@/stores/useBookingStore';
+import type {
+    Booking,
+    BookingChannel,
+    BookingGroup,
+    BookingPayload,
+    BookingStatus,
+} from '@/types/booking';
+import { calculateNights, formatDate } from '@/utils/date';
+import { calculateOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
-
+import { pluralize } from '@/utils/pluralize';
 import AppButton from '@/components/ui/AppButton.vue';
+import DatePicker from '@/components/ui/DatePicker.vue';
+import SelectDropdown from '@/components/ui/SelectDropdown.vue';
+import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
     groups: BookingGroup[];
@@ -17,6 +39,41 @@ interface Props {
     currentDateKey?: string;
 }
 
+interface SelectOption<T = string> {
+    label: string;
+    value: T;
+}
+
+interface DetailEditForm {
+    guestName: string;
+    listing: BookingChannel;
+    status: BookingStatus;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    payout: number | '';
+    doorCode: string;
+    notes: string;
+}
+
+const BOOKING_CHANNELS: readonly BookingChannel[] = [
+    'Agoda.com',
+    'Airbnb',
+    'Booking.com',
+    'Tiket.com',
+    'Trip.com',
+    'Unavailable',
+    'Whatsapp',
+];
+const LISTING_OPTIONS: SelectOption<BookingChannel>[] = BOOKING_CHANNELS.map((channel) => ({
+    label: channel,
+    value: channel,
+}));
+const STATUS_OPTIONS: SelectOption<BookingStatus>[] = BOOKING_STATUS.map((status) => ({
+    label: status,
+    value: status,
+}));
+
 const {
     groups,
     showPropertyColumn = false,
@@ -24,14 +81,139 @@ const {
     currentDateKey = '',
 } = defineProps<Props>();
 const emit = defineEmits<{
-    'update:collapsedMonths': [value: string[]];
     edit: [booking: Booking];
     delete: [booking: Booking];
 }>();
-
 const collapsedMonths = defineModel<string[]>('collapsedMonths', { default: () => [] });
-const collapsedSet = computed(() => new Set(collapsedMonths.value));
 
+const bookingStore = useBookingStore();
+const { saveBooking } = useBookingSync();
+useEscapeKey(clearSelection, {
+    enabled: () => selectedBooking.value !== null,
+    disabled: () => isSaving.value,
+});
+
+const selectedBookingKey = ref<string | null>(null);
+const isSaving = ref<boolean>(false);
+const editForm = ref<DetailEditForm>(createEmptyForm());
+
+const collapsedSet = computed<Set<string>>(() => new Set(collapsedMonths.value));
+const flatBookings = computed<Booking[]>(() => {
+    const result: Booking[] = [];
+    for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
+        if (!group) continue;
+        for (let j = 0; j < group.bookings.length; j++) {
+            const b = group.bookings[j];
+            if (b) result.push(b);
+        }
+    }
+    return result;
+});
+const selectedIndex = computed<number>(() => {
+    if (!selectedBookingKey.value) return -1;
+    return flatBookings.value.findIndex((b) => getBookingKey(b) === selectedBookingKey.value);
+});
+const selectedBooking = computed<Booking | null>(() => {
+    const idx = selectedIndex.value;
+    return idx >= 0 ? (flatBookings.value[idx] ?? null) : null;
+});
+const hasPrev = computed<boolean>(() => selectedIndex.value > 0);
+const hasNext = computed<boolean>(
+    () => selectedIndex.value >= 0 && selectedIndex.value < flatBookings.value.length - 1
+);
+const isSelectedUnavailable = computed<boolean>(() =>
+    Boolean(selectedBooking.value?.bookingId.includes('UNAVAILABLE'))
+);
+const stayDates = computed<[string, string]>({
+    get: (): [string, string] => [editForm.value.checkIn, editForm.value.checkOut],
+    set: ([start, end]: [string, string]) => {
+        editForm.value.checkIn = start || '';
+        editForm.value.checkOut = end || '';
+        if (start && end) {
+            editForm.value.nights = calculateNights(start, end);
+        }
+    },
+});
+const ownerPayoutDisplay = computed<number>(() =>
+    calculateOwnerPayout(Number(editForm.value.payout) || 0)
+);
+const isDirty = computed<boolean>(() => {
+    const b = selectedBooking.value;
+    if (!b) return false;
+
+    return (
+        editForm.value.guestName !== b.guestName ||
+        editForm.value.listing !== b.listing ||
+        editForm.value.status !== b.status ||
+        editForm.value.checkIn !== b.checkIn ||
+        editForm.value.checkOut !== b.checkOut ||
+        (Number(editForm.value.payout) || 0) !== (Number(b.payout) || 0) ||
+        editForm.value.doorCode.trim() !== (b.doorCode || '') ||
+        editForm.value.notes.trim() !== (b.notes || '')
+    );
+});
+const validationError = computed<string | null>(() => {
+    const b = selectedBooking.value;
+    if (!b) return null;
+    if (!editForm.value.guestName.trim()) return 'Guest name is required.';
+    if (!editForm.value.checkIn || !editForm.value.checkOut) {
+        return 'Check-in and check-out dates are required.';
+    }
+    if (editForm.value.checkIn >= editForm.value.checkOut) {
+        return 'Check-out date must be after check-in date.';
+    }
+
+    const conflict = bookingStore.hasDateConflict(
+        b.propertyId,
+        editForm.value.checkIn,
+        editForm.value.checkOut,
+        b.bookingId
+    );
+    if (conflict) {
+        return `Date conflict with ${conflict.guestName} (${conflict.checkIn} to ${conflict.checkOut}).`;
+    }
+
+    return null;
+});
+
+watch(
+    selectedBooking,
+    (booking) => {
+        editForm.value = booking ? createFormFromBooking(booking) : createEmptyForm();
+    },
+    { immediate: true }
+);
+
+function createEmptyForm(): DetailEditForm {
+    return {
+        guestName: '',
+        listing: 'Airbnb',
+        status: 'Booked',
+        checkIn: '',
+        checkOut: '',
+        nights: 1,
+        payout: '',
+        doorCode: '',
+        notes: '',
+    };
+}
+function createFormFromBooking(b: Booking): DetailEditForm {
+    return {
+        guestName: b.guestName,
+        listing: b.listing,
+        status: b.status,
+        checkIn: b.checkIn,
+        checkOut: b.checkOut,
+        nights: b.nights,
+        payout: b.payout || '',
+        doorCode: b.doorCode || '',
+        notes: b.notes || '',
+    };
+}
+function getBookingKey(b: Booking): string {
+    return b.id || b.bookingId;
+}
 function toggleMonth(key: string): void {
     if (collapsedSet.value.has(key)) {
         collapsedMonths.value = collapsedMonths.value.filter((m) => m !== key);
@@ -47,177 +229,397 @@ function isCurrentBooking(b: Booking): boolean {
         b.status !== 'Waiting for payout'
     );
 }
+function isSelectedBooking(b: Booking): boolean {
+    return selectedBookingKey.value === getBookingKey(b);
+}
+function selectBooking(b: Booking): void {
+    selectedBookingKey.value = getBookingKey(b);
+}
+function clearSelection(): void {
+    selectedBookingKey.value = null;
+}
+function stepSelection(offset: -1 | 1): void {
+    const nextIdx = selectedIndex.value + offset;
+    const target = flatBookings.value[nextIdx];
+    if (target) {
+        selectedBookingKey.value = getBookingKey(target);
+    }
+}
+function resetForm(): void {
+    if (selectedBooking.value) {
+        editForm.value = createFormFromBooking(selectedBooking.value);
+    }
+}
+async function handleSave(): Promise<void> {
+    const target = selectedBooking.value;
+    if (!target || isSaving.value || !isDirty.value || validationError.value) return;
+
+    isSaving.value = true;
+    try {
+        const numericPayout = Number(editForm.value.payout) || 0;
+        const payload: BookingPayload = {
+            propertyId: target.propertyId,
+            bookingId: target.bookingId,
+            listing: editForm.value.listing,
+            guestName: editForm.value.guestName.trim(),
+            checkIn: editForm.value.checkIn,
+            checkOut: editForm.value.checkOut,
+            nights: calculateNights(editForm.value.checkIn, editForm.value.checkOut),
+            payout: numericPayout,
+            ownerPayout: calculateOwnerPayout(numericPayout),
+            status: editForm.value.status,
+            notes: editForm.value.notes.trim() || undefined,
+            calendarEventId: target.calendarEventId,
+            doorCode: editForm.value.doorCode.trim() || undefined,
+        };
+
+        await saveBooking(payload, target);
+    } finally {
+        isSaving.value = false;
+    }
+}
 </script>
 
 <template>
-    <div class="min-h-0 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
-        <table class="w-full text-left text-sm text-mist-300">
-            <thead
-                class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/75 text-xs font-semibold text-mist-400 uppercase backdrop-blur-md">
-                <tr class="h-12">
-                    <th class="w-36 px-4 py-2.5">Listing</th>
-                    <th class="px-4 py-2.5">Guest</th>
-                    <th class="w-60 px-4 py-2.5 text-center">Stay Date</th>
-                    <th class="w-10 px-4 py-2.5 text-center">Nights</th>
-                    <th class="w-40 px-4 py-2.5 text-right">Payout</th>
-                    <th class="w-26 px-4 py-2.5 text-right">Actions</th>
-                </tr>
-            </thead>
-            <template
-                v-for="group in groups"
-                :key="group.key">
-                <!-- Group Header -->
-                <tbody
-                    :data-month-key="group.key"
-                    class="scroll-mt-10 border-t border-b border-mist-800 bg-mist-950/40">
-                    <tr>
-                        <td colspan="6">
-                            <button
-                                type="button"
-                                class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 font-semibold text-mist-200 hover:bg-mist-800/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-lime-500"
-                                @click="toggleMonth(group.key)">
-                                <span class="flex items-center gap-2">
-                                    <span class="text-xs text-mist-400">
-                                        {{ collapsedSet.has(group.key) ? '▶' : '▼' }}
-                                    </span>
-                                    {{ group.label }}
-                                    <span
-                                        v-if="group.key === currentMonthKey"
-                                        class="rounded-md bg-lime-500/10 px-1.5 py-0.5 text-[10px] font-medium text-lime-400">
-                                        Current
-                                    </span>
-                                </span>
-                                <span
-                                    class="rounded-md bg-mist-800 px-2.5 py-0.5 text-xs font-normal text-mist-400">
-                                    {{ group.count }}
-                                </span>
-                            </button>
-                        </td>
+    <div
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md lg:flex-row">
+        <div
+            class="min-h-0 min-w-0 flex-1 overflow-auto"
+            :class="{ 'hidden lg:block': selectedBooking }">
+            <table class="w-full text-left text-sm text-mist-300">
+                <thead
+                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/75 text-xs font-semibold text-mist-400 uppercase backdrop-blur-md">
+                    <tr class="h-12">
+                        <th class="w-36 px-4 py-2.5">Listing</th>
+                        <th class="px-4 py-2.5">Guest</th>
+                        <th class="w-60 px-4 py-2.5 text-center">Stay Date</th>
+                        <th class="w-10 px-4 py-2.5 text-center">Nights</th>
+                        <th class="w-40 px-4 py-2.5 text-right">Payout</th>
                     </tr>
-                </tbody>
+                </thead>
+                <template
+                    v-for="group in groups"
+                    :key="group.key">
+                    <tbody
+                        :data-month-key="group.key"
+                        class="scroll-mt-10 border-t border-b border-mist-800 bg-mist-950/40">
+                        <tr>
+                            <td colspan="6">
+                                <button
+                                    type="button"
+                                    class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 font-semibold text-mist-200 hover:bg-mist-800/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-lime-500"
+                                    @click="toggleMonth(group.key)">
+                                    <span class="flex items-center gap-2">
+                                        <component
+                                            :is="
+                                                collapsedSet.has(group.key)
+                                                    ? ChevronRight
+                                                    : ChevronDown
+                                            "
+                                            class="text-mist-400" />
+                                        {{ group.label }}
+                                        <span
+                                            v-if="group.key === currentMonthKey"
+                                            class="rounded-md bg-lime-500/10 px-1.5 py-0.5 text-[10px] font-medium text-lime-400">
+                                            Current
+                                        </span>
+                                    </span>
+                                    <span
+                                        class="rounded-md bg-mist-800 px-2.5 py-0.5 text-xs font-normal text-mist-400">
+                                        {{ group.count }}
+                                    </span>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
 
-                <!-- Booking Item -->
-                <tbody
-                    v-show="!collapsedSet.has(group.key)"
-                    class="divide-y divide-mist-800/60">
-                    <tr
-                        v-for="b in group.bookings"
-                        :key="b.id || b.bookingId"
-                        class="h-16 cursor-pointer transition"
-                        :class="[
-                            isCurrentBooking(b) && b.status === 'Booked'
-                                ? 'bg-lime-500/5 text-lime-400 ring-1 ring-lime-500/30 hover:bg-lime-500/15'
-                                : 'hover:bg-mist-800/40',
-                        ]"
-                        @click="emit('edit', b)">
-                        <td class="px-4 py-0">
-                            <div class="flex flex-col items-start justify-center gap-1">
-                                <span class="ml-1 leading-none text-mist-200">
-                                    {{ b.listing }}
-                                </span>
-                                <div v-if="showPropertyColumn">
-                                    <RouterLink
-                                        v-if="!b.bookingId.includes('UNAVAILABLE')"
-                                        :to="{
-                                            name: 'property-detail',
-                                            params: { id: b.propertyId },
-                                        }"
-                                        :class="getPropertyStyle(b.propertyId)">
-                                        {{ b.propertyId }}
-                                    </RouterLink>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-4 py-0">
-                            <div class="flex flex-col justify-center gap-2">
-                                <span class="leading-none font-medium">
-                                    {{ b.guestName }}
-                                </span>
-                                <span
-                                    v-if="!b.bookingId.includes('UNAVAILABLE')"
-                                    class="font-mono text-xs leading-none text-mist-400">
-                                    {{ b.bookingId }}
-                                </span>
-                                <span
-                                    v-if="b.bookingId.includes('UNAVAILABLE') && b.notes"
-                                    class="font-mono text-xs leading-none text-mist-400">
-                                    {{ b.notes }}
-                                </span>
-                            </div>
-                        </td>
-                        <td class="px-4 py-0">
-                            <div
-                                class="flex items-center justify-center font-mono text-[13px] leading-none font-medium text-mist-300">
-                                {{
-                                    formatDate(b.checkIn, {
-                                        shortWeekday: true,
-                                        shortMonth: true,
-                                    })
-                                }}
-                                &rarr;
-                                {{
-                                    formatDate(b.checkOut, {
-                                        shortWeekday: true,
-                                        shortMonth: true,
-                                    })
-                                }}
-                            </div>
-                        </td>
-                        <td class="px-4 py-0 text-center">
-                            <span class="font-mono leading-none text-mist-300">
-                                {{ b.nights }}
-                            </span>
-                        </td>
-                        <td class="px-4 py-0 text-right">
-                            <div class="group relative">
-                                <div class="flex flex-col items-end justify-center gap-1">
-                                    <div class="font-mono text-sm leading-none font-bold">
-                                        {{ formatIDR(b.payout) }}
+                    <tbody
+                        v-show="!collapsedSet.has(group.key)"
+                        class="divide-y divide-mist-800/60">
+                        <tr
+                            v-for="b in group.bookings"
+                            :key="getBookingKey(b)"
+                            class="h-16 cursor-pointer border-l-2 transition"
+                            :class="[
+                                isSelectedBooking(b)
+                                    ? 'border-l-lime-400 bg-mist-800/70'
+                                    : isCurrentBooking(b) && b.status === 'Booked'
+                                      ? 'border-l-lime-500/60 bg-lime-500/5 text-lime-400 hover:bg-lime-500/15'
+                                      : 'border-l-transparent hover:bg-mist-800/40',
+                            ]"
+                            @click="selectBooking(b)">
+                            <td class="px-4 py-0">
+                                <div class="flex flex-col items-start justify-center gap-1">
+                                    <span class="ml-1 leading-none text-mist-200">
+                                        {{ b.listing }}
+                                    </span>
+                                    <div v-if="showPropertyColumn">
+                                        <RouterLink
+                                            v-if="!b.bookingId.includes('UNAVAILABLE')"
+                                            :to="{
+                                                name: 'property-detail',
+                                                params: { id: b.propertyId },
+                                            }"
+                                            :class="getPropertyStyle(b.propertyId)"
+                                            @click.stop>
+                                            {{ b.propertyId }}
+                                        </RouterLink>
                                     </div>
-                                    <span :class="getStatusStyle(b.status)">
-                                        {{ b.status }}
+                                </div>
+                            </td>
+                            <td class="px-4 py-0">
+                                <div class="flex flex-col justify-center gap-2">
+                                    <span class="leading-none font-medium">
+                                        {{ b.guestName }}
+                                    </span>
+                                    <span
+                                        v-if="!b.bookingId.includes('UNAVAILABLE')"
+                                        class="font-mono text-xs leading-none text-mist-400">
+                                        {{ b.bookingId }}
+                                    </span>
+                                    <span
+                                        v-if="b.bookingId.includes('UNAVAILABLE') && b.notes"
+                                        class="font-mono text-xs leading-none text-mist-400">
+                                        {{ b.notes }}
                                     </span>
                                 </div>
+                            </td>
+                            <td class="px-4 py-0">
                                 <div
-                                    v-if="b.payout !== 0"
-                                    class="pointer-events-none absolute top-1 bottom-full -left-50 z-30 mb-1.5 w-48 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                                    class="flex items-center justify-center font-mono text-[13px] leading-none font-medium whitespace-nowrap text-mist-300">
+                                    {{
+                                        formatDate(b.checkIn, {
+                                            shortWeekday: true,
+                                            shortMonth: true,
+                                        })
+                                    }}
+                                    &rarr;
+                                    {{
+                                        formatDate(b.checkOut, {
+                                            shortWeekday: true,
+                                            shortMonth: true,
+                                        })
+                                    }}
+                                </div>
+                            </td>
+                            <td class="px-4 py-0 text-center">
+                                <span class="font-mono leading-none text-mist-300">
+                                    {{ b.nights }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-0 text-right">
+                                <div class="group relative">
+                                    <div class="flex flex-col items-end justify-center gap-1">
+                                        <div
+                                            class="font-mono text-sm leading-none font-bold whitespace-nowrap">
+                                            {{ formatIDR(b.payout) }}
+                                        </div>
+                                        <span :class="getStatusStyle(b.status)">
+                                            {{ b.status }}
+                                        </span>
+                                    </div>
                                     <div
-                                        class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
-                                        <div class="flex items-center justify-between font-mono">
-                                            <span class="font-medium text-mist-400">
-                                                Payout 15%
-                                            </span>
-                                            <span class="font-semibold text-mist-200">
-                                                {{ formatIDR(b.payout * 0.15) }}
-                                            </span>
+                                        v-if="b.payout !== 0"
+                                        class="pointer-events-none absolute top-1 bottom-full -left-50 z-30 mb-1.5 w-48 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                                        <div
+                                            class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
+                                            <div
+                                                class="flex items-center justify-between font-mono">
+                                                <span class="font-medium text-mist-400">
+                                                    Payout 15%
+                                                </span>
+                                                <span class="font-semibold text-mist-200">
+                                                    {{ formatIDR(calculateOwnerPayout(b.payout)) }}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="px-2 py-0 text-right">
-                            <div class="flex items-center justify-end">
-                                <AppButton
-                                    variant="icon"
-                                    @click="emit('edit', b)">
+                            </td>
+                        </tr>
+                    </tbody>
+                </template>
+            </table>
+        </div>
+
+        <Transition
+            enter-active-class="transition-all duration-200 ease-out"
+            enter-from-class="translate-x-full opacity-0"
+            enter-to-class="translate-x-0 opacity-100"
+            leave-active-class="transition-all duration-150 ease-in"
+            leave-from-class="translate-x-0 opacity-100"
+            leave-to-class="translate-x-full opacity-0">
+            <aside
+                v-if="selectedBooking"
+                class="flex min-h-0 w-full shrink-0 flex-col bg-mist-950/35 lg:w-96 lg:border-l lg:border-mist-800 xl:w-105">
+                <div class="flex shrink-0 items-center justify-between truncate px-4 py-2.5">
+                    <div class="flex h-8 items-center gap-2 truncate">
+                        <RouterLink
+                            v-if="!isSelectedUnavailable"
+                            :to="{
+                                name: 'property-detail',
+                                params: { id: selectedBooking.propertyId },
+                            }"
+                            :class="getPropertyStyle(selectedBooking.propertyId)">
+                            {{ selectedBooking.propertyId }}
+                        </RouterLink>
+
+                        <span class="truncate pr-2 font-mono text-xs text-mist-400">
+                            {{ selectedBooking.bookingId }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <span class="mr-2 font-mono text-[11px] whitespace-nowrap text-mist-500">
+                            {{ selectedIndex + 1 }} of {{ flatBookings.length }}
+                        </span>
+                        <button
+                            type="button"
+                            :disabled="!hasPrev"
+                            class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100 disabled:cursor-default disabled:opacity-30"
+                            title="Previous booking"
+                            @click="stepSelection(-1)">
+                            <ChevronUp />
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="!hasNext"
+                            class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100 disabled:cursor-default disabled:opacity-30"
+                            title="Next booking"
+                            @click="stepSelection(1)">
+                            <ChevronDown />
+                        </button>
+                        <button
+                            type="button"
+                            class="ml-1 cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
+                            title="Close details"
+                            @click="clearSelection">
+                            <X />
+                        </button>
+                    </div>
+                </div>
+
+                <form
+                    class="flex min-h-0 flex-1 flex-col"
+                    @submit.prevent="handleSave">
+                    <div class="min-h-0 flex-1 space-y-4 p-4 text-xs">
+                        <div
+                            v-if="validationError"
+                            class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                            {{ validationError }}
+                        </div>
+
+                        <TextInput
+                            id="detailGuestName"
+                            v-model="editForm.guestName"
+                            input-label="Guest Name"
+                            type="text"
+                            placeholder="Guest Name"
+                            required />
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <SelectDropdown
+                                v-model="editForm.status"
+                                input-label="Status"
+                                :options="STATUS_OPTIONS" />
+
+                            <SelectDropdown
+                                v-model="editForm.listing"
+                                input-label="Channel"
+                                :options="LISTING_OPTIONS" />
+                        </div>
+
+                        <DatePicker
+                            v-model="stayDates"
+                            mode="range"
+                            :input-label="`Stay Dates &bull; ${pluralize(editForm.nights, 'night')}`"
+                            placeholder="Select check-in & check-out dates" />
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <TextInput
+                                id="detailPayout"
+                                v-model.number="editForm.payout"
+                                input-label="Payout"
+                                type="number"
+                                min="0"
+                                placeholder="0">
+                                <template #icon>
+                                    <Coins />
+                                </template>
+                            </TextInput>
+
+                            <div
+                                v-if="!isSelectedUnavailable"
+                                class="min-w-0">
+                                <TextInput
+                                    id="detailDoorCode"
+                                    v-model.trim="editForm.doorCode"
+                                    input-label="Door Code"
+                                    type="text"
+                                    placeholder="0000">
                                     <template #icon>
-                                        <PenSquare />
+                                        <KeyRound />
                                     </template>
-                                </AppButton>
-                                <span class="text-mist-700">|</span>
-                                <AppButton
-                                    variant="icon"
-                                    color="rose"
-                                    @click.stop="emit('delete', b)">
-                                    <template #icon>
-                                        <Trash />
-                                    </template>
-                                </AppButton>
+                                </TextInput>
                             </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </template>
-        </table>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
+                            <span class="text-mist-400">Owner Payout (15%)</span>
+                            <span class="font-semibold text-mist-200">
+                                {{ formatIDR(ownerPayoutDisplay) }}
+                            </span>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label
+                                for="detailNotes"
+                                class="block text-xs font-medium text-mist-400">
+                                Notes
+                            </label>
+                            <textarea
+                                id="detailNotes"
+                                v-model="editForm.notes"
+                                rows="4"
+                                placeholder="Special requests, arrival notes..."
+                                class="w-full resize-y rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs leading-relaxed text-mist-200 transition-colors focus:border-lime-500 focus:outline-none" />
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center justify-between px-4 py-3">
+                        <AppButton
+                            label="Delete"
+                            variant="text"
+                            color="rose"
+                            @click="emit('delete', selectedBooking)">
+                            <template #icon>
+                                <Trash />
+                            </template>
+                        </AppButton>
+
+                        <div class="flex items-center gap-2">
+                            <AppButton
+                                v-if="isDirty"
+                                label="Reset"
+                                variant="text"
+                                :disabled="isSaving"
+                                @click="resetForm" />
+                            <AppButton
+                                type="submit"
+                                :disabled="!isDirty || isSaving || Boolean(validationError)"
+                                :label="isSaving ? 'Saving...' : 'Save Changes'">
+                                <template
+                                    v-if="isSaving"
+                                    #icon>
+                                    <span
+                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                                </template>
+                            </AppButton>
+                        </div>
+                    </div>
+                </form>
+            </aside>
+        </Transition>
     </div>
 </template>

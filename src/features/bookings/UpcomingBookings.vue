@@ -91,7 +91,7 @@ const displaySections = computed<MonthSection[]>(() => {
                             </div>
                             <div
                                 v-if="idx < section.items.length - 1"
-                                class="my-1 w-px flex-1 bg-mist-700" />
+                                class="mt-1 w-px flex-1 bg-mist-700" />
                         </div>
 
                         <div
