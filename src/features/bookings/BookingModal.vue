@@ -179,8 +179,7 @@ function handleSubmit(): void {
             class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-sm">
             <div
                 class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
-                <div
-                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
+                <div class="flex items-center justify-between">
                     <h2 class="font-semibold">
                         {{ bookingToEdit ? 'Edit Booking' : 'New Booking' }}
                     </h2>

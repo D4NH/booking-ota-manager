@@ -29,6 +29,7 @@ import type {
     MeterReading,
     MeterReadingType,
     TransferTargetAccount,
+    SavingsCurrency,
 } from '@/types/finance';
 
 interface GoldPriceApiResponse {
@@ -43,7 +44,7 @@ const FINANCE_SHEET_RANGES = {
     properties: "'Properties'!A2:C",
     propertyFinances: "'Property_Transactions'!A2:H",
     personalTransactions: "'Personal_Transactions'!A2:I",
-    personalSavings: "'Personal_Savings'!A2:G",
+    personalSavings: "'Personal_Savings'!A2:H",
     sharedTransactions: "'Shared_Transactions'!A2:F",
     goldAssets: "'Gold_Assets'!A2:G",
     recurringTemplates: "'Recurring_Templates'!A2:L",
@@ -68,6 +69,9 @@ const GOLD_PRICE_TIME_KEY = 'app_gold_price_time';
 const GOLD_RATES_CACHE_KEY = 'app_gold_buyback_rates';
 const GOLD_TABLES_CACHE_KEY = 'app_gold_buyback_tables';
 const DEFAULT_GOLD_PRICE = 2199000;
+const EUR_IDR_RATE_KEY = 'app_eur_idr_rate';
+const EUR_IDR_TIME_KEY = 'app_eur_idr_time';
+const DEFAULT_EUR_IDR_RATE = 17_500;
 const REGEX_SBN_TAG = /SR022|SR021|ORI|SBN/i;
 const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
 
@@ -194,6 +198,9 @@ export const useFinanceStore = defineStore('finance', () => {
     const isFetchingGoldPrice = ref<boolean>(false);
     const sbnInvestments = ref<SbnInvestment[]>([]);
     const savingGoals = ref<SavingGoal[]>([]);
+    const eurToIdrRate = ref<number>(
+        Number(localStorage.getItem(EUR_IDR_RATE_KEY)) || DEFAULT_EUR_IDR_RATE
+    );
     const selectedMonth = ref<string>(getCurrentMonth());
     const isLoading = ref<boolean>(false);
     const error = ref<string | null>(null);
@@ -210,7 +217,8 @@ export const useFinanceStore = defineStore('finance', () => {
         propertyDomain.allPropertyMetrics,
         propertyDomain.allTimePropertyNetAfterDraws,
         propertyDomain.getPropertyFinancialMetrics,
-        personalSavings
+        personalSavings,
+        eurToIdrRate
     );
 
     const transfers = computed<OwnerTransfer[]>(() =>
@@ -459,7 +467,11 @@ export const useFinanceStore = defineStore('finance', () => {
 
         personalDomain.dynamicSavingsAccounts.value.forEach((acc) => {
             const owner = acc.owner || 'Shared';
-            pools[owner] = (pools[owner] || 0) + Math.max(0, Number(acc.balance) || 0);
+            const balanceIdr =
+                acc.currency === 'EUR'
+                    ? Math.round((Number(acc.balance) || 0) * eurToIdrRate.value)
+                    : Number(acc.balance) || 0;
+            pools[owner] = (pools[owner] || 0) + Math.max(0, balanceIdr);
         });
 
         const remainingPools: Record<string, number> = { ...pools };
@@ -1049,6 +1061,32 @@ export const useFinanceStore = defineStore('finance', () => {
             await db.savingGoals.delete(id).catch(() => {});
         }
     }
+    async function fetchEurIdrRate(force = false): Promise<number> {
+        const lastSync = Number(localStorage.getItem(EUR_IDR_TIME_KEY)) || 0;
+        const oneHourMs = 60 * 60 * 1000;
+
+        if (!force && Date.now() - lastSync < oneHourMs && eurToIdrRate.value > 0) {
+            return eurToIdrRate.value;
+        }
+
+        try {
+            const res = await fetch('https://api.frankfurter.app/latest?from=EUR&to=IDR');
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+            const json = (await res.json()) as { rates?: { IDR?: number } };
+            const liveRate = Number(json.rates?.IDR) || 0;
+
+            if (liveRate > 10_000 && liveRate < 50_000) {
+                eurToIdrRate.value = Math.round(liveRate);
+                localStorage.setItem(EUR_IDR_RATE_KEY, String(eurToIdrRate.value));
+                localStorage.setItem(EUR_IDR_TIME_KEY, String(Date.now()));
+            }
+            return eurToIdrRate.value;
+        } catch (err) {
+            console.warn('[EUR/IDR Sync] Using cached fallback rate:', err);
+            return eurToIdrRate.value;
+        }
+    }
 
     async function loadLocalFinanceData(): Promise<void> {
         try {
@@ -1132,8 +1170,9 @@ export const useFinanceStore = defineStore('finance', () => {
                 [FinanceSheetKey, string]
             >;
 
-            const [, batchResults] = await Promise.all([
+            const [, , batchResults] = await Promise.all([
                 fetchLiveGoldPrice(),
+                fetchEurIdrRate(),
                 batchFetchSheetRows(
                     SPREADSHEET_ID,
                     rangeEntries.map(([, range]) => range)
@@ -1293,15 +1332,25 @@ export const useFinanceStore = defineStore('finance', () => {
 
             const parsedSavings: PersonalSavings[] = sheets.personalSavings
                 .filter((r) => r[0] && String(r[0]).trim())
-                .map((r): PersonalSavings => ({
-                    id: String(r[0]).trim(),
-                    owner: (String(r[1] || '').trim() as PersonalSavings['owner']) || 'Danh Nguyen',
-                    institution: String(r[2] || '').trim(),
-                    accountNumber: String(r[3] || '').trim() || undefined,
-                    balance: Number(String(r[4] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
-                    updatedAt: normalizeDate(r[5]),
-                    notes: String(r[6] || '').trim() || undefined,
-                }));
+                .map((r): PersonalSavings => {
+                    const rawCurrency = String(r[7] || '')
+                        .trim()
+                        .toUpperCase();
+                    const currency: SavingsCurrency = rawCurrency === 'EUR' ? 'EUR' : 'IDR';
+
+                    return {
+                        id: String(r[0]).trim(),
+                        owner:
+                            (String(r[1] || '').trim() as PersonalSavings['owner']) ||
+                            'Danh Nguyen',
+                        institution: String(r[2] || '').trim(),
+                        accountNumber: String(r[3] || '').trim() || undefined,
+                        balance: Number(String(r[4] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
+                        updatedAt: normalizeDate(r[5]),
+                        notes: String(r[6] || '').trim() || undefined,
+                        currency,
+                    };
+                });
 
             const parsedMeterReadings: MeterReading[] = [];
             for (let i = 0; i < sheets.meterReadings.length; i++) {
@@ -1490,6 +1539,8 @@ export const useFinanceStore = defineStore('finance', () => {
         updateSavingGoal,
         deleteSavingGoal,
         dynamicAllocatedGoals,
+        eurToIdrRate,
+        fetchEurIdrRate,
 
         recurringTemplates,
         monthlyProjectedRecurring,

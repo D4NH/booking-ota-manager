@@ -73,6 +73,8 @@ export const CATEGORIES_SHARED = [
 export type PersonalCategory = (typeof CATEGORIES_PERSONAL)[number] | (string & {});
 export type SharedCategory = (typeof CATEGORIES_SHARED)[number] | (string & {});
 
+export type SavingsCurrency = 'IDR' | 'EUR';
+
 export interface PersonalFinance {
     id: string;
     owner: PersonalOwner;
@@ -82,6 +84,7 @@ export interface PersonalFinance {
     date: string;
     notes: string;
     savingsInstitution?: string;
+    currency?: SavingsCurrency;
     goldWeightGrams?: number;
     createdAt?: string;
 }
@@ -94,6 +97,7 @@ export interface PersonalSavings {
     balance: number;
     updatedAt: string;
     notes?: string;
+    currency?: SavingsCurrency;
 }
 
 export interface AggregatedSavingsAccount {
@@ -103,6 +107,7 @@ export interface AggregatedSavingsAccount {
     balance: number;
     lastUpdated: string;
     transactionCount: number;
+    currency: SavingsCurrency;
 }
 
 export interface SharedFinance {

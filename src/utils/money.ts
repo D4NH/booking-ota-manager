@@ -1,16 +1,39 @@
+export type CurrencyCode = 'IDR' | 'EUR';
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
+    minimumFractionDigits: 0,
     maximumFractionDigits: 0,
+});
+
+const euroFormatter = new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
 });
 
 /**
  * Formats a number to Indonesian Rupiah (7460057 -> "Rp 7.460.057")
  */
 export function formatIDR(value: number): string {
-    // \u00A0 is the non-breaking space Intl outputs between "Rp" and the digits;
-    // replacing it with standard space ensures consistent CSS font rendering.
-    return rupiahFormatter.format(value).replace(/\u00A0/, ' ');
+    const num = Number(value) || 0;
+    const prefix = num < 0 ? '-Rp ' : 'Rp ';
+    return `${prefix}${rupiahFormatter.format(Math.abs(num))}`;
+}
+
+/**
+ * Formats a number to Euro using period for thousands and comma for decimals
+ * (1250.5 -> "€ 1.250,50")
+ */
+export function formatEUR(value: number): string {
+    const num = Number(value) || 0;
+    const prefix = num < 0 ? '-€ ' : '€ ';
+    return `${prefix}${euroFormatter.format(Math.abs(num))}`;
+}
+
+/**
+ * Formats a number using the specified currency ('IDR' or 'EUR').
+ */
+export function formatCurrency(value: number, currency: CurrencyCode = 'IDR'): string {
+    return currency === 'EUR' ? formatEUR(value) : formatIDR(value);
 }
 
 /**
@@ -25,14 +48,11 @@ export function formatIDR(value: number): string {
 export function formatChartCurrency(value: number): string {
     if (value === 0) return '0';
 
-    // Millions (Juta)
     if (Math.abs(value) >= 1_000_000) {
         const formatted = (value / 1_000_000).toFixed(1);
-        // Replace .0 with nothing ("10.0" -> "10")
         return `${formatted.replace(/\.0$/, '')}jt`;
     }
 
-    // Thousands (Ribu)
     if (Math.abs(value) >= 1_000) {
         const formatted = (value / 1_000).toFixed(1);
         return `${formatted.replace(/\.0$/, '')}rb`;

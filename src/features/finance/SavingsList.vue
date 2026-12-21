@@ -9,7 +9,7 @@ import type {
     AggregatedSavingsAccount,
     ComputedSavingGoal,
 } from '@/types/finance';
-import { formatIDR } from '@/utils/money';
+import { formatEUR, formatIDR } from '@/utils/money';
 import SavingGoalModal from '@/features/finance/SavingGoalModal.vue';
 import TransferSavingsModal from '@/features/finance/TransferSavingsModal.vue';
 
@@ -20,7 +20,7 @@ interface Props {
 const { owner = 'Danh Nguyen' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
-const { dynamicSavingsAccounts, dynamicAllocatedGoals } = storeToRefs(financeStore);
+const { dynamicSavingsAccounts, dynamicAllocatedGoals, eurToIdrRate } = storeToRefs(financeStore);
 
 const isGoalModalOpen = ref<boolean>(false);
 const editingGoal = ref<SavingGoal | null>(null);
@@ -36,6 +36,12 @@ const scopedGoals = computed<ComputedSavingGoal[]>(() => {
     return list.filter((goal) => goal.owner === owner);
 });
 
+function formatInstitutionName(name: string): string {
+    return name.replace(/_/g, ' ');
+}
+function toIdrEquivalent(balance: number): number {
+    return Math.round((Number(balance) || 0) * eurToIdrRate.value);
+}
 function openTransferModal(preselectedKey?: string): void {
     selectedAccountKey.value = preselectedKey || '';
     isTransferModalOpen.value = true;
@@ -84,7 +90,7 @@ function handleCloseTransferModal(): void {
                     <tr>
                         <th class="w-28 px-3 py-2.5">Updated</th>
                         <th class="px-3 py-2.5">Institution</th>
-                        <th class="w-32 px-3 py-2.5 text-right">Balance</th>
+                        <th class="w-36 px-3 py-2.5 text-right">Balance</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-mist-800/60">
@@ -92,12 +98,29 @@ function handleCloseTransferModal(): void {
                         v-for="acc in scopedAccounts"
                         :key="acc.key">
                         <td class="px-3 py-2.5 font-mono text-mist-400">{{ acc.lastUpdated }}</td>
-                        <td class="flex items-center gap-1.5 px-3 py-2.5">
-                            <span class="h-2 w-2 rounded-full bg-blue-400" />
-                            <span>{{ acc.institution }}</span>
+                        <td class="px-3 py-2.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
+                                <span class="truncate">{{
+                                    formatInstitutionName(acc.institution)
+                                }}</span>
+                                <span
+                                    v-if="acc.currency === 'EUR'"
+                                    class="shrink-0 rounded border border-blue-400/25 bg-blue-400/10 px-1 py-0.25 font-mono text-[9px] font-semibold text-blue-300">
+                                    EUR
+                                </span>
+                            </div>
                         </td>
                         <td class="px-3 py-2.5 text-right font-mono font-medium text-blue-400">
-                            {{ formatIDR(acc.balance) }}
+                            <template v-if="acc.currency === 'EUR'">
+                                <div>{{ formatEUR(acc.balance) }}</div>
+                                <div class="text-[10px] font-normal text-mist-400">
+                                    ≈ {{ formatIDR(toIdrEquivalent(acc.balance)) }}
+                                </div>
+                            </template>
+                            <template v-else>
+                                {{ formatIDR(acc.balance) }}
+                            </template>
                         </td>
                     </tr>
                 </tbody>

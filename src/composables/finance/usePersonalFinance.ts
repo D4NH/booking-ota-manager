@@ -11,6 +11,7 @@ import type {
     OwnerFinancialMetrics,
     PropertyFinancialMetrics,
     LoanAccount,
+    SavingsCurrency,
 } from '@/types/finance';
 import {
     REGEX_SAVINGS_TAG,
@@ -63,6 +64,22 @@ function resolveSavingsInstitution(
     }
 
     return 'BCA';
+}
+function resolveAccountCurrency(
+    owner: PersonalOwner,
+    institution: string,
+    savedAccounts: PersonalSavings[]
+): SavingsCurrency {
+    const key = `${owner}-${institution.toLowerCase()}`;
+    const match = savedAccounts.find(
+        (s) =>
+            s.id === key ||
+            (s.owner === owner && s.institution.trim().toLowerCase() === institution.toLowerCase())
+    );
+    if (match?.currency === 'EUR' || match?.currency === 'IDR') {
+        return match.currency;
+    }
+    return institution.trim().toLowerCase() === 'bca_forex' ? 'EUR' : 'IDR';
 }
 function createEmptyAccumulator(): OwnerLedgerAccumulator {
     return {
@@ -249,7 +266,8 @@ export function usePersonalFinance(
         propertyId?: string,
         targetMonth?: string
     ) => PropertyFinancialMetrics,
-    personalSavings: ShallowRef<PersonalSavings[]>
+    personalSavings: ShallowRef<PersonalSavings[]>,
+    eurToIdrRate: Ref<number>
 ) {
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
 
@@ -295,6 +313,7 @@ export function usePersonalFinance(
                     balance: amount,
                     lastUpdated: tx.date,
                     transactionCount: 1,
+                    currency: resolveAccountCurrency(tx.owner, inst, personalSavings.value),
                 });
             }
         }
@@ -302,7 +321,11 @@ export function usePersonalFinance(
         return Array.from(groups.values()).sort((a, b) => b.balance - a.balance);
     });
     const dynamicTotalSavings = computed<number>(() =>
-        dynamicSavingsAccounts.value.reduce((sum, acc) => sum + acc.balance, 0)
+        dynamicSavingsAccounts.value.reduce((sum, acc) => {
+            const balanceIdr =
+                acc.currency === 'EUR' ? Math.round(acc.balance * eurToIdrRate.value) : acc.balance;
+            return sum + balanceIdr;
+        }, 0)
     );
 
     const ownerLedgerStats = computed<Record<AccountKey, OwnerLedgerAccumulator>>(() =>
@@ -411,7 +434,8 @@ export function usePersonalFinance(
     }
     async function syncSavingsAccountToSheet(
         owner: PersonalOwner,
-        institution: string
+        institution: string,
+        preferredCurrency?: SavingsCurrency
     ): Promise<void> {
         if (!SPREADSHEET_ID) return;
 
@@ -429,6 +453,10 @@ export function usePersonalFinance(
         const updatedAt = aggregated?.lastUpdated || getCurrentDate();
         const accountNumber = existing?.accountNumber || '';
         const notes = existing?.notes || '';
+        const currency: SavingsCurrency =
+            preferredCurrency ||
+            existing?.currency ||
+            (institution.trim().toLowerCase() === 'bca_forex' ? 'EUR' : 'IDR');
         const sheetAccountNumber =
             accountNumber && /^\d+$/.test(accountNumber) && accountNumber.startsWith('0')
                 ? `'${accountNumber}`
@@ -437,7 +465,7 @@ export function usePersonalFinance(
         await updateSheetRowById(
             SPREADSHEET_ID,
             id,
-            [id, owner, institution, sheetAccountNumber, balance, updatedAt, notes],
+            [id, owner, institution, sheetAccountNumber, balance, updatedAt, notes, currency],
             'Personal_Savings'
         );
 
@@ -449,6 +477,7 @@ export function usePersonalFinance(
             balance,
             updatedAt,
             notes: notes || undefined,
+            currency,
         };
 
         const exists = personalSavings.value.some((s) => s.id === id);
@@ -583,7 +612,11 @@ export function usePersonalFinance(
         await db.personalFinances.put(item);
 
         if (item.category.trim().toLowerCase() === 'savings') {
-            await syncSavingsAccountToSheet(item.owner, resolveSavingsInstitution(item));
+            await syncSavingsAccountToSheet(
+                item.owner,
+                resolveSavingsInstitution(item),
+                item.currency
+            );
         }
     }
     async function addSharedTransaction(payload: Omit<SharedFinance, 'id'>): Promise<void> {
@@ -642,7 +675,10 @@ export function usePersonalFinance(
         );
         await db.personalFinances.put(updatedRecord);
 
-        const accountsToSync = new Map<string, { owner: PersonalOwner; institution: string }>();
+        const accountsToSync = new Map<
+            string,
+            { owner: PersonalOwner; institution: string; currency?: SavingsCurrency }
+        >();
         if (existing && existing.category.trim().toLowerCase() === 'savings') {
             const oldInst = resolveSavingsInstitution(existing);
             accountsToSync.set(`${existing.owner}-${oldInst.toLowerCase()}`, {
@@ -655,11 +691,12 @@ export function usePersonalFinance(
             accountsToSync.set(`${updatedRecord.owner}-${newInst.toLowerCase()}`, {
                 owner: updatedRecord.owner,
                 institution: newInst,
+                currency: updatedRecord.currency,
             });
         }
 
         for (const target of accountsToSync.values()) {
-            await syncSavingsAccountToSheet(target.owner, target.institution);
+            await syncSavingsAccountToSheet(target.owner, target.institution, target.currency);
         }
     }
     async function updateSharedTransaction(
