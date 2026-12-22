@@ -1068,7 +1068,7 @@ export const useFinanceStore = defineStore('finance', () => {
         }
 
         try {
-            const res = await fetch('https://api.frankfurter.app/latest?from=EUR&to=IDR');
+            const res = await fetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=IDR');
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
             const json = (await res.json()) as { rates?: { IDR?: number } };
