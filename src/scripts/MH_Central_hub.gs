@@ -385,7 +385,6 @@ function processOtaEmails() {
     const query = [
         'in:inbox',
         '-label:Reservation',
-        '-label:Reservations',
         '(from:(booking.com OR airbnb.com OR tiket.com OR trip.com) OR subject:("New booking" OR "Reservation confirmed" OR "Itinerary ID" OR "Pemesanan baru"))',
         ignoredSubjectsQuery,
         'newer_than:' + CONFIG.SCRAPER_DAYS_LOOKBACK + 'd',
