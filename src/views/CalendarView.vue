@@ -22,6 +22,7 @@ const modalStore = useModalStore();
 
 const selectedProperty = ref<PropertyId | 'all'>((route.params.id as PropertyId) || 'all');
 const selectedCheckInDate = ref<string>('');
+const hoveredBookingId = ref<string | number | null>(null);
 
 const { unitBookings } = usePropertyDetails(selectedProperty, {
     includeUnavailable: true,
@@ -183,13 +184,19 @@ function handleBookingClick(booking: Booking, event: Event): void {
                         <div
                             v-for="b in getStaysForDate(day.dateStr)"
                             :key="'stay-' + (b.id || b.bookingId)"
-                            class="group relative z-10">
+                            class="group relative z-10 hover:z-50">
                             <div
                                 class="flex h-13 cursor-pointer flex-col justify-center px-2 py-1.5 shadow-sm transition"
                                 :class="[
                                     multiDayStyling(b, day.dateStr, dayIndex),
-                                    getStatusStyle(b.status, true),
+                                    getStatusStyle(
+                                        b.status,
+                                        true,
+                                        hoveredBookingId === (b.id || b.bookingId)
+                                    ),
                                 ]"
+                                @mouseenter="hoveredBookingId = b.id || b.bookingId"
+                                @mouseleave="hoveredBookingId = null"
                                 @click="handleBookingClick(b, $event)">
                                 <div class="flex min-w-0 items-center justify-between">
                                     <div class="truncate text-xs font-semibold">
@@ -224,11 +231,12 @@ function handleBookingClick(booking: Booking, event: Event): void {
                                     &bull;&bull;&bull;
                                 </div>
                             </div>
+
                             <!-- Hover Details Popover -->
                             <div
-                                class="pointer-events-none absolute top-full left-1/2 z-50 mt-1.5 w-52 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                                class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-52 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                 <div
-                                    class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
+                                    class="rounded-md border border-mist-800 bg-mist-950/70 p-2.5 text-xs shadow-md backdrop-blur-xs">
                                     <div>
                                         <span class="mb-1 block font-semibold text-mist-200">
                                             {{ b.guestName }}
@@ -251,7 +259,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
                                     </div>
                                     <div
                                         v-if="b.status === 'Waiting for payment'"
-                                        class="mb-1 rounded bg-amber-500/10 p-1 text-xs text-amber-300">
+                                        class="mt-1.5 rounded bg-amber-500/10 p-1 text-xs text-amber-300">
                                         Payment pending
                                     </div>
                                     <div

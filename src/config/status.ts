@@ -22,20 +22,49 @@ export const STATUS_STYLES: Record<BookingStatus, string> = {
     'No show': 'bg-red-500/15 text-red-300',
 };
 
-export const CALENDAR_EVENT_STYLES: Record<string, string> = {
-    Booked: 'border-mist-700 bg-mist-800 hover:bg-mist-700',
-    Completed: 'opacity-60 border-mist-700 bg-mist-800 hover:bg-mist-700',
-    'Waiting for payment': 'border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/40',
-    'Waiting for payout': 'border-sky-500/30 bg-sky-500/15 hover:bg-sky-500/40',
-    'Checked-in': 'border-lime-500/30 bg-lime-500/15 hover:bg-lime-500/40',
-    'No show': 'border-red-500/40 bg-red-500/10 hover:bg-red-500/40',
-    Unavailable: 'border-red-500/40 bg-red-500/10 hover:bg-red-500/40',
+const DEFAULT_CALENDAR_STYLE = {
+    base: 'border-mist-700 bg-mist-800 hover:bg-mist-700',
+    hover: 'border-mist-700 bg-mist-700',
+};
+
+export const CALENDAR_EVENT_STYLES: Record<string, { base: string; hover: string }> = {
+    Booked: DEFAULT_CALENDAR_STYLE,
+    Completed: {
+        base: 'opacity-60 border-mist-700 bg-mist-800 hover:bg-mist-700',
+        hover: 'opacity-60 border-mist-700 bg-mist-700',
+    },
+    'Waiting for payment': {
+        base: 'border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/40',
+        hover: 'border-amber-500/30 bg-amber-500/40',
+    },
+    'Waiting for payout': {
+        base: 'border-sky-500/30 bg-sky-500/15 hover:bg-sky-500/40',
+        hover: 'border-sky-500/30 bg-sky-500/40',
+    },
+    'Checked-in': {
+        base: 'border-lime-500/30 bg-lime-500/15 hover:bg-lime-500/40',
+        hover: 'border-lime-500/30 bg-lime-500/40',
+    },
+    'No show': {
+        base: 'border-red-500/40 bg-red-500/10 hover:bg-red-500/40',
+        hover: 'border-red-500/40 bg-red-500/40',
+    },
+    Unavailable: {
+        base: 'border-red-500/40 bg-red-500/10 hover:bg-red-500/40',
+        hover: 'border-red-500/40 bg-red-500/40',
+    },
 };
 
 export const STATUS_BASE_CLASS =
     'inline-flex items-center justify-center rounded-sm border-mist-900 border-b-2 px-1.5 pt-1 pb-1.5 text-[11px] font-medium leading-none text-nowrap capitalize translate-y-[1px]';
 
-export const getStatusStyle = (status: BookingStatus | string, isCalendar = false): string => {
+export function getStatusStyle(status: string, isCalendar = false, isHovered = false): string {
+    const calendarStyle = CALENDAR_EVENT_STYLES[status] ?? DEFAULT_CALENDAR_STYLE;
     const statusColors = STATUS_STYLES[status as BookingStatus] ?? STATUS_STYLES.Booked;
-    return isCalendar ? `${CALENDAR_EVENT_STYLES[status]}` : `${STATUS_BASE_CLASS} ${statusColors}`;
-};
+
+    if (!isCalendar) {
+        return `${STATUS_BASE_CLASS} ${statusColors}`;
+    }
+
+    return isHovered ? calendarStyle.hover : calendarStyle.base;
+}

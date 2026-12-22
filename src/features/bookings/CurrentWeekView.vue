@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { getPropertyStyle } from '@/config/properties';
 import { getStatusStyle } from '@/config/status';
 import { useCalendarGrid } from '@/composables/useCalendarGrid';
@@ -21,6 +21,8 @@ const { unitBookings } = usePropertyDetails(() => selectedProperty, {
     includeUnavailable: true,
 });
 const { getStaysForDate, multiDayStyling } = useCalendarGrid(unitBookings);
+
+const hoveredBookingId = ref<string | number | null>(null);
 
 const weekDays = computed(() => {
     const now = new Date();
@@ -116,14 +118,20 @@ function handleBookingClick(booking: Booking, event: Event) {
                     <div
                         v-for="b in getStaysForDate(day.dateStr)"
                         :key="'stay-' + (b.id || b.bookingId)"
-                        class="group relative z-10">
+                        class="relative z-10">
                         <div
                             :title="`${b.guestName} (${b.checkIn} to ${b.checkOut})`"
                             class="cursor-pointer px-2 pt-1.5 pb-1 text-xs shadow-sm transition"
                             :class="[
                                 multiDayStyling(b, day.dateStr, dayIndex),
-                                getStatusStyle(b.status, true),
+                                getStatusStyle(
+                                    b.status,
+                                    true,
+                                    hoveredBookingId === (b.id || b.bookingId)
+                                ),
                             ]"
+                            @mouseenter="hoveredBookingId = b.id || b.bookingId"
+                            @mouseleave="hoveredBookingId = null"
                             @click="handleBookingClick(b, $event)">
                             <!-- Initial Day or Left Cap of 7-Day Window -->
                             <div
@@ -158,43 +166,6 @@ function handleBookingClick(booking: Booking, event: Event) {
                                 v-else
                                 class="flex min-h-9 items-start gap-1 truncate text-xs font-medium text-mist-400 opacity-75">
                                 <span class="truncate">{{ b.guestName }}</span>
-                            </div>
-                        </div>
-                        <!-- Hover Details Popover -->
-                        <div
-                            class="pointer-events-none absolute bottom-6 left-1/2 z-50 mt-1.5 w-52 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
-                            <div
-                                class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
-                                <div>
-                                    <span class="mb-1 block font-semibold text-mist-200">
-                                        {{ b.guestName }}
-                                    </span>
-                                    <span class="text-xs text-mist-400">
-                                        {{
-                                            formatDate(b.checkIn, {
-                                                shortWeekday: true,
-                                                shortMonth: true,
-                                            })
-                                        }}
-                                        &rarr;
-                                        {{
-                                            formatDate(b.checkOut, {
-                                                shortWeekday: true,
-                                                shortMonth: true,
-                                            })
-                                        }}
-                                    </span>
-                                </div>
-                                <div
-                                    v-if="b.status === 'Waiting for payment'"
-                                    class="mb-1 rounded bg-amber-500/10 p-1 text-xs text-amber-300">
-                                    Payment pending
-                                </div>
-                                <div
-                                    v-if="b.notes"
-                                    class="mt-1.5 border-t border-mist-800 pt-1.5 text-xs text-mist-300">
-                                    {{ b.notes }}
-                                </div>
                             </div>
                         </div>
                     </div>
