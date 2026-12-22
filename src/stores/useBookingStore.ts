@@ -131,9 +131,9 @@ export const useBookingStore = defineStore('booking', () => {
 
         const index = bookings.value.findIndex((b) => b.id === recordToPut.id);
         if (index !== -1) {
-            bookings.value[index] = recordToPut;
+            bookings.value = bookings.value.map((b, i) => (i === index ? recordToPut : b));
         } else {
-            bookings.value.push(recordToPut);
+            bookings.value = [...bookings.value, recordToPut];
         }
     }
     async function deleteBooking(idOrBookingId: string): Promise<void> {

@@ -1,16 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import {
-    ChevronDown,
-    ChevronRight,
-    ChevronUp,
-    Coins,
-    KeyRound,
-    PenSquare,
-    Trash,
-    X,
-} from '@lucide/vue';
+import { ChevronDown, ChevronRight, ChevronUp, Coins, KeyRound, Trash, X } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { getPropertyStyle } from '@/config/properties';
@@ -179,8 +170,16 @@ const validationError = computed<string | null>(() => {
 
 watch(
     selectedBooking,
-    (booking) => {
-        editForm.value = booking ? createFormFromBooking(booking) : createEmptyForm();
+    (booking, prevBooking) => {
+        if (!booking) {
+            editForm.value = createEmptyForm();
+            return;
+        }
+        const switchedBooking =
+            !prevBooking || getBookingKey(booking) !== getBookingKey(prevBooking);
+        if (switchedBooking || (!isSaving.value && !isDirty.value)) {
+            editForm.value = createFormFromBooking(booking);
+        }
     },
     { immediate: true }
 );
@@ -273,7 +272,13 @@ async function handleSave(): Promise<void> {
             doorCode: editForm.value.doorCode.trim() || undefined,
         };
 
-        await saveBooking(payload, target);
+        const saved = await saveBooking(payload, target);
+        if (saved) {
+            editForm.value = createFormFromBooking({
+                ...target,
+                ...payload,
+            });
+        }
     } finally {
         isSaving.value = false;
     }
@@ -304,7 +309,7 @@ async function handleSave(): Promise<void> {
                         :data-month-key="group.key"
                         class="scroll-mt-10 border-t border-b border-mist-800 bg-mist-950/40">
                         <tr>
-                            <td colspan="6">
+                            <td colspan="5">
                                 <button
                                     type="button"
                                     class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 font-semibold text-mist-200 hover:bg-mist-800/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-lime-500"
