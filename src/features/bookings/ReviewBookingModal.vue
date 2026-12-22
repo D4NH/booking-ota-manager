@@ -3,19 +3,21 @@ import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
 import { Coins, Hash, House, IdCard, Trash, X } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
-import { useGoogleSheets } from '@/composables/useGoogleSheets';
+import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useBookingSync } from '@/composables/useBookingSync';
+import { useEscapeKey } from '@/composables/useEscapeKey';
+import { useGoogleSheets, type DeleteSheetRowOptions } from '@/composables/useGoogleSheets';
 import { getPropertyConfig } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
-import type { BookingChannel, StagedBooking, BookingPayload } from '@/types/booking';
+import type { BookingChannel, BookingPayload, StagedBooking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
+import type { SyncLogEntry } from '@/types/sync';
 import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
-import { formatIDR } from '@/utils/money';
 import { sanitizeDoorCode } from '@/utils/lockbox';
+import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -45,6 +47,20 @@ interface Props {
     stagingSpreadsheetId: string;
 }
 
+interface StagedActionConfig {
+    countKey: 'importedCount' | 'deletedCount';
+    fallbackError: string;
+    toast: {
+        loadingTitle: string;
+        loadingDescription: string;
+        successTitle: string;
+        successDescription: (item: StagedBooking) => string;
+        errorTitle: string;
+    };
+    execute: (item: StagedBooking) => Promise<SyncLogEntry>;
+    onSuccess: (item: StagedBooking) => void;
+}
+
 const LISTING_OPTIONS: OptionItem[] = [
     { label: 'Agoda.com', value: 'Agoda.com' },
     { label: 'Airbnb', value: 'Airbnb' },
@@ -55,6 +71,36 @@ const LISTING_OPTIONS: OptionItem[] = [
     { label: 'Whatsapp', value: 'Whatsapp' },
 ];
 const BOOKING_COM_COMMISSION_RATE = 0.192;
+const BOOKING_COM_COMMISSION_PCT = Number((BOOKING_COM_COMMISSION_RATE * 100).toFixed(1));
+const STAGING_SHEET_NAME = 'Sheet1';
+const RESERVATION_EMAIL_LABEL = 'Reservation';
+const GROSS_BDC_TAG_REGEX = /\[Gross:.*?BDC\]/i;
+const GROSS_BDC_DEDUPE_REGEX = /(\[Gross:.*?BDC\]\s*)+/gi;
+
+function createFormState(item: StagedBooking): FormState {
+    return {
+        propertyId: item.propertyId || 'piyungan',
+        bookingId: item.bookingId || '',
+        listing: item.listing || 'Airbnb',
+        guestName: item.guestName || '',
+        checkIn: item.checkIn || '',
+        checkOut: item.checkOut || '',
+        nights:
+            item.nights ||
+            (item.checkIn && item.checkOut ? calculateNights(item.checkIn, item.checkOut) : 1),
+        payout: item.payout || '',
+        notes: item.notes || '',
+    };
+}
+
+function buildApprovalNotes(rawNotes: string, rawPayout: number, isBdc: boolean): string {
+    let notes = rawNotes.trim();
+    if (isBdc && rawPayout > 0 && !GROSS_BDC_TAG_REGEX.test(notes)) {
+        const grossTag = `[Gross: ${formatIDR(Math.round(rawPayout))} | -${BOOKING_COM_COMMISSION_PCT}% BDC]`;
+        notes = notes ? `${grossTag} ${notes}` : grossTag;
+    }
+    return notes.replace(GROSS_BDC_DEDUPE_REGEX, '$1').trim();
+}
 
 const { booking = null, stagingSpreadsheetId } = defineProps<Props>();
 const emit = defineEmits<{
@@ -63,6 +109,7 @@ const emit = defineEmits<{
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
+const { logSyncEvent } = useAppAutoSync();
 const bookingStore = useBookingStore();
 const propertyStore = usePropertyStore();
 const stagingStore = useStagingStore();
@@ -138,33 +185,90 @@ watch(
     () => booking,
     (item) => {
         if (item) {
-            form.value = {
-                propertyId: item.propertyId || 'piyungan',
-                bookingId: item.bookingId || '',
-                listing: item.listing || 'Airbnb',
-                guestName: item.guestName || '',
-                checkIn: item.checkIn || '',
-                checkOut: item.checkOut || '',
-                nights:
-                    item.nights ||
-                    (item.checkIn && item.checkOut
-                        ? calculateNights(item.checkIn, item.checkOut)
-                        : 1),
-                payout: item.payout || '',
-                notes: item.notes || '',
-            };
+            form.value = createFormState(item);
         }
     },
     { immediate: true }
 );
 
 function closeModal(): void {
+    if (isProcessing.value) return;
     isOpen.value = false;
+}
+function resolveFormIdentity(item: StagedBooking): {
+    bookingId: string;
+    guestName: string;
+    propertyId: PropertyId;
+} {
+    return {
+        bookingId: form.value.bookingId.trim() || item.bookingId,
+        guestName: form.value.guestName.trim() || item.guestName,
+        propertyId: form.value.propertyId,
+    };
+}
+async function finalizeStagedBooking(
+    item: StagedBooking,
+    deleteOptions: DeleteSheetRowOptions = {}
+): Promise<void> {
+    await deleteSheetRowById(stagingSpreadsheetId, item.id, {
+        sheetName: STAGING_SHEET_NAME,
+        ...deleteOptions,
+    });
+    await stagingStore.archiveBookingEmail(item.bookingId, RESERVATION_EMAIL_LABEL);
+    await stagingStore.removeStagedBookingLocally(item.id);
+}
+async function runStagedAction(config: StagedActionConfig): Promise<void> {
+    if (isProcessing.value || !booking) return;
+
+    isProcessing.value = true;
+    const targetItem = booking;
+    const startedAt = Date.now();
+
+    try {
+        await toast.loading(
+            async () => {
+                const logEntry = await config.execute(targetItem);
+                logSyncEvent({
+                    scope: 'bookings',
+                    success: true,
+                    durationMs: Date.now() - startedAt,
+                    [config.countKey]: 1,
+                    logs: [logEntry],
+                });
+                config.onSuccess(targetItem);
+                isOpen.value = false;
+            },
+            {
+                loading: {
+                    title: config.toast.loadingTitle,
+                    description: config.toast.loadingDescription,
+                },
+                success: {
+                    title: config.toast.successTitle,
+                    description: config.toast.successDescription(targetItem),
+                },
+                error: (err: unknown) => ({
+                    title: config.toast.errorTitle,
+                    description: err instanceof Error ? err.message : config.fallbackError,
+                }),
+            }
+        );
+    } catch (err: unknown) {
+        logSyncEvent({
+            scope: 'bookings',
+            success: false,
+            durationMs: Date.now() - startedAt,
+            errorMessage: err instanceof Error ? err.message : config.fallbackError,
+            logs: [{ type: 'error', ...resolveFormIdentity(targetItem) }],
+        });
+    } finally {
+        isProcessing.value = false;
+    }
 }
 async function handleApprove(): Promise<void> {
     if (isProcessing.value || !booking) return;
 
-    if (!form.value.checkIn || !form.value.checkOut || !form.value.guestName) {
+    if (!form.value.checkIn || !form.value.checkOut || !form.value.guestName.trim()) {
         toast.error({
             title: 'Missing Information',
             description: 'Please fill out required dates and guest details.',
@@ -172,79 +276,61 @@ async function handleApprove(): Promise<void> {
         return;
     }
 
-    isProcessing.value = true;
-    const targetItem = booking;
+    const guestName = form.value.guestName.trim();
+    const listing = form.value.listing;
 
-    try {
-        await toast.loading(
-            async () => {
-                const rawPayout = Number(form.value.payout) || 0;
-                let finalNotes = form.value.notes.trim();
+    await runStagedAction({
+        countKey: 'importedCount',
+        fallbackError: 'Operation failed.',
+        toast: {
+            loadingTitle: 'Approving Reservation...',
+            loadingDescription: `Committing ${guestName} to Google Sheets and confirming calendar block.`,
+            successTitle: 'Booking Approved',
+            successDescription: () => `${guestName} (${listing}) confirmed successfully.`,
+            errorTitle: 'Approval Failed',
+        },
+        execute: async (targetItem) => {
+            const { bookingId, propertyId } = resolveFormIdentity(targetItem);
+            const finalNotes = buildApprovalNotes(
+                form.value.notes,
+                Number(form.value.payout) || 0,
+                isBookingDotCom.value
+            );
+            const doorCode = sanitizeDoorCode(
+                targetItem.doorCode,
+                bookingId,
+                form.value.checkIn,
+                listing
+            );
 
-                const isAlreadyTagged = /\[Gross:.*?BDC\]/i.test(finalNotes);
+            const payload: BookingPayload = {
+                propertyId,
+                bookingId,
+                listing,
+                guestName,
+                checkIn: form.value.checkIn,
+                checkOut: form.value.checkOut,
+                nights: Number(form.value.nights) || 1,
+                payout: effectivePayout.value,
+                ownerPayout: ownerPayoutDisplay.value,
+                status: 'Booked',
+                notes: finalNotes || undefined,
+                calendarEventId: targetItem.calendarEventId,
+                doorCode,
+            };
 
-                if (isBookingDotCom.value && rawPayout > 0 && !isAlreadyTagged) {
-                    const formattedGross = 'Rp ' + Math.round(rawPayout).toLocaleString('id-ID');
-                    const grossTag = `[Gross: ${formattedGross} | -19.2% BDC]`;
-                    finalNotes = finalNotes ? `${grossTag} ${finalNotes}` : grossTag;
-                }
+            await saveBooking(payload, null, { silent: true });
+            await finalizeStagedBooking(targetItem);
 
-                finalNotes = finalNotes.replace(/(\[Gross:.*?BDC\]\s*)+/gi, '$1').trim();
-
-                const doorCode = sanitizeDoorCode(
-                    targetItem.doorCode,
-                    form.value.bookingId.trim() || targetItem.bookingId,
-                    form.value.checkIn,
-                    form.value.listing
-                );
-
-                const payload: BookingPayload = {
-                    propertyId: form.value.propertyId,
-                    bookingId: form.value.bookingId.trim() || targetItem.bookingId,
-                    listing: form.value.listing,
-                    guestName: form.value.guestName.trim(),
-                    checkIn: form.value.checkIn,
-                    checkOut: form.value.checkOut,
-                    nights: Number(form.value.nights) || 1,
-                    payout: effectivePayout.value,
-                    ownerPayout: ownerPayoutDisplay.value,
-                    status: 'Booked',
-                    notes: finalNotes || undefined,
-                    calendarEventId: targetItem.calendarEventId,
-                    doorCode,
-                };
-
-                await saveBooking(payload, null, { silent: true });
-                await deleteSheetRowById(stagingSpreadsheetId, targetItem.id, {
-                    sheetName: 'Sheet1',
-                });
-                await stagingStore.archiveBookingEmail(targetItem.bookingId, 'Reservation');
-                await stagingStore.removeStagedBookingLocally(targetItem.id);
-                emit('approved', targetItem.bookingId);
-                closeModal();
-            },
-            {
-                loading: {
-                    title: 'Approving Reservation...',
-                    description: `Committing ${form.value.guestName} to Google Sheets and confirming calendar block.`,
-                },
-                success: {
-                    title: 'Booking Approved',
-                    description: `${form.value.guestName} (${form.value.listing}) confirmed successfully.`,
-                },
-                error: (err: unknown) => ({
-                    title: 'Approval Failed',
-                    description: err instanceof Error ? err.message : 'Operation failed.',
-                }),
-            }
-        );
-    } catch (e) {
-        console.error('Approval failed:', e);
-    } finally {
-        setTimeout(() => {
-            isProcessing.value = false;
-        }, 500);
-    }
+            return {
+                type: 'imported',
+                bookingId: payload.bookingId,
+                guestName: payload.guestName,
+                propertyId: payload.propertyId,
+            };
+        },
+        onSuccess: (targetItem) => emit('approved', targetItem.bookingId),
+    });
 }
 async function handleReject(): Promise<void> {
     if (isProcessing.value || !booking) return;
@@ -254,48 +340,32 @@ async function handleReject(): Promise<void> {
     );
     if (!confirmed) return;
 
-    isProcessing.value = true;
-    const targetItem = booking;
-    const targetCalendarId = getPropertyConfig(targetItem.propertyId)?.calendarId;
+    await runStagedAction({
+        countKey: 'deletedCount',
+        fallbackError: 'Delete failed.',
+        toast: {
+            loadingTitle: 'Rejecting Booking...',
+            loadingDescription: 'Removing from staging queue and clearing calendar block.',
+            successTitle: 'Booking Dismissed',
+            successDescription: (item) => `${item.bookingId} rejected and removed.`,
+            errorTitle: 'Rejection Failed',
+        },
+        execute: async (targetItem) => {
+            const calendarId = getPropertyConfig(targetItem.propertyId)?.calendarId;
+            await finalizeStagedBooking(targetItem, {
+                calendarId,
+                calendarEventId: targetItem.calendarEventId,
+            });
 
-    try {
-        await toast.loading(
-            async () => {
-                // Delete row from Staging sheet and remove Google Calendar event
-                await deleteSheetRowById(stagingSpreadsheetId, targetItem.id, {
-                    sheetName: 'Sheet1',
-                    calendarId: targetCalendarId,
-                    calendarEventId: targetItem.calendarEventId,
-                });
-
-                // Move email thread in Gmail to "Reservation" & archive from Inbox
-                await stagingStore.archiveBookingEmail(targetItem.bookingId, 'Reservation');
-
-                // Remove from local staging store
-                await stagingStore.removeStagedBookingLocally(targetItem.id);
-                emit('rejected', targetItem.bookingId);
-                closeModal();
-            },
-            {
-                loading: {
-                    title: 'Rejecting Booking...',
-                    description: 'Removing from staging queue and clearing calendar block.',
-                },
-                success: {
-                    title: 'Booking Dismissed',
-                    description: `${targetItem.bookingId} rejected and removed.`,
-                },
-                error: (err: unknown) => ({
-                    title: 'Rejection Failed',
-                    description: err instanceof Error ? err.message : 'Delete failed.',
-                }),
-            }
-        );
-    } catch (e) {
-        console.error('Rejection failed:', e);
-    } finally {
-        isProcessing.value = false;
-    }
+            return {
+                type: 'deleted',
+                bookingId: targetItem.bookingId,
+                guestName: targetItem.guestName,
+                propertyId: targetItem.propertyId,
+            };
+        },
+        onSuccess: (targetItem) => emit('rejected', targetItem.bookingId),
+    });
 }
 </script>
 
@@ -333,6 +403,7 @@ async function handleReject(): Promise<void> {
                         </div>
                         <AppButton
                             variant="icon"
+                            :disabled="isProcessing"
                             @click="closeModal">
                             <template #icon>
                                 <X />
@@ -431,7 +502,7 @@ async function handleReject(): Promise<void> {
                                 <p
                                     v-if="isBookingDotCom && form.payout"
                                     class="mt-1 font-mono text-[11px] font-semibold text-lime-400">
-                                    Host Net (-19.2%): {{ formatIDR(effectivePayout) }}
+                                    Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%): {{ formatIDR(effectivePayout) }}
                                 </p>
                             </div>
 
@@ -473,6 +544,7 @@ async function handleReject(): Promise<void> {
                                 class="-ml-2"
                                 variant="text"
                                 color="rose"
+                                :disabled="isProcessing"
                                 @click="handleReject">
                                 <template #icon>
                                     <Trash />
@@ -483,6 +555,7 @@ async function handleReject(): Promise<void> {
                                 <AppButton
                                     label="Cancel"
                                     variant="text"
+                                    :disabled="isProcessing"
                                     @click="closeModal" />
                                 <AppButton
                                     type="submit"
