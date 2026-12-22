@@ -89,7 +89,7 @@ function handleCloseTransferModal(): void {
                     class="border-y border-mist-800 bg-mist-950/50 font-semibold text-mist-400 uppercase">
                     <tr>
                         <th class="w-28 px-3 py-2.5">Updated</th>
-                        <th class="px-3 py-2.5">Institution</th>
+                        <th class="px-3 py-2.5">Account</th>
                         <th class="w-36 px-3 py-2.5 text-right">Balance</th>
                     </tr>
                 </thead>

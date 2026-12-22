@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Zap } from '@lucide/vue';
+import { ListX, Zap } from '@lucide/vue';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -656,19 +656,20 @@ function closeTopUpModal(): void {
             class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
                 v-if="readingStats.rows.length === 0"
-                class="flex h-full flex-col items-center justify-center p-8 text-xs text-mist-400">
-                No meter readings or top-ups logged for {{ propertyId }}.
+                class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
+                <ListX :size="24" />
+                <p>No meter readings or top-ups logged for {{ propertyId }}.</p>
             </div>
             <table
                 v-else
-                class="w-full min-w-120 table-fixed border-collapse text-left text-xs text-mist-200">
+                class="w-full min-w-120 table-fixed border-collapse text-left text-sm text-mist-200">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 font-semibold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
                     <tr>
-                        <th class="w-24 px-3 py-2.5">Date</th>
+                        <th class="w-34 px-3 py-2.5">Date</th>
                         <th class="px-3 py-2.5">Event / Guest</th>
                         <th class="w-24 px-3 py-2.5 text-right">Meter</th>
-                        <th class="w-24 px-3 py-2.5 text-right">Used</th>
+                        <th class="w-28 px-3 py-2.5 text-right">Used</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-mist-800/60">
@@ -676,14 +677,12 @@ function closeTopUpModal(): void {
                         v-for="row in readingStats.rows"
                         :key="row.id"
                         class="hover:bg-mist-800/40">
-                        <td class="px-3 py-2 font-mono text-mist-400">
+                        <td class="px-4 py-2 font-mono text-xs text-mist-400">
                             {{ formatDate(row.date, { shortMonth: true, includeYear: true }) }}
                         </td>
-                        <td class="truncate px-3 py-2">
+                        <td class="truncate px-4 py-2">
                             <template v-if="row.kind === 'topup'">
-                                <span class="font-medium text-amber-300">
-                                    Top-up +{{ row.addedKwh }} kWh
-                                </span>
+                                <span class="font-medium text-amber-300"> Top-up </span>
                                 <span
                                     v-if="row.notes"
                                     class="ml-1.5 text-mist-400">
@@ -701,18 +700,12 @@ function closeTopUpModal(): void {
                                 </span>
                             </template>
                         </td>
-                        <td class="px-3 py-2 text-right font-mono text-mist-300">
+                        <td class="px-4 py-2 text-right font-mono text-xs text-mist-300">
                             {{ row.readingKwh !== null ? `${row.readingKwh} kWh` : '—' }}
                         </td>
-                        <td class="px-3 py-2 text-right font-mono">
-                            <div
-                                v-if="row.usedKwh !== null"
-                                :title="
-                                    row.estCostIdr !== null
-                                        ? `Est. ${formatIDR(row.estCostIdr)}`
-                                        : undefined
-                                ">
-                                <span class="font-semibold text-amber-300">
+                        <td class="px-4 py-2 text-right font-mono">
+                            <div v-if="row.usedKwh !== null">
+                                <span class="text-xs font-semibold text-amber-300">
                                     {{ row.usedKwh }} kWh
                                 </span>
                                 <span
@@ -724,7 +717,12 @@ function closeTopUpModal(): void {
                             <span
                                 v-else
                                 class="text-mist-500">
-                                —
+                                <span class="text-xs font-semibold text-amber-300">
+                                    + {{ row.addedKwh }} kWh
+                                </span>
+                                <span class="block text-[10px] text-mist-500">
+                                    {{ formatIDR(row.costIdr) }}
+                                </span>
                             </span>
                         </td>
                     </tr>

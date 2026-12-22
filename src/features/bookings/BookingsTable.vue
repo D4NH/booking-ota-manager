@@ -354,13 +354,16 @@ async function handleSave(): Promise<void> {
                             ]"
                             @click="selectBooking(b)">
                             <td class="px-4 py-0">
-                                <div class="flex flex-col items-start justify-center gap-1">
+                                <div class="flex flex-col justify-center gap-1">
                                     <span class="ml-1 leading-none text-mist-200">
                                         {{ b.listing }}
                                     </span>
-                                    <div v-if="showPropertyColumn">
+                                    <div
+                                        v-if="
+                                            showPropertyColumn &&
+                                            !b.bookingId.includes('UNAVAILABLE')
+                                        ">
                                         <RouterLink
-                                            v-if="!b.bookingId.includes('UNAVAILABLE')"
                                             :to="{
                                                 name: 'property-detail',
                                                 params: { id: b.propertyId },
@@ -416,6 +419,7 @@ async function handleSave(): Promise<void> {
                                 <div class="group relative">
                                     <div class="flex flex-col items-end justify-center gap-1">
                                         <div
+                                            v-if="!b.bookingId.includes('UNAVAILABLE')"
                                             class="font-mono text-sm leading-none font-bold whitespace-nowrap">
                                             {{ formatIDR(b.payout) }}
                                         </div>

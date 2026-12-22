@@ -69,13 +69,13 @@ function handleMarkComplete(b: Booking): void {
             </div>
             <span
                 v-if="totalCount > 0"
-                class="overflow-hidden rounded-xs bg-lime-500/20 text-[10px] font-semibold text-lime-400"
+                class="overflow-hidden rounded-xs bg-lime-500/20 font-mono text-[11px] font-semibold text-lime-400"
                 :class="
                     isSidebarOpen
                         ? 'max-w-20 px-2 py-0.5 opacity-100'
                         : 'max-w-0 px-0 py-0 opacity-0'
                 ">
-                {{ totalCount }} New
+                {{ totalCount }}
             </span>
         </div>
         <div

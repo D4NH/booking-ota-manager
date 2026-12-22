@@ -379,13 +379,15 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:grid-rows-2">
             <UpcomingBookings
-                class="max-h-[38vh]"
+                class="max-h-[40vh]"
                 :limit="15"
                 :bookings="unitBookings"
                 :show-property="false"
                 @edit-booking="handleEditBooking" />
 
-            <PropertyElectricityCard :property-id="selectedProperty.id" />
+            <PropertyElectricityCard
+                class="max-h-[40vh]"
+                :property-id="selectedProperty.id" />
 
             <MonthlyRevenuePacing
                 :current-revenue="totalPayout"

@@ -8,7 +8,7 @@ import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { AggregatedSavingsAccount, PersonalOwner } from '@/types/finance';
-import { formatIDR } from '@/utils/money';
+import { formatIDR, formatEUR } from '@/utils/money';
 import { getCurrentDate } from '@/utils/date';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -72,7 +72,7 @@ const scopedSourceAccounts = computed<AggregatedSavingsAccount[]>(() => {
 });
 const accountOptions = computed<SelectOption[]>(() =>
     scopedSourceAccounts.value.map((account) => ({
-        label: `${account.owner} (${account.institution}) - ${formatIDR(account.balance)}`,
+        label: `${account.owner} (${account.institution}) - ${account.currency === 'IDR' ? formatIDR(account.balance) : formatEUR(account.balance)}`,
         value: account.key,
     }))
 );

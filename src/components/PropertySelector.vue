@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { PropertyId } from '@/types/property';
@@ -22,10 +23,12 @@ const emit = defineEmits<{
 const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
 
-const PROPERTY_TABS: readonly PropertyTabOption[] = sortedProperties.value.map((p) => ({
-    id: p.id,
-    label: p.name.replace('Mai House Jogja - ', '').replace('Mai House Bali - ', ''),
-}));
+const propertyOptions = computed<PropertyTabOption[]>(() => {
+    return sortedProperties.value.map((p) => ({
+        id: p.id,
+        label: p.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
+    }));
+});
 
 function handleSelect(id: PropertyId | 'all'): void {
     if (id === modelValue) return;
@@ -52,7 +55,7 @@ function handleSelect(id: PropertyId | 'all'): void {
             </button>
             <!-- Property Tabs -->
             <button
-                v-for="prop in PROPERTY_TABS"
+                v-for="prop in propertyOptions"
                 :key="prop.id"
                 type="button"
                 class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold capitalize transition"
