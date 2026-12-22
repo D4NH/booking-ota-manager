@@ -8,7 +8,12 @@ import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { PropertyId } from '@/types/property';
-import type { SyncLogEntry, SyncRunRecord } from '@/types/sync';
+import type { SyncLogEntry, SyncRunRecord, ManualSyncEventInput, SyncOptions } from '@/types/sync';
+
+interface TableSnapshot {
+    count: number;
+    sum: number;
+}
 
 const LAST_SYNC_KEY = 'app_global_last_sync';
 const SYNC_HISTORY_KEY = 'app_sync_history';
@@ -67,13 +72,6 @@ if (import.meta.hot) {
             globalTickerId = null;
         }
     });
-}
-
-export interface SyncOptions {
-    force?: boolean;
-    silent?: boolean;
-    scope?: 'all' | 'bookings' | 'finance';
-    propertyId?: PropertyId | 'all';
 }
 
 export function useAppAutoSync() {
@@ -136,21 +134,57 @@ export function useAppAutoSync() {
         return isOnline.value && isEligibleToAutoSync.value;
     }
 
-    function getFinanceSnapshotKey(): string {
-        return [
-            financeStore.sheetPropertyFinances.length,
-            financeStore.personalFinances.length,
-            financeStore.sharedFinances.length,
-            financeStore.personalSavings.length,
-            financeStore.goldAssets.length,
-            financeStore.sbnInvestments.length,
-            financeStore.savingGoals.length,
-            financeStore.recurringTemplates.length,
-            financeStore.meterReadings.length,
-            financeStore.sheetPropertyFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
-            financeStore.personalFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
-            financeStore.sharedFinances.reduce((sum, i) => sum + (Number(i.amount) || 0), 0),
-        ].join('|');
+    function getFinanceTableSnapshot(): Record<string, TableSnapshot> {
+        return {
+            Property_Transactions: {
+                count: financeStore.sheetPropertyFinances.length,
+                sum: financeStore.sheetPropertyFinances.reduce(
+                    (s, i) => s + (Number(i.amount) || 0),
+                    0
+                ),
+            },
+            Personal_Transactions: {
+                count: financeStore.personalFinances.length,
+                sum: financeStore.personalFinances.reduce((s, i) => s + (Number(i.amount) || 0), 0),
+            },
+            Shared_Transactions: {
+                count: financeStore.sharedFinances.length,
+                sum: financeStore.sharedFinances.reduce((s, i) => s + (Number(i.amount) || 0), 0),
+            },
+            Personal_Savings: {
+                count: financeStore.personalSavings.length,
+                sum: financeStore.personalSavings.reduce((s, i) => s + (Number(i.balance) || 0), 0),
+            },
+            Gold_Assets: {
+                count: financeStore.goldAssets.length,
+                sum: financeStore.goldAssets.reduce((s, i) => s + (Number(i.weightGrams) || 0), 0),
+            },
+            SBN_Investments: {
+                count: financeStore.sbnInvestments.length,
+                sum: financeStore.sbnInvestments.reduce(
+                    (s, i) => s + (Number(i.principalAmount) || 0),
+                    0
+                ),
+            },
+            Saving_Goals: {
+                count: financeStore.savingGoals.length,
+                sum: financeStore.savingGoals.reduce(
+                    (s, i) => s + (Number(i.targetAmount) || 0),
+                    0
+                ),
+            },
+            Recurring_Templates: {
+                count: financeStore.recurringTemplates.length,
+                sum: financeStore.recurringTemplates.reduce(
+                    (s, i) => s + (Number(i.amount) || 0),
+                    0
+                ),
+            },
+            Meter_Readings: {
+                count: financeStore.meterReadings.length,
+                sum: financeStore.meterReadings.reduce((s, i) => s + (Number(i.reading) || 0), 0),
+            },
+        };
     }
 
     function recordSyncRun(run: SyncRunRecord): void {
@@ -158,6 +192,22 @@ export function useAppAutoSync() {
         syncHistory.value = nextHistory;
         lastSyncLogs.value = [...run.logs];
         saveSyncHistory(nextHistory);
+    }
+
+    function logSyncEvent(input: ManualSyncEventInput): void {
+        recordSyncRun({
+            id: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+            scope: input.scope,
+            trigger: input.trigger ?? 'manual',
+            success: input.success,
+            durationMs: input.durationMs ?? 0,
+            importedCount: input.importedCount ?? 0,
+            updatedCount: input.updatedCount ?? 0,
+            deletedCount: input.deletedCount ?? 0,
+            errorMessage: input.errorMessage,
+            logs: [...input.logs],
+        });
     }
 
     function clearSyncHistory(): void {
@@ -195,7 +245,7 @@ export function useAppAutoSync() {
         const scope = options.scope || 'all';
         const trigger: 'auto' | 'manual' = options.force ? 'manual' : 'auto';
         const currentYear = new Date().getFullYear();
-        const financeKeyBefore = getFinanceSnapshotKey();
+        const financeBefore = getFinanceTableSnapshot();
         const stagedCountBefore = stagingStore.pendingCount;
 
         try {
@@ -283,15 +333,7 @@ export function useAppAutoSync() {
             if (scope === 'all' || scope === 'finance') {
                 tasks.push(
                     syncAllFinancialData({ silent: options.silent ?? true }).then((ok) => {
-                        if (ok) {
-                            const summary = `P:${financeStore.sheetPropertyFinances.length} Pers:${financeStore.personalFinances.length} Shared:${financeStore.sharedFinances.length} Meter:${financeStore.meterReadings.length}`;
-                            result.logs.push({
-                                type: 'finance',
-                                bookingId: 'FINANCE-SYNC',
-                                guestName: `Ledgers Synchronized (${summary})`,
-                                propertyId: 'Finance Tracker',
-                            });
-                        } else {
+                        if (!ok) {
                             result.logs.push({
                                 type: 'error',
                                 bookingId: 'FINANCE-SYNC',
@@ -309,6 +351,41 @@ export function useAppAutoSync() {
 
             await Promise.all(tasks);
 
+            const financeAfter = getFinanceTableSnapshot();
+            let hasFinanceChanges = false;
+
+            if (scope === 'all' || scope === 'finance') {
+                for (const [table, after] of Object.entries(financeAfter)) {
+                    const before = financeBefore[table] ?? { count: 0, sum: 0 };
+                    if (before.count !== after.count || before.sum !== after.sum) {
+                        hasFinanceChanges = true;
+                        const delta = after.count - before.count;
+                        const deltaText =
+                            delta !== 0
+                                ? `${before.count} → ${after.count} (${delta > 0 ? '+' : ''}${delta})`
+                                : 'Values updated';
+
+                        result.logs.push({
+                            type: 'finance',
+                            bookingId: table,
+                            guestName: deltaText,
+                            propertyId: 'Finance Tracker',
+                        });
+                    }
+                }
+            }
+
+            const hasStagingChanges = stagingStore.pendingCount !== stagedCountBefore;
+            if (scope === 'all' && hasStagingChanges) {
+                const delta = stagingStore.pendingCount - stagedCountBefore;
+                result.logs.push({
+                    type: 'info',
+                    bookingId: 'STAGING-QUEUE',
+                    guestName: `Pending ${stagedCountBefore} → ${stagingStore.pendingCount} (${delta > 0 ? '+' : ''}${delta})`,
+                    propertyId: 'Staging',
+                });
+            }
+
             const now = Date.now();
             lastSyncTime.value = now;
             if (syncsBookings) {
@@ -317,29 +394,16 @@ export function useAppAutoSync() {
             localStorage.setItem(LAST_SYNC_KEY, String(now));
             result.success = !result.logs.some((log) => log.type === 'error');
 
-            const changedStreams: string[] = [];
-            if (result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0) {
-                changedStreams.push('bookings');
-            }
-            if (getFinanceSnapshotKey() !== financeKeyBefore) {
-                changedStreams.push('finance');
-            }
-            if (stagingStore.pendingCount !== stagedCountBefore) {
-                changedStreams.push('staging');
-            }
+            const hasBookingChanges =
+                result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
+            const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
+            let recordedIdleStreak = 0;
 
-            if (options.force || changedStreams.length > 0) {
+            if (options.force || hasNewData) {
                 consecutiveNoChangeSyncs.value = 0;
-                if (!options.force && changedStreams.length > 0) {
-                    result.logs.push({
-                        type: 'info',
-                        bookingId: 'IDLE-RESET',
-                        guestName: `Idle counter reset (${changedStreams.join(', ')} changed)`,
-                        propertyId: 'System',
-                    });
-                }
             } else if (result.success) {
                 consecutiveNoChangeSyncs.value += 1;
+                recordedIdleStreak = consecutiveNoChangeSyncs.value;
 
                 if (consecutiveNoChangeSyncs.value >= MAX_IDLE_SYNCS) {
                     logout();
@@ -347,14 +411,7 @@ export function useAppAutoSync() {
                     result.logs.push({
                         type: 'info',
                         bookingId: 'AUTO-DISCONNECT',
-                        guestName: `Disconnected from Google after ${MAX_IDLE_SYNCS} idle syncs`,
-                        propertyId: 'System',
-                    });
-                } else {
-                    result.logs.push({
-                        type: 'info',
-                        bookingId: 'IDLE-CHECK',
-                        guestName: `No changes (${consecutiveNoChangeSyncs.value}/${MAX_IDLE_SYNCS} before disconnect)`,
+                        guestName: `Disconnected after ${MAX_IDLE_SYNCS} idle auto-syncs`,
                         propertyId: 'System',
                     });
                 }
@@ -370,6 +427,7 @@ export function useAppAutoSync() {
                 importedCount: result.totalImported,
                 updatedCount: result.totalUpdated,
                 deletedCount: result.totalDeleted,
+                idleStreak: recordedIdleStreak,
                 errorMessage: result.success
                     ? undefined
                     : result.logs.find((log) => log.type === 'error')?.guestName,
@@ -422,5 +480,6 @@ export function useAppAutoSync() {
         formattedCountdown,
         syncAllData,
         clearSyncHistory,
+        logSyncEvent,
     };
 }
