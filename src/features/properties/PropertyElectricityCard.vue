@@ -682,7 +682,7 @@ function closeTopUpModal(): void {
                         </td>
                         <td class="truncate px-4 py-2">
                             <template v-if="row.kind === 'topup'">
-                                <span class="font-medium text-amber-300"> Top-up </span>
+                                <span class="font-medium text-amber-300">Top-up</span>
                                 <span
                                     v-if="row.notes"
                                     class="ml-1.5 text-mist-400">

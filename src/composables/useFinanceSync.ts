@@ -101,8 +101,8 @@ function computeRecordDiffs<T extends object>(
             if (oldStr !== newStr) {
                 diffs.push({
                     field: fieldName,
-                    oldValue: oldVal ?? '',
-                    newValue: newVal ?? '',
+                    oldValue: oldStr,
+                    newValue: newStr,
                 });
             }
         }
@@ -179,13 +179,21 @@ export function useFinanceSync() {
             async () => {
                 try {
                     await financeStore.fetchFinancialData();
-                    const diffLogs = diffFinanceSnapshots(before, getFinanceTableSnapshot());
+                    const {
+                        logs: diffLogs,
+                        added,
+                        updated,
+                        deleted,
+                    } = diffFinanceSnapshots(before, getFinanceTableSnapshot());
                     if (diffLogs.length > 0) {
                         logSyncEvent({
                             scope: 'finance',
                             trigger: 'manual',
                             success: true,
                             durationMs: Date.now() - startedAt,
+                            importedCount: added,
+                            updatedCount: updated,
+                            deletedCount: deleted,
                             logs: diffLogs,
                         });
                     }

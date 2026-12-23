@@ -6,6 +6,7 @@ import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
+import { getCurrentYear } from '@/utils/date';
 import type { PropertyId } from '@/types/property';
 import type { SyncLogEntry, SyncRunRecord, ManualSyncEventInput, SyncOptions } from '@/types/sync';
 
@@ -20,28 +21,29 @@ const SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const SYNC_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SYNC_HISTORY = 50;
 const MAX_IDLE_SYNCS = 2;
+const DISCONNECT_DEBOUNCE_MS = 2000;
+
+const LIFECYCLE_BOOKING_IDS = new Set(['GOOGLE-DISCONNECT', 'SYSTEM-SYNC', 'MANUAL-SYNC']);
 
 export function isIdleRun(run: SyncRunRecord): boolean {
     if (!run.success) return false;
-    const hasLifecycleTrigger = run.logs.some(
-        (log) =>
-            log.bookingId === 'GOOGLE-DISCONNECT' ||
-            log.bookingId === 'SYSTEM-SYNC' ||
-            log.bookingId === 'MANUAL-SYNC'
-    );
-    if (hasLifecycleTrigger) return false;
-    const hasCounts = run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0;
-    return !hasCounts && run.logs.length === 0;
+    if (run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0) return false;
+    if (run.logs.some((log) => LIFECYCLE_BOOKING_IDS.has(log.bookingId))) return false;
+    return run.logs.length === 0;
 }
 
 function pruneSyncHistory(records: SyncRunRecord[]): SyncRunRecord[] {
     const cutoff = Date.now() - SYNC_HISTORY_MAX_AGE_MS;
-    return records
-        .filter((run) => {
-            const ts = Date.parse(run.timestamp);
-            return !Number.isNaN(ts) && ts >= cutoff && !isIdleRun(run);
-        })
-        .slice(0, MAX_SYNC_HISTORY);
+    const pruned: SyncRunRecord[] = [];
+    for (let i = 0; i < records.length && pruned.length < MAX_SYNC_HISTORY; i++) {
+        const run = records[i];
+        if (!run) continue;
+        const ts = Date.parse(run.timestamp);
+        if (!Number.isNaN(ts) && ts >= cutoff && !isIdleRun(run)) {
+            pruned.push(run);
+        }
+    }
+    return pruned;
 }
 
 function saveSyncHistory(records: SyncRunRecord[]): void {
@@ -68,6 +70,14 @@ function loadSyncHistory(): SyncRunRecord[] {
     }
 }
 
+function sumBy<T>(items: T[], selector: (item: T) => unknown): TableSnapshot {
+    let sum = 0;
+    for (let i = 0; i < items.length; i++) {
+        sum += Number(selector(items[i]!)) || 0;
+    }
+    return { count: items.length, sum };
+}
+
 const isSyncing = ref<boolean>(false);
 const lastSyncTime = ref<number>(Number(localStorage.getItem(LAST_SYNC_KEY)) || 0);
 const nowTimestamp = ref<number>(Date.now());
@@ -78,6 +88,7 @@ let hasInitialSynced = false;
 let hasLoggedInitialSync = false;
 let disconnectReason: string | null = null;
 let disconnectIdleStreak: number | undefined;
+let lastDisconnectLogAt = 0;
 let globalTickerId: ReturnType<typeof setInterval> | null = null;
 let autoSyncScope: ReturnType<typeof effectScope> | null = null;
 let sharedIsOnline: ReturnType<typeof useOnline> | null = null;
@@ -107,10 +118,12 @@ export function useAppAutoSync() {
         lastSyncLogs.value = [...run.logs];
         saveSyncHistory(nextHistory);
     }
+
     function logSyncEvent(input: ManualSyncEventInput): void {
+        const now = Date.now();
         recordSyncRun({
             id: crypto.randomUUID(),
-            timestamp: new Date().toISOString(),
+            timestamp: new Date(now).toISOString(),
             scope: input.scope,
             trigger: input.trigger ?? 'manual',
             success: input.success,
@@ -122,6 +135,12 @@ export function useAppAutoSync() {
             errorMessage: input.errorMessage,
             logs: [...input.logs],
         });
+
+        if (input.trigger !== 'auto' && input.success && input.scope !== 'all') {
+            lastSyncTime.value = now;
+            localStorage.setItem(LAST_SYNC_KEY, String(now));
+            consecutiveNoChangeSyncs.value = 0;
+        }
     }
 
     if (autoSyncScope === null && typeof window !== 'undefined') {
@@ -149,14 +168,16 @@ export function useAppAutoSync() {
             }
 
             watch([windowFocused, visibility], ([focused, vis]) => {
-                if (vis === 'visible' && isAuthenticated.value) {
-                    nowTimestamp.value = Date.now();
-                }
-                if (focused && vis === 'visible' && isAuthenticated.value) {
+                if (vis !== 'visible' || !isAuthenticated.value) return;
+                nowTimestamp.value = Date.now();
+                if (focused) {
                     syncAllData({ force: false, silent: true });
                 }
             });
+
             watch(isAuthenticated, (authed, wasAuthed) => {
+                consecutiveNoChangeSyncs.value = 0;
+
                 if (authed) {
                     nowTimestamp.value = Date.now();
                     disconnectReason = null;
@@ -167,6 +188,10 @@ export function useAppAutoSync() {
                 hasLoggedInitialSync = false;
 
                 if (wasAuthed) {
+                    const now = Date.now();
+                    if (now - lastDisconnectLogAt < DISCONNECT_DEBOUNCE_MS) return;
+                    lastDisconnectLogAt = now;
+
                     const message = disconnectReason ?? 'Disconnected from Google Auth';
                     const idleStreak = disconnectIdleStreak;
                     const trigger: 'auto' | 'manual' = idleStreak !== undefined ? 'auto' : 'manual';
@@ -189,6 +214,7 @@ export function useAppAutoSync() {
                     });
                 }
             });
+
             watch(onlineRef, (online) => {
                 if (online && isAuthenticated.value) {
                     syncAllData({ force: false, silent: true });
@@ -201,8 +227,7 @@ export function useAppAutoSync() {
 
     const cooldownRemainingSec = computed<number>(() => {
         const elapsed = nowTimestamp.value - lastSyncTime.value;
-        const diff = Math.max(0, SYNC_COOLDOWN_MS - elapsed);
-        return Math.ceil(diff / 1000);
+        return Math.ceil(Math.max(0, SYNC_COOLDOWN_MS - elapsed) / 1000);
     });
     const isEligibleToAutoSync = computed<boolean>(
         () => isOnline.value && cooldownRemainingSec.value === 0
@@ -223,54 +248,15 @@ export function useAppAutoSync() {
 
     function getFinanceTableSnapshot(): Record<string, TableSnapshot> {
         return {
-            Property_Transactions: {
-                count: financeStore.sheetPropertyFinances.length,
-                sum: financeStore.sheetPropertyFinances.reduce(
-                    (s, i) => s + (Number(i.amount) || 0),
-                    0
-                ),
-            },
-            Personal_Transactions: {
-                count: financeStore.personalFinances.length,
-                sum: financeStore.personalFinances.reduce((s, i) => s + (Number(i.amount) || 0), 0),
-            },
-            Shared_Transactions: {
-                count: financeStore.sharedFinances.length,
-                sum: financeStore.sharedFinances.reduce((s, i) => s + (Number(i.amount) || 0), 0),
-            },
-            Personal_Savings: {
-                count: financeStore.personalSavings.length,
-                sum: financeStore.personalSavings.reduce((s, i) => s + (Number(i.balance) || 0), 0),
-            },
-            Gold_Assets: {
-                count: financeStore.goldAssets.length,
-                sum: financeStore.goldAssets.reduce((s, i) => s + (Number(i.weightGrams) || 0), 0),
-            },
-            SBN_Investments: {
-                count: financeStore.sbnInvestments.length,
-                sum: financeStore.sbnInvestments.reduce(
-                    (s, i) => s + (Number(i.principalAmount) || 0),
-                    0
-                ),
-            },
-            Saving_Goals: {
-                count: financeStore.savingGoals.length,
-                sum: financeStore.savingGoals.reduce(
-                    (s, i) => s + (Number(i.targetAmount) || 0),
-                    0
-                ),
-            },
-            Recurring_Templates: {
-                count: financeStore.recurringTemplates.length,
-                sum: financeStore.recurringTemplates.reduce(
-                    (s, i) => s + (Number(i.amount) || 0),
-                    0
-                ),
-            },
-            Meter_Readings: {
-                count: financeStore.meterReadings.length,
-                sum: financeStore.meterReadings.reduce((s, i) => s + (Number(i.reading) || 0), 0),
-            },
+            Property_Transactions: sumBy(financeStore.sheetPropertyFinances, (i) => i.amount),
+            Personal_Transactions: sumBy(financeStore.personalFinances, (i) => i.amount),
+            Shared_Transactions: sumBy(financeStore.sharedFinances, (i) => i.amount),
+            Personal_Savings: sumBy(financeStore.personalSavings, (i) => i.balance),
+            Gold_Assets: sumBy(financeStore.goldAssets, (i) => i.weightGrams),
+            SBN_Investments: sumBy(financeStore.sbnInvestments, (i) => i.principalAmount),
+            Saving_Goals: sumBy(financeStore.savingGoals, (i) => i.targetAmount),
+            Recurring_Templates: sumBy(financeStore.recurringTemplates, (i) => i.amount),
+            Meter_Readings: sumBy(financeStore.meterReadings, (i) => i.reading),
         };
     }
 
@@ -299,15 +285,13 @@ export function useAppAutoSync() {
                 updated += 1;
             }
 
-            const detailText =
-                delta !== 0
-                    ? `Finance ${actionLabel} (${prev.count} → ${current.count})`
-                    : 'Finance values updated';
-
             logs.push({
                 type: 'finance',
                 bookingId: table,
-                guestName: detailText,
+                guestName:
+                    delta !== 0
+                        ? `Finance ${actionLabel} (${prev.count} → ${current.count})`
+                        : 'Finance values updated',
                 propertyId: 'Finance Tracker',
             });
         }
@@ -350,21 +334,22 @@ export function useAppAutoSync() {
         const scope = options.scope || 'all';
         const trigger: 'auto' | 'manual' = options.force ? 'manual' : 'auto';
         const isInitialRun = !hasLoggedInitialSync;
-        const currentYear = new Date().getFullYear();
-        const financeBefore = getFinanceTableSnapshot();
-        const stagedCountBefore = stagingStore.pendingCount;
+        const currentYear = Number(getCurrentYear(new Date(startedAt)));
+        const syncsBookings = scope === 'all' || scope === 'bookings';
+        const syncsFinance = scope === 'all' || scope === 'finance';
+        const financeBefore = syncsFinance ? getFinanceTableSnapshot() : {};
+        const stagedCountBefore = scope === 'all' ? stagingStore.pendingCount : 0;
 
         if (trigger === 'manual') {
             result.logs.push({
                 type: 'info',
                 bookingId: 'MANUAL-SYNC',
-                guestName: 'Manual sync activated',
+                guestName: 'Manual sync triggered',
                 propertyId: 'System',
             });
         }
 
         try {
-            const syncsBookings = scope === 'all' || scope === 'bookings';
             const tasks: Promise<unknown>[] = [];
 
             if (syncsBookings) {
@@ -444,7 +429,7 @@ export function useAppAutoSync() {
                 );
             }
 
-            if (scope === 'all' || scope === 'finance') {
+            if (syncsFinance) {
                 tasks.push(
                     financeStore.fetchFinancialData().catch((err: unknown) => {
                         console.error('Finance sync failed:', err);
@@ -468,7 +453,7 @@ export function useAppAutoSync() {
             await Promise.all(tasks);
 
             let hasFinanceChanges = false;
-            if (scope === 'all' || scope === 'finance') {
+            if (syncsFinance) {
                 const financeDiff = diffFinanceSnapshots(financeBefore, getFinanceTableSnapshot());
                 if (financeDiff.logs.length > 0) {
                     hasFinanceChanges = true;
@@ -479,8 +464,9 @@ export function useAppAutoSync() {
                 }
             }
 
-            const hasStagingChanges = stagingStore.pendingCount !== stagedCountBefore;
-            if (scope === 'all' && hasStagingChanges) {
+            const hasStagingChanges =
+                scope === 'all' && stagingStore.pendingCount !== stagedCountBefore;
+            if (hasStagingChanges) {
                 const delta = stagingStore.pendingCount - stagedCountBefore;
                 result.logs.push({
                     type: 'info',
@@ -502,16 +488,8 @@ export function useAppAutoSync() {
                 result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
             const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
 
-            if (isInitialRun && result.success) {
+            if (isInitialRun && result.success && trigger !== 'manual') {
                 hasLoggedInitialSync = true;
-                result.logs.unshift({
-                    type: 'info',
-                    bookingId: 'SYSTEM-SYNC',
-                    guestName: hasNewData
-                        ? 'Auto sync triggered'
-                        : 'Auto sync completed (no changes detected)',
-                    propertyId: 'System',
-                });
             }
 
             if (options.force || hasNewData) {

@@ -1098,7 +1098,7 @@ export const useFinanceStore = defineStore('finance', () => {
         }
     }
     async function deleteSavingGoal(id: string): Promise<void> {
-        await deleteSheetRowById(SPREADSHEET_ID, id, { sheetName: 'Saving_Goals' });
+        await deleteSheetRowById(SPREADSHEET_ID, id, 'Saving_Goals');
         savingGoals.value = savingGoals.value.filter((g) => g.id !== id);
         if (db.savingGoals) {
             await db.savingGoals.delete(id).catch(() => {});
