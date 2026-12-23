@@ -417,7 +417,7 @@ export function useAppAutoSync() {
                                     result.totalImported += stats.importedCount;
                                     result.totalUpdated += stats.updatedCount;
                                     result.totalDeleted += stats.deletedCount;
-                                    result.logs.push(...stats.logs);
+                                    result.logs.unshift(...stats.logs);
                                 }
                             })
                         );
@@ -433,7 +433,7 @@ export function useAppAutoSync() {
                 tasks.push(
                     financeStore.fetchFinancialData().catch((err: unknown) => {
                         console.error('Finance sync failed:', err);
-                        result.logs.push({
+                        result.logs.unshift({
                             type: 'error',
                             bookingId: 'FINANCE-SYNC',
                             guestName:
@@ -460,7 +460,7 @@ export function useAppAutoSync() {
                     result.totalImported += financeDiff.added;
                     result.totalUpdated += financeDiff.updated;
                     result.totalDeleted += financeDiff.deleted;
-                    result.logs.push(...financeDiff.logs);
+                    result.logs.unshift(...financeDiff.logs);
                 }
             }
 
@@ -468,7 +468,7 @@ export function useAppAutoSync() {
                 scope === 'all' && stagingStore.pendingCount !== stagedCountBefore;
             if (hasStagingChanges) {
                 const delta = stagingStore.pendingCount - stagedCountBefore;
-                result.logs.push({
+                result.logs.unshift({
                     type: 'info',
                     bookingId: 'STAGING-QUEUE',
                     guestName: `Pending ${stagedCountBefore} → ${stagingStore.pendingCount} (${delta > 0 ? '+' : ''}${delta})`,
@@ -532,7 +532,7 @@ export function useAppAutoSync() {
             const errorMessage = err instanceof Error ? err.message : 'Unknown sync error';
             console.warn('Auto-sync encounter error:', err);
 
-            result.logs.push({
+            result.logs.unshift({
                 type: 'error',
                 bookingId: 'SYNC-ERROR',
                 guestName: errorMessage,

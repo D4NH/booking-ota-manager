@@ -459,10 +459,6 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                                 :class="getDomainBadgeClass(tag.domain)">
                                 {{ tag.label }}
                             </span>
-                            <span
-                                class="rounded bg-mist-800 px-1.5 py-0.5 font-mono text-[10px] text-mist-400">
-                                {{ run.trigger }}
-                            </span>
                         </div>
 
                         <div class="col-span-4 truncate pr-2 text-mist-300">
@@ -476,7 +472,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 
                     <div
                         v-if="isExpanded(run.id)"
-                        class="min-w-180 space-y-3 border-t border-mist-800/80 bg-mist-950/50 px-10 py-3.5 text-xs">
+                        class="min-w-180 space-y-3 border-t border-mist-800/80 bg-mist-950/50 p-4 text-xs">
                         <dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 font-mono text-[11px]">
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Timestamp</dt>
@@ -503,10 +499,6 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                                         {{ tag.label }}
                                     </span>
                                 </dd>
-                            </div>
-                            <div class="flex">
-                                <dt class="w-28 shrink-0 font-sans text-mist-500">Trigger</dt>
-                                <dd class="text-mist-300">{{ run.trigger }}</dd>
                             </div>
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Duration</dt>
