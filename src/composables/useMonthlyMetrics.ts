@@ -1,5 +1,4 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
-import { PROPERTY_LIST } from '@/config/properties';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { getCurrentMonth, getPreviousMonth, getDaysInMonth, parseISODate } from '@/utils/date';
 import { calculateGrowthPct } from '@/utils/finance';
@@ -175,13 +174,13 @@ export function useMonthlyMetrics(
         const activeYear = rawMonth ? rawMonth.slice(0, 4) : new Date().getFullYear().toString();
         const list = toValue(bookings) ?? [];
 
-        const monthlyBreakdown: MonthlyPropertyRevenue[] = MONTH_NAMES_SHORT.map((label) => {
-            const row = { label } as MonthlyPropertyRevenue;
-            for (const prop of PROPERTY_LIST) {
-                row[prop.id] = 0;
-            }
-            return row;
-        });
+        const monthlyBreakdown: MonthlyPropertyRevenue[] = MONTH_NAMES_SHORT.map((label) => ({
+            label,
+            piyungan: 0,
+            wonosari: 0,
+            banguntapan: 0,
+            nusadua: 0,
+        }));
 
         for (let i = 0; i < list.length; i++) {
             const b = list[i];
