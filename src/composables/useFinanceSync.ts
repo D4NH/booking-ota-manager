@@ -208,9 +208,9 @@ export function useFinanceSync() {
         const toLabel = payload.toOwner === 'Shared' ? 'Shared' : payload.toOwner.split(' ')[0];
 
         return runWithToast(() => financeStore.recordPeerLoan(payload), {
-            loadingTitle: payload.isRepayment ? 'Recording Repayment...' : 'Recording Loan...',
+            loadingTitle: payload.isRepayment ? 'Recording Payback...' : 'Recording Loan...',
             loadingDesc: `Syncing dual entries between ${fromLabel} and ${toLabel}.`,
-            successTitle: payload.isRepayment ? 'Repayment Recorded' : 'Loan Recorded',
+            successTitle: payload.isRepayment ? 'Payback Recorded' : 'Loan Recorded',
             successDesc: `Logged ${payload.isRepayment ? 'repayment' : 'loan'} across both ledgers.`,
             errorTitle: 'Sync Failed',
         });

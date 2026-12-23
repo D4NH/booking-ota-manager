@@ -7,7 +7,7 @@ export type PropertyCategory =
     | 'Internet'
     | 'Owner Payout Outflow'
     | 'Other'
-    | string;
+    | (string & {});
 
 export interface PropertyFinance {
     id: string;
@@ -30,8 +30,11 @@ export interface FinanceProperty {
 
 export type Property = FinanceProperty;
 
-export type PersonalOwner = 'Danh Nguyen' | 'Citra Ayu Wardani';
-export type TransactionType = 'income' | 'fixed_cost' | 'expense';
+export const PERSONAL_OWNERS = ['Danh Nguyen', 'Citra Ayu Wardani'] as const;
+export type PersonalOwner = (typeof PERSONAL_OWNERS)[number];
+export const ACCOUNT_OWNERS = [...PERSONAL_OWNERS, 'Shared'] as const;
+export const TRANSACTION_TYPES = ['income', 'fixed_cost', 'expense'] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
 export const CATEGORIES_PERSONAL = [
     'Creditcard',
@@ -122,7 +125,8 @@ export interface SharedFinance {
     createdAt?: string;
 }
 
-export type TransferTargetAccount = 'Danh Nguyen' | 'Citra Ayu Wardani' | 'Shared' | 'Split';
+export const TRANSFER_TARGET_ACCOUNTS = [...ACCOUNT_OWNERS, 'Split'] as const;
+export type TransferTargetAccount = (typeof TRANSFER_TARGET_ACCOUNTS)[number];
 export interface OwnerTransfer {
     id: string;
     sourcePropertyId: string;
@@ -152,7 +156,8 @@ export interface MonthlyBudgetSummary {
     totalOwnerDraws: number;
 }
 
-export type GoldType = 'Antam' | 'UBS' | 'Semar' | 'Digital Pegadaian' | 'Pluang';
+export const GOLD_TYPES = ['Antam', 'UBS', 'Semar', 'Digital Pegadaian', 'Pluang'] as const;
+export type GoldType = (typeof GOLD_TYPES)[number];
 
 export interface GoldAsset {
     id: string;
@@ -190,8 +195,10 @@ export interface AccountGoldBreakdown {
     brands: BrandGoldBreakdown[];
 }
 
-export type RecurrenceFrequency = 'monthly' | 'yearly';
-export type RecurrenceTargetLedger = 'Property' | 'Personal' | 'Shared';
+export const RECURRENCE_FREQUENCIES = ['monthly', 'yearly'] as const;
+export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
+export const RECURRENCE_TARGET_LEDGERS = ['Property', 'Personal', 'Shared'] as const;
+export type RecurrenceTargetLedger = (typeof RECURRENCE_TARGET_LEDGERS)[number];
 
 export interface RecurringTemplate {
     id: string;
@@ -215,7 +222,8 @@ export interface ProjectedRecurringItem extends RecurringTemplate {
     matchedTransactionId?: string;
 }
 
-export type SbnSeries = 'SR022-T3' | 'SR022-T5' | 'SR021' | 'ORI026';
+export const SBN_SERIES = ['SR022-T3', 'SR022-T5', 'SR021', 'ORI026'] as const;
+export type SbnSeries = (typeof SBN_SERIES)[number];
 
 export interface SbnInvestment {
     id: string;
