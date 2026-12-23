@@ -1,4 +1,4 @@
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, effectScope } from 'vue';
 import { useDocumentVisibility, useWindowFocus, useOnline } from '@vueuse/core';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
@@ -64,6 +64,8 @@ const syncHistory = ref<SyncRunRecord[]>(loadSyncHistory());
 const lastSyncLogs = ref<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
 let hasInitialSynced = false;
 let globalTickerId: ReturnType<typeof setInterval> | null = null;
+let autoSyncScope: ReturnType<typeof effectScope> | null = null;
+let sharedIsOnline: ReturnType<typeof useOnline> | null = null;
 
 if (import.meta.hot) {
     import.meta.hot.dispose(() => {
@@ -71,6 +73,9 @@ if (import.meta.hot) {
             clearInterval(globalTickerId);
             globalTickerId = null;
         }
+        autoSyncScope?.stop();
+        autoSyncScope = null;
+        sharedIsOnline = null;
     });
 }
 
@@ -82,9 +87,48 @@ export function useAppAutoSync() {
     const { syncAllFinancialData } = useFinanceSync();
     const { fetchSheetRows, isAuthenticated, refreshAuthStatus, logout } = useGoogleSheets();
 
-    const isOnline = useOnline();
-    const windowFocused = useWindowFocus();
-    const visibility = useDocumentVisibility();
+    if (autoSyncScope === null && typeof window !== 'undefined') {
+        autoSyncScope = effectScope(true);
+        autoSyncScope.run(() => {
+            const onlineRef = useOnline();
+            const windowFocused = useWindowFocus();
+            const visibility = useDocumentVisibility();
+            sharedIsOnline = onlineRef;
+
+            if (globalTickerId === null) {
+                globalTickerId = setInterval(() => {
+                    if (visibility.value !== 'visible') return;
+                    const now = Date.now();
+                    nowTimestamp.value = now;
+
+                    if (
+                        isAuthenticated.value &&
+                        onlineRef.value &&
+                        now - lastSyncTime.value >= SYNC_COOLDOWN_MS &&
+                        !isSyncing.value
+                    ) {
+                        syncAllData({ force: false, silent: true });
+                    }
+                }, 1000);
+            }
+
+            watch([windowFocused, visibility], ([focused, vis]) => {
+                if (vis === 'visible') {
+                    nowTimestamp.value = Date.now();
+                }
+                if (focused && vis === 'visible' && isAuthenticated.value) {
+                    syncAllData({ force: false, silent: true });
+                }
+            });
+            watch(onlineRef, (online) => {
+                if (online && isAuthenticated.value) {
+                    syncAllData({ force: false, silent: true });
+                }
+            });
+        });
+    }
+
+    const isOnline = sharedIsOnline ?? useOnline();
 
     const cooldownRemainingSec = computed<number>(() => {
         const elapsed = nowTimestamp.value - lastSyncTime.value;
@@ -103,32 +147,6 @@ export function useAppAutoSync() {
     const latestSyncFailed = computed<boolean>(
         () => syncHistory.value.length > 0 && !syncHistory.value[0]!.success
     );
-
-    if (globalTickerId === null && typeof window !== 'undefined') {
-        globalTickerId = setInterval(() => {
-            nowTimestamp.value = Date.now();
-
-            if (
-                isAuthenticated.value &&
-                isEligibleToAutoSync.value &&
-                !isSyncing.value &&
-                visibility.value === 'visible'
-            ) {
-                syncAllData({ force: false, silent: true });
-            }
-        }, 1000);
-    }
-
-    watch([windowFocused, visibility], ([focused, vis]) => {
-        if (focused && vis === 'visible' && isAuthenticated.value) {
-            syncAllData({ force: false, silent: true });
-        }
-    });
-    watch(isOnline, (online) => {
-        if (online && isAuthenticated.value) {
-            syncAllData({ force: false, silent: true });
-        }
-    });
 
     function shouldRevalidate(): boolean {
         return isOnline.value && isEligibleToAutoSync.value;
@@ -332,7 +350,7 @@ export function useAppAutoSync() {
 
             if (scope === 'all' || scope === 'finance') {
                 tasks.push(
-                    syncAllFinancialData({ silent: options.silent ?? true }).then((ok) => {
+                    syncAllFinancialData({ silent: true }).then((ok) => {
                         if (!ok) {
                             result.logs.push({
                                 type: 'error',
