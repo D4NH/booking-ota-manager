@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/db';
 import {
@@ -18,7 +18,7 @@ import {
     sanitizeDoorCode,
 } from '@/utils/lockbox';
 
-const VALID_LISTING_SET = new Set<BookingChannel>([
+const VALID_LISTINGS = new Set<BookingChannel>([
     'Agoda.com',
     'Airbnb',
     'Booking.com',
@@ -64,7 +64,7 @@ export const useBookingStore = defineStore('booking', () => {
         ];
     };
 
-    const bookings = ref<Booking[]>([]);
+    const bookings = shallowRef<Booking[]>([]);
 
     async function loadBookings(): Promise<void> {
         bookings.value = await db.bookings.toArray();
@@ -360,7 +360,7 @@ export const useBookingStore = defineStore('booking', () => {
             const isUnavailable =
                 rawListing === 'Unavailable' || String(row[8] || '').trim() === 'Unavailable';
 
-            const listing: BookingChannel = VALID_LISTING_SET.has(rawListing as BookingChannel)
+            const listing: BookingChannel = VALID_LISTINGS.has(rawListing as BookingChannel)
                 ? (rawListing as BookingChannel)
                 : isUnavailable
                   ? 'Unavailable'

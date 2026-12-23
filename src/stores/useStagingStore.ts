@@ -13,6 +13,21 @@ const STAGING_COOLDOWN_MS = 5 * 60 * 1000; // 5-minute quota cooldown
 const SCRAPER_URL = import.meta.env.VITE_STAGING_SCRAPER_WEBHOOK_URL as string;
 const SCRAPER_SECRET = import.meta.env.VITE_STAGING_SYNC_SECRET as string;
 
+const VALID_LISTINGS: ReadonlySet<BookingChannel> = new Set([
+    'Agoda.com',
+    'Airbnb',
+    'Booking.com',
+    'Tiket.com',
+    'Trip.com',
+    'Whatsapp',
+    'Unavailable',
+]);
+
+function parseBookingChannel(raw: unknown): BookingChannel {
+    const value = String(raw || '').trim() as BookingChannel;
+    return VALID_LISTINGS.has(value) ? value : 'Whatsapp';
+}
+
 export const useStagingStore = defineStore('staging', () => {
     const { fetchSheetRows } = useGoogleSheets();
     const bookingStore = useBookingStore();
@@ -71,7 +86,7 @@ export const useStagingStore = defineStore('staging', () => {
                         id: String(r[0]).trim(),
                         propertyId: propId,
                         bookingId: cleanBookingId,
-                        listing: String(r[3] || 'Other').trim() as BookingChannel,
+                        listing: parseBookingChannel(r[3]),
                         guestName: String(r[4] || 'Guest').trim(),
                         checkIn,
                         checkOut,
