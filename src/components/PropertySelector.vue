@@ -44,7 +44,7 @@ function handleSelect(id: PropertyId | 'all'): void {
             <button
                 v-if="showAll"
                 type="button"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
+                class="flex cursor-pointer items-center gap-1.5 rounded-xs border border-transparent px-3 py-1.5 font-semibold transition"
                 :class="[
                     modelValue === 'all'
                         ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'

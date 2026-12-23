@@ -187,7 +187,7 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                         !latestRun
                             ? 'text-mist-400'
                             : latestRun.success
-                              ? 'text-emerald-400'
+                              ? 'text-lime-400'
                               : 'text-rose-400'
                     ">
                     {{ !latestRun ? '—' : latestRun.success ? 'OK' : 'Error' }}

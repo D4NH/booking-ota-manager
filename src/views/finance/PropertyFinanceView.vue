@@ -1,34 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
-import { PROPERTY_LIST } from '@/config/properties';
+import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { PropertyId } from '@/types/property';
 
 import MonthSelector from '@/components/MonthSelector.vue';
+import PropertySelector from '@/components/PropertySelector.vue';
 import FinancePropertyMetrics from '@/features/finance/PropertyMetrics.vue';
 import FinancePropertyTable from '@/features/finance/PropertyTable.vue';
 import FinancePropertyBreakdown from '@/features/finance/PropertyBreakdown.vue';
 import PropertyCashFlow from '@/features/finance/PropertyCashFlow.vue';
 
-interface PropertyTabOption {
-    id: PropertyId | 'all';
-    label: string;
-}
-
-const PROPERTY_TABS: readonly PropertyTabOption[] = [
-    { id: 'all', label: 'All' },
-    ...PROPERTY_LIST.map((p) => ({
-        id: p.id,
-        label: p.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
-    })),
-] as const;
-
 const route = useRoute();
 const router = useRouter();
+const propertyStore = usePropertyStore();
+const { sortedProperties } = storeToRefs(propertyStore);
 
 const selectedProperty = computed<PropertyId | 'all'>(() => {
     const queryProp = String(route.query.property || '').toLowerCase();
-    const match = PROPERTY_TABS.find((t) => t.id === queryProp);
+    const match = sortedProperties.value.find((p) => p.id === queryProp);
     return match ? match.id : 'all';
 });
 
@@ -46,22 +37,9 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
     <div class="-mt-4 flex flex-1 flex-col gap-4">
         <div
             class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-mist-900/25 px-4 py-2.5 backdrop-blur-lg">
-            <div
-                class="flex items-center overflow-x-auto rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
-                <button
-                    v-for="tab in PROPERTY_TABS"
-                    :key="tab.id"
-                    type="button"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
-                    :class="[
-                        selectedProperty === tab.id
-                            ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
-                            : 'border border-transparent text-mist-400 hover:text-mist-200',
-                    ]"
-                    @click="handlePropertyChange(tab.id)">
-                    <span>{{ tab.label }}</span>
-                </button>
-            </div>
+            <PropertySelector
+                :model-value="selectedProperty"
+                @update:model-value="handlePropertyChange" />
             <MonthSelector />
         </div>
 
