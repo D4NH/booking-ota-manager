@@ -1,4 +1,4 @@
-import { ref, computed, watch, toValue, type MaybeRefOrGetter } from 'vue';
+import { ref, computed, toValue, type MaybeRefOrGetter } from 'vue';
 import type { Booking } from '@/types/booking';
 import type { CalendarDay } from '@/types/calendar';
 import {
@@ -103,13 +103,22 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
     const staysByDateMap = computed<Map<string, Booking[]>>(() => {
         const list = toValue(bookingsSource) || [];
         const map = new Map<string, Booking[]>();
+        const days = calendarDays.value;
+        const rangeStart = days[0]?.dateStr;
+        const rangeEnd = days[days.length - 1]?.dateStr;
+        if (!rangeStart || !rangeEnd) return map;
+
+        const rangeEndExclusive = getOffsetDate(rangeEnd, 1);
 
         for (let i = 0; i < list.length; i++) {
             const b = list[i];
             if (!b?.checkIn || !b?.checkOut) continue;
+            if (b.checkIn > rangeEnd || b.checkOut <= rangeStart) continue;
 
-            const [y1, m1, d1] = b.checkIn.split('-').map(Number);
-            const [y2, m2, d2] = b.checkOut.split('-').map(Number);
+            const startStr = b.checkIn > rangeStart ? b.checkIn : rangeStart;
+            const endStr = b.checkOut < rangeEndExclusive ? b.checkOut : rangeEndExclusive;
+            const [y1, m1, d1] = startStr.split('-').map(Number);
+            const [y2, m2, d2] = endStr.split('-').map(Number);
             if (!y1 || !m1 || !d1 || !y2 || !m2 || !d2) continue;
 
             const cur = new Date(Date.UTC(y1, m1 - 1, d1));
@@ -137,15 +146,6 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
 
         return map;
     });
-
-    watch(
-        currentDate,
-        (d) => {
-            selectedMonth.value = d.getMonth();
-            selectedYear.value = d.getFullYear();
-        },
-        { immediate: true }
-    );
 
     function getStaysForDate(dateStr: string): Booking[] {
         return staysByDateMap.value.get(dateStr) || [];
