@@ -7,6 +7,16 @@ import { usePropertyFinance } from '@/composables/finance/usePropertyFinance';
 import { usePersonalFinance } from '@/composables/finance/usePersonalFinance';
 import { getCurrentMonth, normalizeDate } from '@/utils/date';
 import { capitalize, getPreviousMonthStr, isDateInMonth, sortNewestFirst } from '@/utils/finance';
+import {
+    PERSONAL_OWNERS,
+    ACCOUNT_OWNERS,
+    TRANSFER_TARGET_ACCOUNTS,
+    TRANSACTION_TYPES,
+    GOLD_TYPES,
+    RECURRENCE_TARGET_LEDGERS,
+    RECURRENCE_FREQUENCIES,
+    SBN_SERIES,
+} from '@/types/finance';
 import type {
     PropertyFinance,
     PersonalFinance,
@@ -30,6 +40,10 @@ import type {
     MeterReadingType,
     TransferTargetAccount,
     SavingsCurrency,
+    TransactionType,
+    GoldType,
+    RecurrenceTargetLedger,
+    RecurrenceFrequency,
 } from '@/types/finance';
 
 interface GoldPriceApiResponse {
@@ -74,6 +88,32 @@ const EUR_IDR_TIME_KEY = 'app_eur_idr_time';
 const DEFAULT_EUR_IDR_RATE = 17_500;
 const REGEX_SBN_TAG = /SR022|SR021|ORI|SBN/i;
 const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
+const VALID_PERSONAL_OWNERS: ReadonlySet<PersonalOwner> = new Set(PERSONAL_OWNERS);
+const VALID_ACCOUNT_OWNERS: ReadonlySet<PersonalOwner | 'Shared'> = new Set(ACCOUNT_OWNERS);
+const VALID_TRANSFER_TARGETS: ReadonlySet<TransferTargetAccount> = new Set(
+    TRANSFER_TARGET_ACCOUNTS
+);
+const VALID_TRANSACTION_TYPES: ReadonlySet<TransactionType> = new Set(TRANSACTION_TYPES);
+const VALID_GOLD_TYPES: ReadonlySet<GoldType> = new Set(GOLD_TYPES);
+const VALID_RECURRENCE_LEDGERS: ReadonlySet<RecurrenceTargetLedger> = new Set(
+    RECURRENCE_TARGET_LEDGERS
+);
+const VALID_RECURRENCE_FREQUENCIES: ReadonlySet<RecurrenceFrequency> = new Set(
+    RECURRENCE_FREQUENCIES
+);
+const VALID_SBN_SERIES: ReadonlySet<SbnSeries> = new Set(SBN_SERIES);
+
+function pickAllowed<T extends string>(raw: unknown, allowed: ReadonlySet<T>, fallback: T): T {
+    const value = String(raw ?? '').trim() as T;
+    return allowed.has(value) ? value : fallback;
+}
+function pickOptionalAllowed<T extends string>(
+    raw: unknown,
+    allowed: ReadonlySet<T>
+): T | undefined {
+    const value = String(raw ?? '').trim() as T;
+    return allowed.has(value) ? value : undefined;
+}
 
 function loadCachedJson<T>(key: string, fallback: T): T {
     try {
@@ -196,8 +236,8 @@ export const useFinanceStore = defineStore('finance', () => {
     );
     const lastGoldPriceSync = ref<string>(localStorage.getItem(GOLD_PRICE_TIME_KEY) || '');
     const isFetchingGoldPrice = ref<boolean>(false);
-    const sbnInvestments = ref<SbnInvestment[]>([]);
-    const savingGoals = ref<SavingGoal[]>([]);
+    const sbnInvestments = shallowRef<SbnInvestment[]>([]);
+    const savingGoals = shallowRef<SavingGoal[]>([]);
     const eurToIdrRate = ref<number>(
         Number(localStorage.getItem(EUR_IDR_RATE_KEY)) || DEFAULT_EUR_IDR_RATE
     );
@@ -288,7 +328,12 @@ export const useFinanceStore = defineStore('finance', () => {
         const personalList = personalFinances.value;
         for (let i = 0; i < personalList.length; i++) {
             const p = personalList[i];
-            if (p && p.type === 'income' && REGEX_SBN_TAG.test(`${p.category} ${p.notes}`)) {
+            if (
+                p &&
+                p.type === 'income' &&
+                REGEX_SBN_TAG.test(`${p.category} ${p.notes}`) &&
+                Object.prototype.hasOwnProperty.call(totals, p.owner)
+            ) {
                 totals[p.owner] += Number(p.amount) || 0;
             }
         }
@@ -1161,8 +1206,14 @@ export const useFinanceStore = defineStore('finance', () => {
         error.value = null;
 
         try {
-            await loadLocalFinanceData();
-            await bookingStore.loadBookings();
+            await Promise.all([
+                sheetPropertyFinances.value.length === 0
+                    ? loadLocalFinanceData()
+                    : Promise.resolve(),
+                bookingStore.bookings.length === 0
+                    ? bookingStore.loadBookings()
+                    : Promise.resolve(),
+            ]);
 
             const rangeEntries = Object.entries(FINANCE_SHEET_RANGES) as Array<
                 [FinanceSheetKey, string]
@@ -1229,8 +1280,7 @@ export const useFinanceStore = defineStore('finance', () => {
                         amount,
                         date: normalizeDate(r[5]),
                         notes,
-                        targetAccount:
-                            (String(r[7] || '').trim() as TransferTargetAccount) || undefined,
+                        targetAccount: pickOptionalAllowed(r[7], VALID_TRANSFER_TARGETS),
                         createdAt: existingPropTimestamps.get(id),
                     };
                 });
@@ -1241,8 +1291,8 @@ export const useFinanceStore = defineStore('finance', () => {
                     const id = String(r[0]);
                     return {
                         id,
-                        owner: (r[1] as PersonalFinance['owner']) || 'Danh Nguyen',
-                        type: (r[2] as PersonalFinance['type']) || 'expense',
+                        owner: pickAllowed(r[1], VALID_PERSONAL_OWNERS, 'Danh Nguyen'),
+                        type: pickAllowed(r[2], VALID_TRANSACTION_TYPES, 'expense'),
                         category: String(r[3] || ''),
                         amount: Number(String(r[4] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
                         date: normalizeDate(r[5]),
@@ -1259,7 +1309,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     const id = String(r[0]);
                     return {
                         id,
-                        type: (r[1] as SharedFinance['type']) || 'expense',
+                        type: pickAllowed(r[1], VALID_TRANSACTION_TYPES, 'expense'),
                         category: String(r[2] || ''),
                         amount: Number(String(r[3] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
                         date: normalizeDate(r[4]),
@@ -1272,8 +1322,8 @@ export const useFinanceStore = defineStore('finance', () => {
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): GoldAsset => ({
                     id: String(r[0]),
-                    owner: (r[1] as GoldAsset['owner']) || 'Danh Nguyen',
-                    type: (r[2] as GoldAsset['type']) || 'Antam',
+                    owner: pickAllowed(r[1], VALID_ACCOUNT_OWNERS, 'Danh Nguyen'),
+                    type: pickAllowed(r[2], VALID_GOLD_TYPES, 'Antam'),
                     weightGrams: Number(r[3]) || 0,
                     buyPriceTotal: Number(r[4]) || 0,
                     purchaseDate: normalizeDate(r[5]),
@@ -1284,14 +1334,14 @@ export const useFinanceStore = defineStore('finance', () => {
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): RecurringTemplate => ({
                     id: String(r[0]),
-                    targetLedger: (r[1] as RecurringTemplate['targetLedger']) || 'Shared',
-                    owner: (r[2] as PersonalFinance['owner']) || undefined,
+                    targetLedger: pickAllowed(r[1], VALID_RECURRENCE_LEDGERS, 'Shared'),
+                    owner: pickOptionalAllowed(r[2], VALID_PERSONAL_OWNERS),
                     propertyId: String(r[3] || '') || undefined,
-                    type: (r[4] as RecurringTemplate['type']) || 'fixed_cost',
+                    type: pickAllowed(r[4], VALID_TRANSACTION_TYPES, 'fixed_cost'),
                     category: String(r[5] || ''),
                     amount: Number(r[6]) || 0,
                     dueDayOfMonth: Number(r[7]) || 1,
-                    frequency: (r[8] as RecurringTemplate['frequency']) || 'monthly',
+                    frequency: pickAllowed(r[8], VALID_RECURRENCE_FREQUENCIES, 'monthly'),
                     active: String(r[9]).toUpperCase() === 'TRUE',
                     notes: String(r[10] || '').trim(),
                     dueMonthOfYear: r[11] ? Number(r[11]) : undefined,
@@ -1302,7 +1352,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 .map((r): SavingGoal => ({
                     id: String(r[0]),
                     name: String(r[1] || ''),
-                    owner: (r[2] as SavingGoal['owner']) || 'Shared',
+                    owner: pickAllowed(r[2], VALID_ACCOUNT_OWNERS, 'Shared'),
                     targetAmount: Number(r[3]) || 0,
                     priority: Number(r[4]) || 1,
                     deadline: r[5] ? normalizeDate(r[5]) : undefined,
@@ -1313,8 +1363,8 @@ export const useFinanceStore = defineStore('finance', () => {
                 .filter((r) => r[0] && String(r[0]).trim())
                 .map((r): SbnInvestment => ({
                     id: String(r[0]).trim(),
-                    series: String(r[1] || 'SR022-T3').trim() as SbnSeries,
-                    owner: (String(r[2] || '').trim() as SbnInvestment['owner']) || 'Shared',
+                    series: pickAllowed(r[1], VALID_SBN_SERIES, 'SR022-T3'),
+                    owner: pickAllowed(r[2], VALID_ACCOUNT_OWNERS, 'Shared'),
                     principalAmount: Number(String(r[3] || '').replace(/[^0-9]/g, '')) || 0,
                     couponRatePct: Number(r[4]) || 6.45,
                     taxRatePct: Number(r[5]) || 10,
@@ -1338,9 +1388,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
                     return {
                         id: String(r[0]).trim(),
-                        owner:
-                            (String(r[1] || '').trim() as PersonalSavings['owner']) ||
-                            'Danh Nguyen',
+                        owner: pickAllowed(r[1], VALID_ACCOUNT_OWNERS, 'Danh Nguyen'),
                         institution: String(r[2] || '').trim(),
                         accountNumber: String(r[3] || '').trim() || undefined,
                         balance: Number(String(r[4] ?? '').replace(/[^0-9.-]+/g, '')) || 0,
