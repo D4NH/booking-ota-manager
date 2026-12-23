@@ -43,14 +43,17 @@ export interface SyncOptions {
     propertyId?: PropertyId | 'all';
 }
 
+export type SyncScope = 'all' | 'bookings' | 'finance';
+
 export interface ManualSyncEventInput {
-    scope: 'all' | 'bookings' | 'finance';
+    scope: SyncScope;
     trigger?: 'auto' | 'manual';
     success: boolean;
     durationMs?: number;
     importedCount?: number;
     updatedCount?: number;
     deletedCount?: number;
+    idleStreak?: number;
     errorMessage?: string;
     logs: SyncLogEntry[];
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { ChevronDown, ChevronRight, Trash } from '@lucide/vue';
-import { useAppAutoSync } from '@/composables/useAppAutoSync';
+import { useAppAutoSync, isIdleRun } from '@/composables/useAppAutoSync';
 import type { SyncLogEntry, SyncRunRecord } from '@/types/sync';
 import { formatIDR } from '@/utils/money';
 
@@ -24,9 +24,15 @@ interface DomainTag {
     label: string;
 }
 
+interface RunViewData {
+    meta: RunMeta;
+    tags: DomainTag[];
+    summary: string;
+}
+
 const FILTER_OPTIONS: readonly { label: string; value: LogFilter }[] = [
     { label: 'All', value: 'all' },
-    { label: 'Added / Imported', value: 'imported' },
+    { label: 'Imported', value: 'imported' },
     { label: 'Updated', value: 'updated' },
     { label: 'Deleted', value: 'deleted' },
     { label: 'Info', value: 'info' },
@@ -91,20 +97,23 @@ const filteredRuns = computed<SyncRunRecord[]>(() => {
             return run.logs.length > 0;
         });
 });
+const runViewMap = computed(() => {
+    const map = new Map<string, RunViewData>();
+    for (const run of filteredRuns.value) {
+        map.set(run.id, {
+            meta: getRunMeta(run),
+            tags: getRowDomainTags(run),
+            summary: getRunSummaryMessage(run),
+        });
+    }
+    return map;
+});
 
-function isIdleRun(run: SyncRunRecord): boolean {
-    if (!run.success) return false;
-    const hasLifecycleTrigger = run.logs.some(
-        (l) => l.bookingId === 'AUTO-DISCONNECT' || l.bookingId === 'INITIAL-SYNC'
-    );
-    if (hasLifecycleTrigger) return false;
-    const hasCounts = run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0;
-    return !hasCounts && run.logs.length === 0;
-}
 function getLogDomain(run: SyncRunRecord, log: SyncLogEntry): LogDomain {
     if (
-        log.bookingId === 'INITIAL-SYNC' ||
-        log.bookingId === 'AUTO-DISCONNECT' ||
+        log.bookingId === 'SYSTEM-SYNC' ||
+        log.bookingId === 'MANUAL-SYNC' ||
+        log.bookingId === 'GOOGLE-DISCONNECT' ||
         log.propertyId === 'System'
     ) {
         return 'system';
@@ -212,11 +221,11 @@ function getRunMeta(run: SyncRunRecord): RunMeta {
     if (!run.success) {
         return { label: 'Error', dotClass: 'bg-rose-400', textClass: 'text-rose-400' };
     }
-    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) {
+    if (run.logs.some((l) => l.bookingId === 'GOOGLE-DISCONNECT')) {
         return { label: 'Disconnect', dotClass: 'bg-amber-400', textClass: 'text-amber-300' };
     }
-    if (run.logs.some((l) => l.bookingId === 'INITIAL-SYNC')) {
-        return { label: 'Initial', dotClass: 'bg-sky-400', textClass: 'text-sky-400' };
+    if (run.logs.some((l) => l.bookingId === 'SYSTEM-SYNC' || l.bookingId === 'MANUAL-SYNC')) {
+        return { label: 'Info', dotClass: 'bg-sky-400', textClass: 'text-sky-400' };
     }
     if (run.deletedCount > 0 && run.importedCount === 0 && run.updatedCount === 0) {
         return { label: 'Deleted', dotClass: 'bg-rose-400', textClass: 'text-rose-400' };
@@ -246,14 +255,15 @@ function getLogActionBadgeClass(type: SyncLogEntry['type']): string {
 }
 function getDomainBadgeClass(domain: LogDomain): string {
     if (domain === 'finance') return 'border-purple-500/30 bg-purple-500/10 text-purple-300';
-    if (domain === 'booking') return 'border-lime-500/30 bg-lime-500/10 text-lime-300';
+    if (domain === 'booking') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
     if (domain === 'staging') return 'border-amber-500/30 bg-amber-500/10 text-amber-300';
     return 'border-mist-600/50 bg-mist-800/70 text-mist-300';
 }
 function getRunSummaryMessage(run: SyncRunRecord): string {
     if (!run.success) return run.errorMessage || 'Sync failed';
-    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) {
-        return `Disconnected after ${maxIdleSyncs} idle auto-syncs`;
+    const disconnectLog = run.logs.find((l) => l.bookingId === 'GOOGLE-DISCONNECT');
+    if (disconnectLog) {
+        return disconnectLog.guestName || 'Disconnected from Google Auth';
     }
     const singleAction = run.logs.length === 1 ? run.logs[0] : undefined;
     if (singleAction && run.trigger === 'manual' && singleAction.type !== 'error') {
@@ -261,12 +271,11 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
     }
 
     const parts: string[] = [];
-    if (run.logs.some((l) => l.bookingId === 'INITIAL-SYNC')) parts.push('Initial trigger');
     if (run.importedCount > 0) parts.push(`${run.importedCount} added`);
     if (run.updatedCount > 0) parts.push(`${run.updatedCount} updated`);
     if (run.deletedCount > 0) parts.push(`${run.deletedCount} deleted`);
     const financeChanges = run.logs.filter((l) => l.type === 'finance').length;
-    if (financeChanges > 0) parts.push(`${financeChanges} finance table(s) updated`);
+    if (financeChanges > 0) parts.push(`${financeChanges} finance table(s) changed`);
     if (parts.length > 0) return parts.join(', ');
 
     return run.logs[0]?.guestName ?? 'Event recorded';
@@ -274,8 +283,8 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 </script>
 
 <template>
-    <div class="h-full space-y-4 overflow-y-auto p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex h-full flex-col space-y-4 overflow-hidden p-4">
+        <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
             <PageTitle>
                 <template #title>Sync Logs</template>
                 <template #subtitle>
@@ -298,7 +307,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div class="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4">
             <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Saved Runs
@@ -341,7 +350,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
                 <button
                     v-for="opt in FILTER_OPTIONS"
@@ -375,9 +384,10 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
+        <div
+            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
-                class="grid min-w-180 grid-cols-12 items-center border-b border-mist-800 bg-mist-950/60 px-4 py-2.5 text-xs font-medium text-mist-400">
+                class="sticky top-0 z-10 grid min-w-180 grid-cols-12 items-center border-b border-mist-800 bg-mist-950/60 px-4 py-2.5 text-xs font-medium text-mist-400 uppercase backdrop-blur-md">
                 <span class="col-span-3 pl-5">Time</span>
                 <span class="col-span-2">Level</span>
                 <span class="col-span-2">Type</span>
@@ -431,9 +441,9 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                             <div class="flex items-center gap-1.5 font-medium">
                                 <span
                                     class="h-1.5 w-1.5 shrink-0 rounded-full"
-                                    :class="getRunMeta(run).dotClass" />
-                                <span :class="getRunMeta(run).textClass">
-                                    {{ getRunMeta(run).label }}
+                                    :class="runViewMap.get(run.id)?.meta.dotClass" />
+                                <span :class="runViewMap.get(run.id)?.meta.textClass">
+                                    {{ runViewMap.get(run.id)?.meta.label }}
                                 </span>
                             </div>
                             <span class="pl-3 font-mono text-[10px] text-mist-500">
@@ -443,7 +453,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 
                         <div class="col-span-2 flex flex-wrap items-center gap-1 pr-2">
                             <span
-                                v-for="tag in getRowDomainTags(run)"
+                                v-for="tag in runViewMap.get(run.id)?.tags ?? []"
                                 :key="tag.domain"
                                 class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
                                 :class="getDomainBadgeClass(tag.domain)">
@@ -456,7 +466,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                         </div>
 
                         <div class="col-span-4 truncate pr-2 text-mist-300">
-                            {{ getRunSummaryMessage(run) }}
+                            {{ runViewMap.get(run.id)?.summary }}
                         </div>
 
                         <div class="col-span-1 text-right font-mono text-[11px] text-mist-500">
@@ -478,15 +488,15 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                             </div>
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Status</dt>
-                                <dd :class="getRunMeta(run).textClass">
-                                    {{ getRunMeta(run).label }}
+                                <dd :class="runViewMap.get(run.id)?.meta.textClass">
+                                    {{ runViewMap.get(run.id)?.meta.label }}
                                 </dd>
                             </div>
                             <div class="flex items-center">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Type</dt>
                                 <dd class="flex flex-wrap gap-1">
                                     <span
-                                        v-for="tag in getRowDomainTags(run)"
+                                        v-for="tag in runViewMap.get(run.id)?.tags ?? []"
                                         :key="tag.domain"
                                         class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
                                         :class="getDomainBadgeClass(tag.domain)">
@@ -563,7 +573,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                                             <span class="mr-1 text-rose-400 line-through">
                                                 {{ formatDiffValue(d.field, d.oldValue) }}
                                             </span>
-                                            &rarr;
+                                            →
                                             <span class="ml-1 font-semibold text-lime-400">
                                                 {{ formatDiffValue(d.field, d.newValue) }}
                                             </span>

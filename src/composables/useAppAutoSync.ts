@@ -1,4 +1,4 @@
-import { ref, computed, watch, effectScope } from 'vue';
+import { ref, shallowRef, computed, watch, effectScope } from 'vue';
 import { useDocumentVisibility, useWindowFocus, useOnline } from '@vueuse/core';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { PROPERTY_CONFIGS, getPropertyConfig } from '@/config/properties';
@@ -21,10 +21,13 @@ const SYNC_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SYNC_HISTORY = 50;
 const MAX_IDLE_SYNCS = 2;
 
-function isIdleRun(run: SyncRunRecord): boolean {
+export function isIdleRun(run: SyncRunRecord): boolean {
     if (!run.success) return false;
     const hasLifecycleTrigger = run.logs.some(
-        (log) => log.bookingId === 'AUTO-DISCONNECT' || log.bookingId === 'INITIAL-SYNC'
+        (log) =>
+            log.bookingId === 'GOOGLE-DISCONNECT' ||
+            log.bookingId === 'SYSTEM-SYNC' ||
+            log.bookingId === 'MANUAL-SYNC'
     );
     if (hasLifecycleTrigger) return false;
     const hasCounts = run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0;
@@ -69,10 +72,12 @@ const isSyncing = ref<boolean>(false);
 const lastSyncTime = ref<number>(Number(localStorage.getItem(LAST_SYNC_KEY)) || 0);
 const nowTimestamp = ref<number>(Date.now());
 const consecutiveNoChangeSyncs = ref<number>(0);
-const syncHistory = ref<SyncRunRecord[]>(loadSyncHistory());
-const lastSyncLogs = ref<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
+const syncHistory = shallowRef<SyncRunRecord[]>(loadSyncHistory());
+const lastSyncLogs = shallowRef<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
 let hasInitialSynced = false;
 let hasLoggedInitialSync = false;
+let disconnectReason: string | null = null;
+let disconnectIdleStreak: number | undefined;
 let globalTickerId: ReturnType<typeof setInterval> | null = null;
 let autoSyncScope: ReturnType<typeof effectScope> | null = null;
 let sharedIsOnline: ReturnType<typeof useOnline> | null = null;
@@ -95,6 +100,29 @@ export function useAppAutoSync() {
     const propertyStore = usePropertyStore();
     const stagingStore = useStagingStore();
     const { fetchSheetRows, isAuthenticated, refreshAuthStatus, logout } = useGoogleSheets();
+
+    function recordSyncRun(run: SyncRunRecord): void {
+        const nextHistory = pruneSyncHistory([run, ...syncHistory.value]);
+        syncHistory.value = nextHistory;
+        lastSyncLogs.value = [...run.logs];
+        saveSyncHistory(nextHistory);
+    }
+    function logSyncEvent(input: ManualSyncEventInput): void {
+        recordSyncRun({
+            id: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+            scope: input.scope,
+            trigger: input.trigger ?? 'manual',
+            success: input.success,
+            durationMs: input.durationMs ?? 0,
+            importedCount: input.importedCount ?? 0,
+            updatedCount: input.updatedCount ?? 0,
+            deletedCount: input.deletedCount ?? 0,
+            idleStreak: input.idleStreak,
+            errorMessage: input.errorMessage,
+            logs: [...input.logs],
+        });
+    }
 
     if (autoSyncScope === null && typeof window !== 'undefined') {
         autoSyncScope = effectScope(true);
@@ -128,11 +156,37 @@ export function useAppAutoSync() {
                     syncAllData({ force: false, silent: true });
                 }
             });
-            watch(isAuthenticated, (authed) => {
+            watch(isAuthenticated, (authed, wasAuthed) => {
                 if (authed) {
                     nowTimestamp.value = Date.now();
-                } else {
-                    hasLoggedInitialSync = false;
+                    disconnectReason = null;
+                    disconnectIdleStreak = undefined;
+                    return;
+                }
+
+                hasLoggedInitialSync = false;
+
+                if (wasAuthed) {
+                    const message = disconnectReason ?? 'Disconnected from Google Auth';
+                    const idleStreak = disconnectIdleStreak;
+                    const trigger: 'auto' | 'manual' = idleStreak !== undefined ? 'auto' : 'manual';
+                    disconnectReason = null;
+                    disconnectIdleStreak = undefined;
+
+                    logSyncEvent({
+                        scope: 'all',
+                        trigger,
+                        success: true,
+                        idleStreak,
+                        logs: [
+                            {
+                                type: 'info',
+                                bookingId: 'GOOGLE-DISCONNECT',
+                                guestName: message,
+                                propertyId: 'System',
+                            },
+                        ],
+                    });
                 }
             });
             watch(onlineRef, (online) => {
@@ -223,49 +277,42 @@ export function useAppAutoSync() {
     function diffFinanceSnapshots(
         before: Record<string, TableSnapshot>,
         after: Record<string, TableSnapshot>
-    ): SyncLogEntry[] {
+    ): { logs: SyncLogEntry[]; added: number; updated: number; deleted: number } {
         const logs: SyncLogEntry[] = [];
+        let added = 0;
+        let updated = 0;
+        let deleted = 0;
+
         for (const [table, current] of Object.entries(after)) {
             const prev = before[table] ?? { count: 0, sum: 0 };
-            if (prev.count !== current.count || prev.sum !== current.sum) {
-                const delta = current.count - prev.count;
-                const deltaText =
-                    delta !== 0
-                        ? `${prev.count} → ${current.count} (${delta > 0 ? '+' : ''}${delta})`
-                        : 'Values updated';
+            if (prev.count === current.count && prev.sum === current.sum) continue;
 
-                logs.push({
-                    type: 'finance',
-                    bookingId: table,
-                    guestName: deltaText,
-                    propertyId: 'Finance Tracker',
-                });
+            const delta = current.count - prev.count;
+            let actionLabel = 'updated';
+            if (delta > 0) {
+                added += delta;
+                actionLabel = `added ${delta}`;
+            } else if (delta < 0) {
+                deleted += Math.abs(delta);
+                actionLabel = `deleted ${Math.abs(delta)}`;
+            } else {
+                updated += 1;
             }
+
+            const detailText =
+                delta !== 0
+                    ? `Finance ${actionLabel} (${prev.count} → ${current.count})`
+                    : 'Finance values updated';
+
+            logs.push({
+                type: 'finance',
+                bookingId: table,
+                guestName: detailText,
+                propertyId: 'Finance Tracker',
+            });
         }
-        return logs;
-    }
 
-    function recordSyncRun(run: SyncRunRecord): void {
-        const nextHistory = pruneSyncHistory([run, ...syncHistory.value]);
-        syncHistory.value = nextHistory;
-        lastSyncLogs.value = [...run.logs];
-        saveSyncHistory(nextHistory);
-    }
-
-    function logSyncEvent(input: ManualSyncEventInput): void {
-        recordSyncRun({
-            id: crypto.randomUUID(),
-            timestamp: new Date().toISOString(),
-            scope: input.scope,
-            trigger: input.trigger ?? 'manual',
-            success: input.success,
-            durationMs: input.durationMs ?? 0,
-            importedCount: input.importedCount ?? 0,
-            updatedCount: input.updatedCount ?? 0,
-            deletedCount: input.deletedCount ?? 0,
-            errorMessage: input.errorMessage,
-            logs: [...input.logs],
-        });
+        return { logs, added, updated, deleted };
     }
 
     function clearSyncHistory(): void {
@@ -306,6 +353,15 @@ export function useAppAutoSync() {
         const currentYear = new Date().getFullYear();
         const financeBefore = getFinanceTableSnapshot();
         const stagedCountBefore = stagingStore.pendingCount;
+
+        if (trigger === 'manual') {
+            result.logs.push({
+                type: 'info',
+                bookingId: 'MANUAL-SYNC',
+                guestName: 'Manual sync activated',
+                propertyId: 'System',
+            });
+        }
 
         try {
             const syncsBookings = scope === 'all' || scope === 'bookings';
@@ -363,8 +419,7 @@ export function useAppAutoSync() {
                                     }))
                                 );
 
-                                for (let i = 0; i < fetchedSheets.length; i++) {
-                                    const sheetData = fetchedSheets[i];
+                                for (const sheetData of fetchedSheets) {
                                     if (!sheetData?.rows || sheetData.rows.length === 0) continue;
 
                                     importedAnyRows = true;
@@ -414,13 +469,13 @@ export function useAppAutoSync() {
 
             let hasFinanceChanges = false;
             if (scope === 'all' || scope === 'finance') {
-                const financeDiffLogs = diffFinanceSnapshots(
-                    financeBefore,
-                    getFinanceTableSnapshot()
-                );
-                if (financeDiffLogs.length > 0) {
+                const financeDiff = diffFinanceSnapshots(financeBefore, getFinanceTableSnapshot());
+                if (financeDiff.logs.length > 0) {
                     hasFinanceChanges = true;
-                    result.logs.push(...financeDiffLogs);
+                    result.totalImported += financeDiff.added;
+                    result.totalUpdated += financeDiff.updated;
+                    result.totalDeleted += financeDiff.deleted;
+                    result.logs.push(...financeDiff.logs);
                 }
             }
 
@@ -446,17 +501,15 @@ export function useAppAutoSync() {
             const hasBookingChanges =
                 result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
             const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
-            let recordedIdleStreak = 0;
-            let didDisconnect = false;
 
             if (isInitialRun && result.success) {
                 hasLoggedInitialSync = true;
                 result.logs.unshift({
                     type: 'info',
-                    bookingId: 'INITIAL-SYNC',
+                    bookingId: 'SYSTEM-SYNC',
                     guestName: hasNewData
-                        ? 'Initial sync triggered'
-                        : 'Initial sync completed (no changes)',
+                        ? 'Auto sync triggered'
+                        : 'Auto sync completed (no changes detected)',
                     propertyId: 'System',
                 });
             }
@@ -465,22 +518,18 @@ export function useAppAutoSync() {
                 consecutiveNoChangeSyncs.value = 0;
             } else if (result.success) {
                 consecutiveNoChangeSyncs.value += 1;
-                recordedIdleStreak = consecutiveNoChangeSyncs.value;
 
                 if (consecutiveNoChangeSyncs.value >= MAX_IDLE_SYNCS) {
-                    didDisconnect = true;
-                    logout();
+                    disconnectIdleStreak = consecutiveNoChangeSyncs.value;
+                    disconnectReason = `Disconnected from Google Auth after ${MAX_IDLE_SYNCS} idle auto-syncs`;
                     consecutiveNoChangeSyncs.value = 0;
-                    result.logs.push({
-                        type: 'info',
-                        bookingId: 'AUTO-DISCONNECT',
-                        guestName: `Disconnected after ${MAX_IDLE_SYNCS} idle auto-syncs`,
-                        propertyId: 'System',
-                    });
+                    logout();
                 }
             }
 
-            const shouldRecord = !result.success || hasNewData || isInitialRun || didDisconnect;
+            const shouldRecord =
+                trigger === 'manual' || !result.success || hasNewData || isInitialRun;
+
             if (shouldRecord) {
                 recordSyncRun({
                     id: crypto.randomUUID(),
@@ -492,7 +541,6 @@ export function useAppAutoSync() {
                     importedCount: result.totalImported,
                     updatedCount: result.totalUpdated,
                     deletedCount: result.totalDeleted,
-                    idleStreak: didDisconnect ? recordedIdleStreak : undefined,
                     errorMessage: result.success
                         ? undefined
                         : result.logs.find((log) => log.type === 'error')?.guestName,
