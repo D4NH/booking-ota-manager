@@ -2,10 +2,8 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Coins, Hash, IdCard, Trash, Weight, X } from '@lucide/vue';
-import { toast } from 'vue-toastflow';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
-import { useFinanceStore } from '@/stores/useFinanceStore';
 import { getCurrentDate } from '@/utils/date';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
 
@@ -47,8 +45,7 @@ useEscapeKey(closeModal, {
     enabled: isOpen,
     disabled: () => isSubmitting.value,
 });
-const financeStore = useFinanceStore();
-const { editGoldAsset, removeGoldAsset } = useFinanceSync();
+const { addGoldPurchase, editGoldAsset, removeGoldAsset } = useFinanceSync();
 
 const goldOwner = ref<PersonalOwner | 'Shared'>(resolveDefaultOwner());
 const goldType = ref<GoldType>('Antam');
@@ -59,6 +56,9 @@ const goldCert = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
+const isValid = computed<boolean>(
+    () => Number(goldGrams.value) > 0 && Number(goldTotalCost.value) > 0
+);
 const goldOptions = computed<SelectOption[]>(() => {
     const options: SelectOption[] = [...BASE_GOLD_OPTIONS];
     if (goldType.value && !options.some((opt) => opt.value === goldType.value)) {
@@ -105,19 +105,11 @@ function closeModal(): void {
     emit('closed');
 }
 async function handleSaveGold(): Promise<void> {
-    if (
-        isSubmitting.value ||
-        !goldGrams.value ||
-        goldGrams.value <= 0 ||
-        !goldTotalCost.value ||
-        goldTotalCost.value <= 0
-    ) {
-        return;
-    }
+    if (isSubmitting.value || !isValid.value) return;
 
     isSubmitting.value = true;
     try {
-        const payload = {
+        const payload: Omit<GoldAsset, 'id'> = {
             owner: goldOwner.value,
             type: goldType.value,
             weightGrams: Number(goldGrams.value),
@@ -126,38 +118,14 @@ async function handleSaveGold(): Promise<void> {
             certificateNumber: goldCert.value.trim(),
         };
 
-        if (isEditing.value && itemToEdit) {
-            const success = await editGoldAsset(itemToEdit.id, payload);
-            if (success) {
-                closeModal();
-            }
-            return;
+        const success =
+            isEditing.value && itemToEdit
+                ? await editGoldAsset(itemToEdit.id, payload)
+                : await addGoldPurchase(payload);
+
+        if (success) {
+            closeModal();
         }
-
-        await toast.loading(
-            async () => {
-                await financeStore.addGoldPurchase(payload);
-            },
-            {
-                loading: {
-                    title: 'Saving Gold Asset...',
-                    description: 'Adding holding to precious metals ledger & local cache.',
-                },
-                success: {
-                    title: 'Gold Holding Added',
-                    description: `Logged ${goldGrams.value}g of ${goldType.value} for ${goldOwner.value}.`,
-                },
-                error: (err: unknown) => ({
-                    title: 'Save Failed',
-                    description:
-                        err instanceof Error ? err.message : 'Failed to write to Google Sheets.',
-                }),
-            }
-        );
-
-        closeModal();
-    } catch (err: unknown) {
-        console.error('Failed to save gold holding:', err);
     } finally {
         isSubmitting.value = false;
     }
@@ -201,7 +169,9 @@ async function handleDeleteGold(): Promise<void> {
                             {{ isEditing ? 'Edit Gold Holding' : 'Add Gold Holding' }}
                         </h2>
                         <AppButton
+                            type="button"
                             variant="icon"
+                            :disabled="isSubmitting"
                             @click="closeModal">
                             <template #icon>
                                 <X />
@@ -280,9 +250,11 @@ async function handleDeleteGold(): Promise<void> {
                             <AppButton
                                 v-if="isEditing"
                                 class="-ml-2"
+                                type="button"
                                 label="Delete Gold"
                                 variant="text"
                                 color="rose"
+                                :disabled="isSubmitting"
                                 @click="handleDeleteGold">
                                 <template #icon>
                                     <Trash />
@@ -291,25 +263,28 @@ async function handleDeleteGold(): Promise<void> {
 
                             <div class="flex items-center gap-3">
                                 <AppButton
+                                    type="button"
                                     label="Cancel"
                                     variant="text"
+                                    :disabled="isSubmitting"
                                     @click="closeModal" />
                                 <AppButton
                                     color="amber"
                                     type="submit"
-                                    :disabled="
-                                        isSubmitting ||
-                                        !(Number(goldGrams) > 0) ||
-                                        !(Number(goldTotalCost) > 0)
-                                    "
-                                    :label="isEditing ? 'Edit Gold' : 'Add Gold'">
+                                    :disabled="isSubmitting || !isValid"
+                                    :label="
+                                        isSubmitting
+                                            ? 'Saving...'
+                                            : isEditing
+                                              ? 'Edit Gold'
+                                              : 'Add Gold'
+                                    ">
                                     <template
                                         v-if="isSubmitting"
                                         #icon>
                                         <span
                                             class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
                                     </template>
-                                    <span v-if="isSubmitting">Saving..</span>
                                 </AppButton>
                             </div>
                         </div>

@@ -3,44 +3,88 @@ import { ref, computed } from 'vue';
 import { ChevronDown, ChevronRight, Trash } from '@lucide/vue';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import type { SyncLogEntry, SyncRunRecord } from '@/types/sync';
+import { formatIDR } from '@/utils/money';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import GoogleSyncButton from '@/components/GoogleSyncButton.vue';
 import PageTitle from '@/components/PageTitle.vue';
 
-type LogFilter = 'all' | SyncLogEntry['type'];
+type LogFilter = 'all' | 'imported' | 'updated' | 'deleted' | 'info' | 'error';
+type ScopeFilter = 'all' | 'bookings' | 'finance';
+type LogDomain = 'booking' | 'finance' | 'staging' | 'system';
+
+interface RunMeta {
+    label: string;
+    dotClass: string;
+    textClass: string;
+}
+
+interface DomainTag {
+    domain: LogDomain;
+    label: string;
+}
 
 const FILTER_OPTIONS: readonly { label: string; value: LogFilter }[] = [
     { label: 'All', value: 'all' },
-    { label: 'Imported', value: 'imported' },
+    { label: 'Added / Imported', value: 'imported' },
     { label: 'Updated', value: 'updated' },
     { label: 'Deleted', value: 'deleted' },
-    { label: 'Finance', value: 'finance' },
     { label: 'Info', value: 'info' },
     { label: 'Errors', value: 'error' },
 ];
+const SCOPE_OPTIONS: readonly { label: string; value: ScopeFilter }[] = [
+    { label: 'All Scopes', value: 'all' },
+    { label: 'Bookings', value: 'bookings' },
+    { label: 'Finance', value: 'finance' },
+];
+const DOMAIN_LABELS: Record<LogDomain, string> = {
+    booking: 'Booking',
+    finance: 'Finance',
+    staging: 'Staging',
+    system: 'System',
+};
+const DOMAIN_ORDER: readonly LogDomain[] = ['booking', 'finance', 'staging', 'system'];
+const CURRENCY_FIELDS: ReadonlySet<string> = new Set([
+    'payout',
+    'ownerPayout',
+    'amount',
+    'targetAmount',
+    'buyPriceTotal',
+]);
+const WEIGHT_FIELDS: ReadonlySet<string> = new Set(['weightGrams', 'goldWeightGrams']);
 
 const { isSyncing, syncHistory, maxIdleSyncs, clearSyncHistory } = useAppAutoSync();
 
 const activeFilter = ref<LogFilter>('all');
+const activeScope = ref<ScopeFilter>('all');
 const expandedRunIds = ref<Set<string>>(new Set());
 
+const visibleRuns = computed<SyncRunRecord[]>(() =>
+    syncHistory.value.filter((run) => !isIdleRun(run))
+);
 const totalChanges = computed<number>(() =>
-    syncHistory.value.reduce(
-        (sum, run) => sum + run.importedCount + run.updatedCount + run.deletedCount,
-        0
-    )
+    visibleRuns.value.reduce((sum, run) => {
+        const recordChanges = run.importedCount + run.updatedCount + run.deletedCount;
+        const financeTableChanges = run.logs.filter((l) => l.type === 'finance').length;
+        return sum + recordChanges + financeTableChanges;
+    }, 0)
 );
 const failedRunsCount = computed<number>(
-    () => syncHistory.value.filter((run) => !run.success).length
+    () => visibleRuns.value.filter((run) => !run.success).length
 );
-const latestRun = computed<SyncRunRecord | null>(() => syncHistory.value[0] ?? null);
+const latestRun = computed<SyncRunRecord | null>(() => visibleRuns.value[0] ?? null);
 const filteredRuns = computed<SyncRunRecord[]>(() => {
-    if (activeFilter.value === 'all') return syncHistory.value;
+    const scopeScoped =
+        activeScope.value === 'all'
+            ? visibleRuns.value
+            : visibleRuns.value.filter((run) => matchesScope(run, activeScope.value));
 
-    return syncHistory.value
+    if (activeFilter.value === 'all') return scopeScoped;
+
+    return scopeScoped
         .map((run) => ({
             ...run,
-            logs: run.logs.filter((log) => log.type === activeFilter.value),
+            logs: run.logs.filter((log) => matchesTypeFilter(log, activeFilter.value)),
         }))
         .filter((run) => {
             if (activeFilter.value === 'error' && !run.success) return true;
@@ -48,6 +92,64 @@ const filteredRuns = computed<SyncRunRecord[]>(() => {
         });
 });
 
+function isIdleRun(run: SyncRunRecord): boolean {
+    if (!run.success) return false;
+    const hasLifecycleTrigger = run.logs.some(
+        (l) => l.bookingId === 'AUTO-DISCONNECT' || l.bookingId === 'INITIAL-SYNC'
+    );
+    if (hasLifecycleTrigger) return false;
+    const hasCounts = run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0;
+    return !hasCounts && run.logs.length === 0;
+}
+function getLogDomain(run: SyncRunRecord, log: SyncLogEntry): LogDomain {
+    if (
+        log.bookingId === 'INITIAL-SYNC' ||
+        log.bookingId === 'AUTO-DISCONNECT' ||
+        log.propertyId === 'System'
+    ) {
+        return 'system';
+    }
+    if (log.bookingId === 'STAGING-QUEUE' || log.propertyId === 'Staging') {
+        return 'staging';
+    }
+    if (
+        log.type === 'finance' ||
+        run.scope === 'finance' ||
+        log.bookingId === 'FINANCE-SYNC' ||
+        log.propertyId === 'Finance Tracker'
+    ) {
+        return 'finance';
+    }
+    return 'booking';
+}
+function getRowDomainTags(run: SyncRunRecord): DomainTag[] {
+    if (run.scope === 'bookings') {
+        return [{ domain: 'booking', label: DOMAIN_LABELS.booking }];
+    }
+    if (run.scope === 'finance') {
+        return [{ domain: 'finance', label: DOMAIN_LABELS.finance }];
+    }
+    const found = new Set<LogDomain>();
+    for (const log of run.logs) {
+        found.add(getLogDomain(run, log));
+    }
+    const ordered = DOMAIN_ORDER.filter((domain) => found.has(domain));
+    if (ordered.length === 0) {
+        return [{ domain: 'system', label: DOMAIN_LABELS.system }];
+    }
+    return ordered.map((domain) => ({ domain, label: DOMAIN_LABELS[domain] }));
+}
+function matchesTypeFilter(log: SyncLogEntry, filter: LogFilter): boolean {
+    if (filter === 'all') return true;
+    if (filter === 'updated') return log.type === 'updated' || log.type === 'finance';
+    return log.type === filter;
+}
+function matchesScope(run: SyncRunRecord, scope: ScopeFilter): boolean {
+    if (scope === 'all') return true;
+    if (run.scope === scope) return true;
+    const targetDomain: LogDomain = scope === 'finance' ? 'finance' : 'booking';
+    return run.logs.some((log) => getLogDomain(run, log) === targetDomain);
+}
 function formatShortTime(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
@@ -74,6 +176,19 @@ function formatDuration(ms: number): string {
     if (ms < 1000) return `${ms}ms`;
     return `${(ms / 1000).toFixed(1)}s`;
 }
+function formatDiffValue(field: string, value: unknown): string {
+    if (value === undefined || value === null || String(value).trim() === '') {
+        return '(empty)';
+    }
+    const numericVal = typeof value === 'number' ? value : Number(value);
+    if (Number.isFinite(numericVal) && CURRENCY_FIELDS.has(field)) {
+        return formatIDR(numericVal);
+    }
+    if (Number.isFinite(numericVal) && WEIGHT_FIELDS.has(field)) {
+        return `${numericVal}g`;
+    }
+    return String(value);
+}
 function isExpanded(runId: string): boolean {
     return expandedRunIds.value.has(runId);
 }
@@ -93,53 +208,68 @@ function handleClearHistory(): void {
     expandedRunIds.value = new Set();
     clearSyncHistory();
 }
-function getRunDotClass(run: SyncRunRecord): string {
-    if (!run.success) return 'bg-rose-400';
-    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) return 'bg-amber-400';
-    if (run.logs.length > 0) return 'bg-emerald-400';
-    return 'bg-sky-400';
+function getRunMeta(run: SyncRunRecord): RunMeta {
+    if (!run.success) {
+        return { label: 'Error', dotClass: 'bg-rose-400', textClass: 'text-rose-400' };
+    }
+    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) {
+        return { label: 'Disconnect', dotClass: 'bg-amber-400', textClass: 'text-amber-300' };
+    }
+    if (run.logs.some((l) => l.bookingId === 'INITIAL-SYNC')) {
+        return { label: 'Initial', dotClass: 'bg-sky-400', textClass: 'text-sky-400' };
+    }
+    if (run.deletedCount > 0 && run.importedCount === 0 && run.updatedCount === 0) {
+        return { label: 'Deleted', dotClass: 'bg-rose-400', textClass: 'text-rose-400' };
+    }
+    if (run.importedCount > 0 && run.updatedCount === 0 && run.deletedCount === 0) {
+        return {
+            label: run.trigger === 'manual' ? 'Added' : 'Imported',
+            dotClass: 'bg-lime-400',
+            textClass: 'text-lime-400',
+        };
+    }
+    return { label: 'Updated', dotClass: 'bg-emerald-400', textClass: 'text-emerald-400' };
 }
-function getRunLevelLabel(run: SyncRunRecord): string {
-    if (!run.success) return 'Error';
-    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) return 'Disconnect';
-    if (run.logs.length > 0) return 'Updated';
-    return 'Info';
+function getLogActionLabel(run: SyncRunRecord, log: SyncLogEntry): string {
+    if (log.type === 'finance') return 'Updated';
+    if (log.type === 'imported') return run.trigger === 'manual' ? 'Added' : 'Imported';
+    return log.type;
 }
-function getRunLevelTextClass(run: SyncRunRecord): string {
-    if (!run.success) return 'text-rose-400';
-    if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) return 'text-amber-300';
-    if (run.logs.length > 0) return 'text-emerald-400';
-    return 'text-sky-400';
+function getLogActionBadgeClass(type: SyncLogEntry['type']): string {
+    if (type === 'info') return 'border-sky-500/20 bg-sky-500/10 text-sky-300';
+    if (type === 'imported') return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
+    if (type === 'updated' || type === 'finance') {
+        return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
+    }
+    if (type === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
+    return 'border-rose-500/40 bg-rose-500/20 text-rose-300';
+}
+function getDomainBadgeClass(domain: LogDomain): string {
+    if (domain === 'finance') return 'border-purple-500/30 bg-purple-500/10 text-purple-300';
+    if (domain === 'booking') return 'border-lime-500/30 bg-lime-500/10 text-lime-300';
+    if (domain === 'staging') return 'border-amber-500/30 bg-amber-500/10 text-amber-300';
+    return 'border-mist-600/50 bg-mist-800/70 text-mist-300';
 }
 function getRunSummaryMessage(run: SyncRunRecord): string {
     if (!run.success) return run.errorMessage || 'Sync failed';
     if (run.logs.some((l) => l.bookingId === 'AUTO-DISCONNECT')) {
         return `Disconnected after ${maxIdleSyncs} idle auto-syncs`;
     }
-    if (run.logs.length === 0) {
-        return run.idleStreak
-            ? `No changes (idle ${run.idleStreak}/${maxIdleSyncs})`
-            : 'No changes detected';
+    const singleAction = run.logs.length === 1 ? run.logs[0] : undefined;
+    if (singleAction && run.trigger === 'manual' && singleAction.type !== 'error') {
+        return singleAction.guestName;
     }
+
     const parts: string[] = [];
-    if (run.importedCount > 0) parts.push(`${run.importedCount} imported`);
+    if (run.logs.some((l) => l.bookingId === 'INITIAL-SYNC')) parts.push('Initial trigger');
+    if (run.importedCount > 0) parts.push(`${run.importedCount} added`);
     if (run.updatedCount > 0) parts.push(`${run.updatedCount} updated`);
     if (run.deletedCount > 0) parts.push(`${run.deletedCount} deleted`);
     const financeChanges = run.logs.filter((l) => l.type === 'finance').length;
-    if (financeChanges > 0) parts.push(`${financeChanges} finance table(s)`);
-    const infoCount = run.logs.filter((l) => l.type === 'info').length;
-    if (infoCount > 0 && parts.length === 0) {
-        return run.logs[0]?.guestName ?? 'Info event';
-    }
-    return parts.join(', ') || `${run.logs.length} event(s)`;
-}
-function getLogBadgeClass(type: SyncLogEntry['type']): string {
-    if (type === 'info') return 'border-sky-500/20 bg-sky-500/10 text-sky-300';
-    if (type === 'imported') return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
-    if (type === 'updated') return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
-    if (type === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
-    if (type === 'finance') return 'border-purple-500/20 bg-purple-500/10 text-purple-400';
-    return 'border-rose-500/40 bg-rose-500/20 text-rose-300';
+    if (financeChanges > 0) parts.push(`${financeChanges} finance table(s) updated`);
+    if (parts.length > 0) return parts.join(', ');
+
+    return run.logs[0]?.guestName ?? 'Event recorded';
 }
 </script>
 
@@ -149,14 +279,14 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
             <PageTitle>
                 <template #title>Sync Logs</template>
                 <template #subtitle>
-                    Audit history of Google Sheets sync runs (auto-pruned after 30 days)
+                    Audit history of booking, finance, and Google Sheets activity
                 </template>
             </PageTitle>
 
             <div class="flex items-center gap-2">
                 <GoogleSyncButton scope="all" />
                 <AppButton
-                    v-if="syncHistory.length > 0"
+                    v-if="visibleRuns.length > 0"
                     label="Clear Logs"
                     variant="text"
                     color="rose"
@@ -174,7 +304,7 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                     Saved Runs
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
-                    {{ syncHistory.length }}
+                    {{ visibleRuns.length }}
                 </p>
             </div>
             <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
@@ -195,7 +325,7 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
             </div>
             <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
-                    Booking Changes
+                    Total Changes
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">
                     {{ totalChanges }}
@@ -211,20 +341,38 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-            <button
-                v-for="opt in FILTER_OPTIONS"
-                :key="opt.value"
-                type="button"
-                class="cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition"
-                :class="
-                    activeFilter === opt.value
-                        ? 'border-lime-500/40 bg-lime-500/10 text-lime-300'
-                        : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
-                "
-                @click="activeFilter = opt.value">
-                {{ opt.label }}
-            </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                    v-for="opt in FILTER_OPTIONS"
+                    :key="opt.value"
+                    type="button"
+                    class="cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition"
+                    :class="
+                        activeFilter === opt.value
+                            ? 'border-lime-500/40 bg-lime-500/10 text-lime-300'
+                            : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
+                    "
+                    @click="activeFilter = opt.value">
+                    {{ opt.label }}
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                    v-for="opt in SCOPE_OPTIONS"
+                    :key="opt.value"
+                    type="button"
+                    class="cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition"
+                    :class="
+                        activeScope === opt.value
+                            ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
+                            : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
+                    "
+                    @click="activeScope = opt.value">
+                    {{ opt.label }}
+                </button>
+            </div>
         </div>
 
         <div class="overflow-x-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
@@ -232,7 +380,7 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                 class="grid min-w-180 grid-cols-12 items-center border-b border-mist-800 bg-mist-950/60 px-4 py-2.5 text-xs font-medium text-mist-400">
                 <span class="col-span-3 pl-5">Time</span>
                 <span class="col-span-2">Level</span>
-                <span class="col-span-2">Scope</span>
+                <span class="col-span-2">Type</span>
                 <span class="col-span-4">Message</span>
                 <span class="col-span-1 text-right">Age</span>
             </div>
@@ -283,9 +431,9 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                             <div class="flex items-center gap-1.5 font-medium">
                                 <span
                                     class="h-1.5 w-1.5 shrink-0 rounded-full"
-                                    :class="getRunDotClass(run)" />
-                                <span :class="getRunLevelTextClass(run)">
-                                    {{ getRunLevelLabel(run) }}
+                                    :class="getRunMeta(run).dotClass" />
+                                <span :class="getRunMeta(run).textClass">
+                                    {{ getRunMeta(run).label }}
                                 </span>
                             </div>
                             <span class="pl-3 font-mono text-[10px] text-mist-500">
@@ -293,16 +441,18 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                             </span>
                         </div>
 
-                        <div class="col-span-2">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-mono text-mist-200 uppercase">
-                                    {{ run.scope }}
-                                </span>
-                                <span
-                                    class="rounded bg-mist-800 px-1.5 py-0.5 font-mono text-[10px] text-mist-400">
-                                    {{ run.trigger }}
-                                </span>
-                            </div>
+                        <div class="col-span-2 flex flex-wrap items-center gap-1 pr-2">
+                            <span
+                                v-for="tag in getRowDomainTags(run)"
+                                :key="tag.domain"
+                                class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                :class="getDomainBadgeClass(tag.domain)">
+                                {{ tag.label }}
+                            </span>
+                            <span
+                                class="rounded bg-mist-800 px-1.5 py-0.5 font-mono text-[10px] text-mist-400">
+                                {{ run.trigger }}
+                            </span>
                         </div>
 
                         <div class="col-span-4 truncate pr-2 text-mist-300">
@@ -328,13 +478,21 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                             </div>
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Status</dt>
-                                <dd :class="getRunLevelTextClass(run)">
-                                    {{ getRunLevelLabel(run) }}
+                                <dd :class="getRunMeta(run).textClass">
+                                    {{ getRunMeta(run).label }}
                                 </dd>
                             </div>
-                            <div class="flex">
-                                <dt class="w-28 shrink-0 font-sans text-mist-500">Scope</dt>
-                                <dd class="text-mist-300 uppercase">{{ run.scope }}</dd>
+                            <div class="flex items-center">
+                                <dt class="w-28 shrink-0 font-sans text-mist-500">Type</dt>
+                                <dd class="flex flex-wrap gap-1">
+                                    <span
+                                        v-for="tag in getRowDomainTags(run)"
+                                        :key="tag.domain"
+                                        class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                        :class="getDomainBadgeClass(tag.domain)">
+                                        {{ tag.label }}
+                                    </span>
+                                </dd>
                             </div>
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Trigger</dt>
@@ -365,14 +523,19 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                             class="space-y-1.5 border-t border-mist-800/80 pt-3">
                             <div
                                 v-for="(log, idx) in run.logs"
-                                :key="idx"
+                                :key="`${run.id}-${idx}`"
                                 class="space-y-1.5 rounded border border-mist-800/80 bg-mist-900/70 px-3 py-2 text-xs">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div class="flex flex-wrap items-center gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span
                                             class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
-                                            :class="getLogBadgeClass(log.type)">
-                                            {{ log.type }}
+                                            :class="getLogActionBadgeClass(log.type)">
+                                            {{ getLogActionLabel(run, log) }}
+                                        </span>
+                                        <span
+                                            class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                            :class="getDomainBadgeClass(getLogDomain(run, log))">
+                                            {{ DOMAIN_LABELS[getLogDomain(run, log)] }}
                                         </span>
                                         <span class="font-medium text-mist-200">
                                             {{ log.guestName }}
@@ -391,18 +554,18 @@ function getLogBadgeClass(type: SyncLogEntry['type']): string {
                                     class="space-y-1 rounded bg-mist-950/60 p-2 font-mono text-[11px]">
                                     <div
                                         v-for="d in log.diffs"
-                                        :key="String(d.field)"
-                                        class="flex items-center gap-2 text-mist-300">
+                                        :key="d.field"
+                                        class="flex flex-wrap items-center gap-2 text-mist-300">
                                         <span class="font-semibold text-mist-400 capitalize">
-                                            {{ String(d.field) }}:
+                                            {{ d.field }}:
                                         </span>
                                         <div>
                                             <span class="mr-1 text-rose-400 line-through">
-                                                {{ String(d.oldValue) || '(empty)' }}
+                                                {{ formatDiffValue(d.field, d.oldValue) }}
                                             </span>
                                             &rarr;
                                             <span class="ml-1 font-semibold text-lime-400">
-                                                {{ String(d.newValue) || '(empty)' }}
+                                                {{ formatDiffValue(d.field, d.newValue) }}
                                             </span>
                                         </div>
                                     </div>
