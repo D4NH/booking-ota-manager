@@ -533,6 +533,32 @@ export function useGoogleSheets() {
         return requestPromise;
     }
 
+    async function appendSheetRows(
+        spreadsheetId: string,
+        rows: (string | number)[][],
+        range = 'A1'
+    ): Promise<void> {
+        if (!rows.length) return;
+
+        const encodedRange = encodeURIComponent(range);
+        const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+
+        const res = await fetchWithAuth(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ values: rows }),
+        });
+
+        if (!res.ok) {
+            const errorBody = (await res.json().catch(() => null)) as {
+                error?: { message?: string };
+            } | null;
+            throw new Error(
+                `Google Sheets API Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
+            );
+        }
+    }
+
     async function appendSheetRow(
         spreadsheetId: string,
         values: (string | number)[],
@@ -726,6 +752,7 @@ export function useGoogleSheets() {
         fetchSheetRows,
         batchFetchSheetRows,
         appendSheetRow,
+        appendSheetRows,
         updateSheetRowById,
         deleteSheetRowById,
         createCalendarEvent,

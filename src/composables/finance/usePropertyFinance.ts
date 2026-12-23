@@ -45,29 +45,6 @@ function createEmptyMonthlyBucket(): MonthlyPropertyBucket {
         ownerDraws: 0,
     };
 }
-function sumAnnualBuckets(
-    byMonth: Map<string, Map<string, MonthlyPropertyBucket>>,
-    yearPrefix: string
-): Map<string, MonthlyPropertyBucket> {
-    const annualMap = new Map<string, MonthlyPropertyBucket>();
-
-    byMonth.forEach((monthBuckets, monthKey) => {
-        if (!monthKey.startsWith(yearPrefix)) return;
-
-        monthBuckets.forEach((bucket, propKey) => {
-            let annualBucket = annualMap.get(propKey);
-            if (!annualBucket) {
-                annualBucket = createEmptyMonthlyBucket();
-                annualMap.set(propKey, annualBucket);
-            }
-            annualBucket.revenue += bucket.revenue;
-            annualBucket.expenses += bucket.expenses;
-            annualBucket.ownerDraws += bucket.ownerDraws;
-        });
-    });
-
-    return annualMap;
-}
 function finalizeBucket(
     curr: MonthlyPropertyBucket,
     prev: MonthlyPropertyBucket,
@@ -125,7 +102,7 @@ export function usePropertyFinance(
     previousMonth: Ref<string>
 ) {
     const bookingStore = useBookingStore();
-    const { appendSheetRow, updateSheetRowById } = useGoogleSheets();
+    const { appendSheetRow, appendSheetRows, updateSheetRowById } = useGoogleSheets();
 
     const bookingsById = computed<Map<string, Booking>>(() => {
         const map = new Map<string, Booking>();
@@ -247,17 +224,42 @@ export function usePropertyFinance(
 
         return byMonth;
     });
+    const annualBucketsByYear = computed<Map<string, Map<string, MonthlyPropertyBucket>>>(() => {
+        const byYear = new Map<string, Map<string, MonthlyPropertyBucket>>();
+
+        metricsByMonth.value.forEach((monthBuckets, monthKey) => {
+            const yearKey = monthKey.slice(0, 4);
+            let annualMap = byYear.get(yearKey);
+            if (!annualMap) {
+                annualMap = new Map<string, MonthlyPropertyBucket>();
+                byYear.set(yearKey, annualMap);
+            }
+
+            monthBuckets.forEach((bucket, propKey) => {
+                let annualBucket = annualMap.get(propKey);
+                if (!annualBucket) {
+                    annualBucket = createEmptyMonthlyBucket();
+                    annualMap.set(propKey, annualBucket);
+                }
+                annualBucket.revenue += bucket.revenue;
+                annualBucket.expenses += bucket.expenses;
+                annualBucket.ownerDraws += bucket.ownerDraws;
+            });
+        });
+
+        return byYear;
+    });
     const propertyMetrics = computed<Map<string, PropertyFinancialMetrics>>(() => {
         const byMonth = metricsByMonth.value;
         const currMap = byMonth.get(selectedMonth.value);
         const prevMap = byMonth.get(previousMonth.value);
-        const annualMap = sumAnnualBuckets(byMonth, `${selectedMonth.value.slice(0, 4)}-`);
+        const annualMap = annualBucketsByYear.value.get(selectedMonth.value.slice(0, 4));
         const result = new Map<string, PropertyFinancialMetrics>();
 
         const keys = new Set<string>([
             ...(currMap ? currMap.keys() : []),
             ...(prevMap ? prevMap.keys() : []),
-            ...annualMap.keys(),
+            ...(annualMap ? annualMap.keys() : []),
         ]);
 
         keys.forEach((key) => {
@@ -266,7 +268,7 @@ export function usePropertyFinance(
                 finalizeBucket(
                     currMap?.get(key) ?? EMPTY_BUCKET,
                     prevMap?.get(key) ?? EMPTY_BUCKET,
-                    annualMap.get(key) ?? EMPTY_BUCKET
+                    annualMap?.get(key) ?? EMPTY_BUCKET
                 )
             );
         });
@@ -319,9 +321,7 @@ export function usePropertyFinance(
         const prevMonth = getPreviousMonthStr(targetMonth);
         const currBucket = byMonth.get(targetMonth)?.get(propertyId);
         const prevBucket = byMonth.get(prevMonth)?.get(propertyId);
-        const annualBucket = sumAnnualBuckets(byMonth, `${targetMonth.slice(0, 4)}-`).get(
-            propertyId
-        );
+        const annualBucket = annualBucketsByYear.value.get(targetMonth.slice(0, 4))?.get(propertyId);
 
         if (!currBucket && !prevBucket && !annualBucket) {
             return EMPTY_PROPERTY_METRICS;
@@ -414,39 +414,35 @@ export function usePropertyFinance(
         const unrecorded = [...unrecordedBookingRecords.value];
         if (unrecorded.length === 0) return 0;
 
+        const rowsToAppend: (string | number)[][] = [];
         const newEntries: PropertyFinance[] = [];
-        try {
-            for (let i = 0; i < unrecorded.length; i++) {
-                const record = unrecorded[i];
-                if (!record) continue;
 
-                const rowId = crypto.randomUUID();
-                const taggedNotes = `[MHJ-BOOKING: ${record.bookingId}] ${record.notes}`;
-                const createdAt = new Date().toISOString();
+        for (let i = 0; i < unrecorded.length; i++) {
+            const record = unrecorded[i];
+            if (!record) continue;
 
-                await appendSheetRow(
-                    SPREADSHEET_ID,
-                    [
-                        rowId,
-                        record.propertyId,
-                        record.type,
-                        record.category,
-                        record.amount,
-                        record.date,
-                        taggedNotes,
-                        '',
-                    ],
-                    "'Property_Transactions'!A1"
-                );
+            const rowId = crypto.randomUUID();
+            const taggedNotes = `[MHJ-BOOKING: ${record.bookingId}] ${record.notes}`;
+            const createdAt = new Date().toISOString();
 
-                newEntries.push({ ...record, id: rowId, notes: taggedNotes, createdAt });
-            }
-        } finally {
-            if (newEntries.length > 0) {
-                sheetPropertyFinances.value = [...sheetPropertyFinances.value, ...newEntries];
-                await db.propertyFinances.bulkPut(newEntries);
-            }
+            rowsToAppend.push([
+                rowId,
+                record.propertyId,
+                record.type,
+                record.category,
+                record.amount,
+                record.date,
+                taggedNotes,
+                '',
+            ]);
+            newEntries.push({ ...record, id: rowId, notes: taggedNotes, createdAt });
         }
+
+        if (rowsToAppend.length === 0) return 0;
+
+        await appendSheetRows(SPREADSHEET_ID, rowsToAppend, "'Property_Transactions'!A1");
+        sheetPropertyFinances.value = [...sheetPropertyFinances.value, ...newEntries];
+        await db.propertyFinances.bulkPut(newEntries);
 
         return newEntries.length;
     }
