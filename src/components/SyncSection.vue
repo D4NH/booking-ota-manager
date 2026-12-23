@@ -180,6 +180,7 @@ async function handleScanEmails(): Promise<void> {
                 </span>
             </button>
             <span
+                v-if="isAuthenticated"
                 class="overflow-hidden text-xs text-mist-500"
                 :class="isSidebarOpen ? 'max-w-24 opacity-100' : 'max-w-0 opacity-0'">
                 SWR: {{ formattedCountdown }}

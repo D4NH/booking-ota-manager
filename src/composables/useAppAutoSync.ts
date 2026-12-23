@@ -97,12 +97,11 @@ export function useAppAutoSync() {
 
             if (globalTickerId === null) {
                 globalTickerId = setInterval(() => {
-                    if (visibility.value !== 'visible') return;
+                    if (visibility.value !== 'visible' || !isAuthenticated.value) return;
                     const now = Date.now();
                     nowTimestamp.value = now;
 
                     if (
-                        isAuthenticated.value &&
                         onlineRef.value &&
                         now - lastSyncTime.value >= SYNC_COOLDOWN_MS &&
                         !isSyncing.value
@@ -113,11 +112,16 @@ export function useAppAutoSync() {
             }
 
             watch([windowFocused, visibility], ([focused, vis]) => {
-                if (vis === 'visible') {
+                if (vis === 'visible' && isAuthenticated.value) {
                     nowTimestamp.value = Date.now();
                 }
                 if (focused && vis === 'visible' && isAuthenticated.value) {
                     syncAllData({ force: false, silent: true });
+                }
+            });
+            watch(isAuthenticated, (authed) => {
+                if (authed) {
+                    nowTimestamp.value = Date.now();
                 }
             });
             watch(onlineRef, (online) => {
