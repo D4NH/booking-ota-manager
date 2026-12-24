@@ -67,6 +67,9 @@ const sourceOptions = computed<DropdownOption[]>(() => {
     return options;
 });
 const isBothMode = computed<boolean>(() => targetAccount.value === 'Split');
+const isValid = computed<boolean>(
+    () => Boolean(sourcePropertyId.value) && Number(amount.value) > 0 && Boolean(date.value)
+);
 
 watch(
     () => [isOpen.value, initialTransfer] as const,
@@ -76,7 +79,7 @@ watch(
         sourcePropertyId.value = prefill?.sourcePropertyId || 'piyungan';
         targetAccount.value = prefill?.targetAccount || 'Split';
         amount.value = prefill?.amount ?? null;
-        date.value = getCurrentDate();
+        date.value = prefill?.date || getCurrentDate();
         notes.value = prefill?.notes || '';
     },
     { immediate: true }
@@ -87,15 +90,7 @@ function closeModal(): void {
     emit('closed');
 }
 async function handleTransfer(): Promise<void> {
-    if (
-        isSubmitting.value ||
-        !sourcePropertyId.value ||
-        !amount.value ||
-        amount.value <= 0 ||
-        !date.value
-    ) {
-        return;
-    }
+    if (isSubmitting.value || !isValid.value) return;
 
     isSubmitting.value = true;
     const targetDate = date.value;
@@ -132,7 +127,9 @@ async function handleTransfer(): Promise<void> {
                     class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
                     <h2 class="text-base font-semibold">Transfer Funds</h2>
                     <AppButton
+                        type="button"
                         variant="icon"
+                        :disabled="isLoading || isSubmitting"
                         @click="closeModal">
                         <template #icon>
                             <X />
@@ -169,10 +166,10 @@ async function handleTransfer(): Promise<void> {
                         <TextInput
                             id="payout"
                             v-model.number="amount"
-                            :input-label="isBothMode ? 'Payout Amount' : 'Amount'"
+                            :input-label="isBothMode ? 'Payout Amount (Each)' : 'Amount'"
                             type="number"
                             min="1"
-                            placeholder="100.000"
+                            placeholder="100000"
                             required>
                             <template #icon>
                                 <Coins />
@@ -189,20 +186,27 @@ async function handleTransfer(): Promise<void> {
 
                     <div class="flex justify-end space-x-2">
                         <AppButton
+                            type="button"
                             label="Cancel"
                             variant="text"
+                            :disabled="isLoading || isSubmitting"
                             @click="closeModal" />
                         <AppButton
                             type="submit"
-                            :disabled="isLoading || isSubmitting || !amount || amount <= 0"
-                            :label="isBothMode ? 'Payout Both' : 'Confirm Payout'">
+                            :disabled="isLoading || isSubmitting || !isValid"
+                            :label="
+                                isSubmitting
+                                    ? 'Saving...'
+                                    : isBothMode
+                                      ? 'Payout Both'
+                                      : 'Confirm Payout'
+                            ">
                             <template
                                 v-if="isSubmitting"
                                 #icon>
                                 <span
                                     class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
                             </template>
-                            <span v-if="isSubmitting">Saving..</span>
                         </AppButton>
                     </div>
                 </form>

@@ -15,16 +15,17 @@ import {
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getPropertyStyle } from '@/config/properties';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import type { OwnerTransfer, PropertyFinance } from '@/types/finance';
+import { useModalStore } from '@/stores/useModalStore';
+import type { PropertyFinance } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatDate } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import TransactionNote from '@/components/TransactionNote.vue';
-import PropertyTransferModal from '@/features/finance/PropertyTransferModal.vue';
 import PropertyTransactionModal from '@/features/finance/PropertyTransactionModal.vue';
 
 interface Props {
@@ -51,15 +52,14 @@ const TALL_VIEWPORT_HEIGHT_PX = 1031;
 const { propertyId = 'piyungan' } = defineProps<Props>();
 
 const financeStore = useFinanceStore();
+const modalStore = useModalStore();
 const { removePropertyTransaction } = useFinanceSync();
 const { filteredPropertyFinances, sheetPropertyFinances } = storeToRefs(financeStore);
 const { height } = useWindowSize();
 
 const isModalOpen = ref<boolean>(false);
-const isTransferModalOpen = ref<boolean>(false);
 const filterCategory = ref<string>('All categories');
 const editingItem = ref<PropertyFinance | null>(null);
-const transferPrefill = ref<Partial<Omit<OwnerTransfer, 'id'>> | null>(null);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(10);
 const hasCustomPageSize = ref<boolean>(false);
@@ -134,19 +134,16 @@ function openDexieTransferModal(item: PropertyFinance): void {
     const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
     const bookingId = item.bookingId?.trim();
 
-    transferPrefill.value = {
+    modalStore.openTransferModal({
         sourcePropertyId: item.propertyId,
+        targetAccount: 'Split',
         amount: ownerCut,
         date: item.date,
-        notes: bookingId,
-    };
-    isTransferModalOpen.value = true;
+        notes: bookingId ? `[MHJ-BOOKING: ${bookingId}]` : undefined,
+    });
 }
 function handleCloseModal(): void {
     editingItem.value = null;
-}
-function handleCloseTransferModal(): void {
-    transferPrefill.value = null;
 }
 </script>
 
@@ -377,10 +374,5 @@ function handleCloseTransferModal(): void {
             :default-property-id="propertyId"
             :item-to-edit="editingItem"
             @closed="handleCloseModal" />
-
-        <PropertyTransferModal
-            v-model="isTransferModalOpen"
-            :initial-transfer="transferPrefill"
-            @closed="handleCloseTransferModal" />
     </div>
 </template>
