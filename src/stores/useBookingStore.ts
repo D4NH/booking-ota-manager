@@ -156,6 +156,32 @@ export const useBookingStore = defineStore('booking', () => {
         await loadBookings();
     }
 
+    function resolvePropertySyncTargets(
+        propertyId: PropertyId,
+        year: number,
+        options: { requireCalendar?: boolean } = {}
+    ): { targetSheetId: string; targetCalendarId?: string } {
+        const targetSheetId = getPropertySpreadsheetId(propertyId, year)?.trim();
+        if (!targetSheetId) {
+            throw new Error(`Missing Google Sheets config for property "${propertyId}" (${year}).`);
+        }
+
+        const shouldSyncCalendar = shouldSyncCalendarForYear(year);
+        const targetCalendarId = getPropertyConfig(propertyId)?.calendarId?.trim();
+        const requireCalendar = options.requireCalendar ?? true;
+
+        if (shouldSyncCalendar && requireCalendar && !targetCalendarId) {
+            throw new Error(
+                `Missing calendarId for property "${propertyId}" in the Finance Tracker "Properties" tab.`
+            );
+        }
+
+        return {
+            targetSheetId,
+            targetCalendarId: shouldSyncCalendar ? targetCalendarId || undefined : undefined,
+        };
+    }
+
     async function addBookingWithRemoteSync(
         payload: BookingPayload,
         sheetsApi: {
@@ -168,19 +194,10 @@ export const useBookingStore = defineStore('booking', () => {
         }
     ): Promise<void> {
         const bookingYear = Number(payload.checkIn?.slice(0, 4)) || new Date().getFullYear();
-        const targetSheetId = getPropertySpreadsheetId(payload.propertyId, bookingYear);
-        const config = getPropertyConfig(payload.propertyId);
-
-        const targetCalendarId = shouldSyncCalendarForYear(bookingYear)
-            ? config?.calendarId
-            : undefined;
-
-        if (!targetSheetId || !targetSheetId.trim()) {
-            throw new Error(
-                `Missing Google Sheets config for property "${payload.propertyId}" (${bookingYear}).`
-            );
-        }
-
+        const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
+            payload.propertyId,
+            bookingYear
+        );
         const nights = calculateNights(payload.checkIn, payload.checkOut);
         const doorCode = payload.doorCode
             ? sanitizeDoorCode(
@@ -193,14 +210,12 @@ export const useBookingStore = defineStore('booking', () => {
               ? generateRandomDoorCode()
               : sanitizeDoorCode(undefined, payload.bookingId, payload.checkIn, payload.listing);
         const payloadWithMeta = { ...payload, nights, doorCode };
-
         const calendarEventId = await sheetsApi.appendSheetRow(
             targetSheetId,
             formatSheetRow(payloadWithMeta),
             'A1',
-            targetCalendarId || undefined
+            targetCalendarId
         );
-
         await addBooking({
             ...payloadWithMeta,
             ...(calendarEventId ? { calendarEventId } : {}),
@@ -230,6 +245,10 @@ export const useBookingStore = defineStore('booking', () => {
         );
         const oldYear = existing?.checkIn ? Number(existing.checkIn.slice(0, 4)) : null;
         const newYear = Number(updated.checkIn?.slice(0, 4)) || new Date().getFullYear();
+        const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
+            updated.propertyId,
+            newYear
+        );
 
         if (oldYear && oldYear !== newYear) {
             const oldSheetId = getPropertySpreadsheetId(updated.propertyId, oldYear);
@@ -244,39 +263,25 @@ export const useBookingStore = defineStore('booking', () => {
             }
         }
 
-        const targetSheetId = getPropertySpreadsheetId(updated.propertyId, newYear);
-        const config = getPropertyConfig(updated.propertyId);
-        const targetCalendarId = shouldSyncCalendarForYear(newYear)
-            ? config?.calendarId
-            : undefined;
-
-        if (!targetSheetId || !targetSheetId.trim()) {
-            throw new Error(`Missing Google Sheets config for year ${newYear}.`);
-        }
-
         const nights = calculateNights(updated.checkIn, updated.checkOut);
         const resolvedStatus = updated.status || existing?.status || 'Booked';
-
         const doorCode =
             updated.doorCode ||
             existing?.doorCode ||
             sanitizeDoorCode(undefined, updated.bookingId, updated.checkIn, updated.listing);
-
         const updatedWithNights: Booking = {
             ...updated,
             nights,
             status: resolvedStatus,
             doorCode,
         };
-
         await sheetsApi.updateSheetRowById(
             targetSheetId,
             updatedWithNights.bookingId,
             formatSheetRow(updatedWithNights),
             '',
-            targetCalendarId || undefined
+            targetCalendarId
         );
-
         await updateBooking(updatedWithNights);
     }
     async function deleteBookingWithRemoteSync(
@@ -291,20 +296,15 @@ export const useBookingStore = defineStore('booking', () => {
         }
     ): Promise<void> {
         const bookingYear = Number(booking.checkIn?.slice(0, 4)) || new Date().getFullYear();
-        const targetSheetId = getPropertySpreadsheetId(booking.propertyId, bookingYear);
-        const targetCalendarId = shouldSyncCalendarForYear(bookingYear)
-            ? getPropertyConfig(booking.propertyId)?.calendarId
-            : undefined;
-
-        if (!targetSheetId || !targetSheetId.trim()) {
-            throw new Error(`Missing Google Sheets config for year ${bookingYear}.`);
-        }
-
+        const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
+            booking.propertyId,
+            bookingYear,
+            { requireCalendar: Boolean(booking.calendarEventId) }
+        );
         await sheetsApi.deleteSheetRowById(targetSheetId, booking.bookingId, {
-            calendarId: targetCalendarId || undefined,
+            calendarId: targetCalendarId,
             calendarEventId: booking.calendarEventId || undefined,
         });
-
         await deleteBooking(booking.id || booking.bookingId);
     }
     async function updateBookingStatusWithSync(

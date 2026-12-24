@@ -322,10 +322,11 @@ export function useGoogleSheets() {
         checkOut: string,
         description?: string
     ): Promise<string> {
-        if (!calendarId) return '';
-        const encodedCalId = encodeURIComponent(calendarId);
+        if (!calendarId || !calendarId.trim()) {
+            throw new Error('Missing Google Calendar ID.');
+        }
+        const encodedCalId = encodeURIComponent(calendarId.trim());
         const url = `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events`;
-
         const res = await fetchWithAuth(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -336,15 +337,19 @@ export function useGoogleSheets() {
                 end: { date: checkOut },
             }),
         });
-
         if (!res.ok) {
-            const err = await res.json().catch(() => null);
-            console.warn('Failed to create calendar event:', err);
-            return '';
+            const err = (await res.json().catch(() => null)) as {
+                error?: { message?: string };
+            } | null;
+            const detail = err?.error?.message || res.statusText || `HTTP ${res.status}`;
+            throw new Error(`Failed to create Google Calendar event: ${detail}`);
         }
-
         const data = (await res.json()) as { id?: string };
-        return cleanGoogleCalendarEventId(data.id || '');
+        const eventId = cleanGoogleCalendarEventId(data.id || '');
+        if (!eventId) {
+            throw new Error('Google Calendar API returned an empty event ID.');
+        }
+        return eventId;
     }
 
     async function updateCalendarEventSummary(
