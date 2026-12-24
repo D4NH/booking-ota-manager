@@ -18,6 +18,7 @@ import type { Property } from '@/types/property';
 import AppSidebar from '@/components/AppSidebar.vue';
 import BookingModal from '@/features/bookings/BookingModal.vue';
 import PropertyModal from '@/features/properties/PropertyModal.vue';
+import PropertyTransferModal from '@/features/finance/PropertyTransferModal.vue';
 
 useHead({
     title: 'Mai House - Booking OTA Manager',
@@ -44,6 +45,8 @@ const {
     isPropertyModalOpen,
     propertyToEdit,
     initialCheckInDate,
+    isTransferModalOpen,
+    transferPrefill,
 } = storeToRefs(modalStore);
 const propertyStore = usePropertyStore();
 const stagingStore = useStagingStore();
@@ -93,6 +96,10 @@ async function handleSaveProperty(propertyData: Property): Promise<void> {
             :property-to-edit="propertyToEdit"
             @close="modalStore.closePropertyModal"
             @save="handleSaveProperty" />
+        <PropertyTransferModal
+            v-model="isTransferModalOpen"
+            :initial-transfer="transferPrefill"
+            @closed="modalStore.closeTransferModal" />
 
         <ToastContainer />
     </div>

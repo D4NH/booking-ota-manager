@@ -25,7 +25,8 @@ import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { Booking, StagedBooking } from '@/types/booking';
 import type { NavItem } from '@/types/navigation';
-import { getCurrentDate } from '@/utils/date';
+import { getCurrentDate, parseISODate } from '@/utils/date';
+import { calculateOwnerPayout } from '@/utils/finance';
 
 import SyncSection from '@/components/SyncSection.vue';
 import NotificationsDrawer from '@/components/NotificationsDrawer.vue';
@@ -64,11 +65,13 @@ const pendingPayments = computed<{
     bookingPayouts: Booking[];
     notificationsCount: number;
 }>(() => {
-    const isWithinWindow = (checkIn: string): boolean => {
-        const dueDate = new Date(checkIn);
-        dueDate.setDate(dueDate.getDate() - 1);
+    const todayStr = getCurrentDate();
 
-        return getCurrentDate(new Date()) >= getCurrentDate(dueDate);
+    const isWithinWindow = (checkIn: string): boolean => {
+        if (!checkIn) return false;
+        const dueDate = parseISODate(checkIn);
+        dueDate.setDate(dueDate.getDate() - 1);
+        return todayStr >= getCurrentDate(dueDate);
     };
 
     const whatsappPayments = bookings.value.filter(
@@ -78,16 +81,13 @@ const pendingPayments = computed<{
             isWithinWindow(b.checkIn)
     );
     const bookingPayouts = bookings.value.filter((b) => b.status === 'Waiting for payout');
-    const allNotifications = [...whatsappPayments, ...bookingPayouts];
-    const notificationsCount = allNotifications.length;
 
     return {
         whatsappPayments,
         bookingPayouts,
-        notificationsCount,
+        notificationsCount: whatsappPayments.length + bookingPayouts.length,
     };
 });
-
 const totalNotificationsCount = computed<number>(() => {
     const paymentsCount = Number(pendingPayments.value?.notificationsCount) || 0;
     const stagedCount = Number(pendingCount.value) || 0;
@@ -104,11 +104,11 @@ watch(
     },
     { immediate: true }
 );
-
-watch(
-    () => pendingPayments.value.notificationsCount > 0,
-    () => (isNotificationOpen.value = false)
-);
+watch(hasNotifications, (hasAny) => {
+    if (!hasAny) {
+        isNotificationOpen.value = false;
+    }
+});
 
 watchEffect(() => {
     isSidebarOpen.value = width.value > 600;
@@ -117,8 +117,20 @@ watchEffect(() => {
 function handleEditBooking(booking: Booking): void {
     modalStore.openBookingModal({ booking });
 }
-function handleInstantComplete(booking: Booking): Promise<boolean> {
-    return markBookingComplete(booking);
+async function handleInstantComplete(booking: Booking): Promise<void> {
+    const ok = await markBookingComplete(booking);
+    if (!ok) return;
+
+    const ownerAmount = booking.ownerPayout ?? calculateOwnerPayout(booking.payout);
+    if (ownerAmount <= 0) return;
+
+    modalStore.openTransferModal({
+        sourcePropertyId: booking.propertyId,
+        targetAccount: 'Split',
+        amount: ownerAmount,
+        date: getCurrentDate(),
+        notes: `[MHJ-BOOKING: ${booking.bookingId}] ${booking.guestName} (${booking.listing})`,
+    });
 }
 function isLinkActive(path: string): boolean {
     if (path === '/') return route.path === '/';
@@ -220,7 +232,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             :class="{ 'rotate-180': isPropertiesOpen }" />
                     </button>
                 </div>
-                <!-- Properties Subitems -->
                 <div
                     v-show="isSidebarOpen && isPropertiesOpen"
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
@@ -280,7 +291,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             :class="{ 'rotate-180': isFinanceOpen }" />
                     </button>
                 </div>
-                <!-- Finance Subitems -->
                 <div
                     v-show="isSidebarOpen && isFinanceOpen"
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
@@ -297,10 +307,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             :size="20" />
                         <span class="truncate capitalize">Properties</span>
                     </RouterLink>
-                </div>
-                <div
-                    v-show="isSidebarOpen && isFinanceOpen"
-                    class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
                     <RouterLink
                         :to="{ name: 'finance-personal' }"
                         class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
@@ -353,7 +359,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             :class="{ 'rotate-180': isSettingsOpen }" />
                     </button>
                 </div>
-                <!-- Settings Subitems -->
                 <div
                     v-show="isSidebarOpen && isSettingsOpen"
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
@@ -404,7 +409,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
         <button
             type="button"
             class="absolute -right-3 bottom-3 z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-mist-800 bg-mist-800 text-xs text-mist-300 shadow-md transition hover:bg-mist-700 hover:text-mist-100"
-            :title="isSidebarOpen ? 'Expand sidebar' : 'Collapse sidebar'"
+            :title="isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
             @click="toggleSidebar">
             <ChevronRight
                 class="transition-transform duration-300"

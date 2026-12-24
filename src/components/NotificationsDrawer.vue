@@ -251,14 +251,27 @@ function handleMarkComplete(b: Booking): void {
                             </template>
                         </AppButton>
                         <span class="text-mist-700">|</span>
-                        <AppButton
-                            color="lime"
-                            variant="icon"
-                            @click="handleMarkComplete(b)">
-                            <template #icon>
-                                <ClipboardCheck />
-                            </template>
-                        </AppButton>
+
+                        <div class="group/popover relative inline-block">
+                            <AppButton
+                                color="lime"
+                                variant="icon"
+                                @click="handleMarkComplete(b)">
+                                <template #icon>
+                                    <ClipboardCheck />
+                                </template>
+                            </AppButton>
+
+                            <div
+                                class="pointer-events-none invisible absolute right-0 bottom-full z-30 mb-2.5 w-44 rounded-md border border-mist-700/60 bg-[#161b1d] p-3 text-left text-[11px] opacity-0 shadow-xl transition-all duration-150 group-focus-within/popover:pointer-events-auto group-focus-within/popover:visible group-focus-within/popover:opacity-100 group-hover/popover:pointer-events-auto group-hover/popover:visible group-hover/popover:opacity-100">
+                                <p class="font-semibold text-mist-100">Mark Complete</p>
+                                <p class="mt-1 leading-relaxed text-mist-400">
+                                    Marks completed &amp; opens owner transfer.
+                                </p>
+                                <div
+                                    class="absolute top-full right-2.5 -mt-1.5 h-3 w-3 rotate-45 border-r border-b border-mist-700/60 bg-[#161b1d]" />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
