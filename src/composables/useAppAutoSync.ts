@@ -8,11 +8,24 @@ import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import { getCurrentYear } from '@/utils/date';
 import type { PropertyId } from '@/types/property';
-import type { SyncLogEntry, SyncRunRecord, ManualSyncEventInput, SyncOptions } from '@/types/sync';
+import type {
+    SyncLogEntry,
+    SyncRunRecord,
+    ManualSyncEventInput,
+    SyncOptions,
+    SyncAllDataResult,
+} from '@/types/sync';
 
 export interface TableSnapshot {
     count: number;
     sum: number;
+}
+
+export interface FinanceSnapshotDiff {
+    logs: SyncLogEntry[];
+    added: number;
+    updated: number;
+    deleted: number;
 }
 
 const LAST_SYNC_KEY = 'app_global_last_sync';
@@ -263,7 +276,7 @@ export function useAppAutoSync() {
     function diffFinanceSnapshots(
         before: Record<string, TableSnapshot>,
         after: Record<string, TableSnapshot>
-    ): { logs: SyncLogEntry[]; added: number; updated: number; deleted: number } {
+    ): FinanceSnapshotDiff {
         const logs: SyncLogEntry[] = [];
         let added = 0;
         let updated = 0;
@@ -305,19 +318,13 @@ export function useAppAutoSync() {
         localStorage.removeItem(SYNC_HISTORY_KEY);
     }
 
-    async function syncAllData(options: SyncOptions = {}): Promise<{
-        success: boolean;
-        totalImported: number;
-        totalUpdated: number;
-        totalDeleted: number;
-        logs: SyncLogEntry[];
-    }> {
-        const result = {
+    async function syncAllData(options: SyncOptions = {}): Promise<SyncAllDataResult> {
+        const result: SyncAllDataResult = {
             success: false,
             totalImported: 0,
             totalUpdated: 0,
             totalDeleted: 0,
-            logs: [] as SyncLogEntry[],
+            logs: [],
         };
 
         if (isSyncing.value) return result;
@@ -339,15 +346,6 @@ export function useAppAutoSync() {
         const syncsFinance = scope === 'all' || scope === 'finance';
         const financeBefore = syncsFinance ? getFinanceTableSnapshot() : {};
         const stagedCountBefore = scope === 'all' ? stagingStore.pendingCount : 0;
-
-        if (trigger === 'manual') {
-            result.logs.push({
-                type: 'info',
-                bookingId: 'MANUAL-SYNC',
-                guestName: 'Manual sync triggered',
-                propertyId: 'System',
-            });
-        }
 
         try {
             const tasks: Promise<unknown>[] = [];
@@ -417,7 +415,7 @@ export function useAppAutoSync() {
                                     result.totalImported += stats.importedCount;
                                     result.totalUpdated += stats.updatedCount;
                                     result.totalDeleted += stats.deletedCount;
-                                    result.logs.unshift(...stats.logs);
+                                    result.logs.push(...stats.logs);
                                 }
                             })
                         );
@@ -433,7 +431,7 @@ export function useAppAutoSync() {
                 tasks.push(
                     financeStore.fetchFinancialData().catch((err: unknown) => {
                         console.error('Finance sync failed:', err);
-                        result.logs.unshift({
+                        result.logs.push({
                             type: 'error',
                             bookingId: 'FINANCE-SYNC',
                             guestName:
@@ -460,7 +458,7 @@ export function useAppAutoSync() {
                     result.totalImported += financeDiff.added;
                     result.totalUpdated += financeDiff.updated;
                     result.totalDeleted += financeDiff.deleted;
-                    result.logs.unshift(...financeDiff.logs);
+                    result.logs.push(...financeDiff.logs);
                 }
             }
 
@@ -468,7 +466,7 @@ export function useAppAutoSync() {
                 scope === 'all' && stagingStore.pendingCount !== stagedCountBefore;
             if (hasStagingChanges) {
                 const delta = stagingStore.pendingCount - stagedCountBefore;
-                result.logs.unshift({
+                result.logs.push({
                     type: 'info',
                     bookingId: 'STAGING-QUEUE',
                     guestName: `Pending ${stagedCountBefore} → ${stagingStore.pendingCount} (${delta > 0 ? '+' : ''}${delta})`,
@@ -484,12 +482,33 @@ export function useAppAutoSync() {
             localStorage.setItem(LAST_SYNC_KEY, String(now));
             result.success = !result.logs.some((log) => log.type === 'error');
 
-            const hasBookingChanges =
+            const hasRecordChanges =
                 result.totalImported > 0 || result.totalUpdated > 0 || result.totalDeleted > 0;
-            const hasNewData = hasBookingChanges || hasFinanceChanges || hasStagingChanges;
+            const hasNewData = hasRecordChanges || hasFinanceChanges || hasStagingChanges;
 
-            if (isInitialRun && result.success && trigger !== 'manual') {
+            if (isInitialRun && result.success) {
                 hasLoggedInitialSync = true;
+                if (trigger !== 'manual') {
+                    result.logs.push({
+                        type: 'info',
+                        bookingId: 'SYSTEM-SYNC',
+                        guestName: hasNewData
+                            ? 'Initial auto-sync triggered'
+                            : 'Initial auto-sync completed (no changes)',
+                        propertyId: 'System',
+                    });
+                }
+            }
+
+            if (trigger === 'manual') {
+                result.logs.push({
+                    type: 'info',
+                    bookingId: 'MANUAL-SYNC',
+                    guestName: hasNewData
+                        ? 'Manual sync triggered'
+                        : 'Manual sync completed (no changes)',
+                    propertyId: 'System',
+                });
             }
 
             if (options.force || hasNewData) {
@@ -532,11 +551,11 @@ export function useAppAutoSync() {
             const errorMessage = err instanceof Error ? err.message : 'Unknown sync error';
             console.warn('Auto-sync encounter error:', err);
 
-            result.logs.unshift({
+            result.logs.push({
                 type: 'error',
                 bookingId: 'SYNC-ERROR',
                 guestName: errorMessage,
-                propertyId: scope,
+                propertyId: 'System',
             });
 
             recordSyncRun({

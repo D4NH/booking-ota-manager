@@ -71,8 +71,12 @@ const visibleRuns = computed<SyncRunRecord[]>(() =>
 const totalChanges = computed<number>(() =>
     visibleRuns.value.reduce((sum, run) => {
         const recordChanges = run.importedCount + run.updatedCount + run.deletedCount;
-        const financeTableChanges = run.logs.filter((l) => l.type === 'finance').length;
-        return sum + recordChanges + financeTableChanges;
+        return (
+            sum +
+            (recordChanges > 0
+                ? recordChanges
+                : run.logs.filter((l) => l.type === 'finance').length)
+        );
     }, 0)
 );
 const failedRunsCount = computed<number>(
@@ -97,7 +101,7 @@ const filteredRuns = computed<SyncRunRecord[]>(() => {
             return run.logs.length > 0;
         });
 });
-const runViewMap = computed(() => {
+const runViewMap = computed<Map<string, RunViewData>>(() => {
     const map = new Map<string, RunViewData>();
     for (const run of filteredRuns.value) {
         map.set(run.id, {
@@ -114,7 +118,9 @@ function getLogDomain(run: SyncRunRecord, log: SyncLogEntry): LogDomain {
         log.bookingId === 'SYSTEM-SYNC' ||
         log.bookingId === 'MANUAL-SYNC' ||
         log.bookingId === 'GOOGLE-DISCONNECT' ||
-        log.propertyId === 'System'
+        log.bookingId === 'SYNC-ERROR' ||
+        log.propertyId === 'System' ||
+        log.propertyId === 'all'
     ) {
         return 'system';
     }
@@ -224,18 +230,27 @@ function getRunMeta(run: SyncRunRecord): RunMeta {
     if (run.logs.some((l) => l.bookingId === 'GOOGLE-DISCONNECT')) {
         return { label: 'Disconnect', dotClass: 'bg-amber-400', textClass: 'text-amber-300' };
     }
-    if (run.logs.some((l) => l.bookingId === 'SYSTEM-SYNC' || l.bookingId === 'MANUAL-SYNC')) {
-        return { label: 'Info', dotClass: 'bg-sky-400', textClass: 'text-sky-400' };
-    }
     if (run.deletedCount > 0 && run.importedCount === 0 && run.updatedCount === 0) {
         return { label: 'Deleted', dotClass: 'bg-rose-400', textClass: 'text-rose-400' };
     }
     if (run.importedCount > 0 && run.updatedCount === 0 && run.deletedCount === 0) {
+        const isBulkSync = run.logs.some(
+            (l) => l.bookingId === 'MANUAL-SYNC' || l.bookingId === 'SYSTEM-SYNC'
+        );
         return {
-            label: run.trigger === 'manual' ? 'Added' : 'Imported',
+            label: run.trigger === 'manual' && !isBulkSync ? 'Added' : 'Imported',
             dotClass: 'bg-lime-400',
             textClass: 'text-lime-400',
         };
+    }
+    if (run.importedCount > 0 || run.updatedCount > 0 || run.deletedCount > 0) {
+        return { label: 'Updated', dotClass: 'bg-emerald-400', textClass: 'text-emerald-400' };
+    }
+    if (run.logs.some((l) => l.type === 'finance')) {
+        return { label: 'Updated', dotClass: 'bg-emerald-400', textClass: 'text-emerald-400' };
+    }
+    if (run.logs.some((l) => l.bookingId === 'SYSTEM-SYNC' || l.bookingId === 'MANUAL-SYNC')) {
+        return { label: 'Info', dotClass: 'bg-sky-400', textClass: 'text-sky-400' };
     }
     return { label: 'Updated', dotClass: 'bg-emerald-400', textClass: 'text-emerald-400' };
 }
@@ -274,9 +289,10 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
     if (run.importedCount > 0) parts.push(`${run.importedCount} added`);
     if (run.updatedCount > 0) parts.push(`${run.updatedCount} updated`);
     if (run.deletedCount > 0) parts.push(`${run.deletedCount} deleted`);
-    const financeChanges = run.logs.filter((l) => l.type === 'finance').length;
-    if (financeChanges > 0) parts.push(`${financeChanges} finance table(s) changed`);
     if (parts.length > 0) return parts.join(', ');
+
+    const financeChanges = run.logs.filter((l) => l.type === 'finance').length;
+    if (financeChanges > 0) return `${financeChanges} finance table(s) changed`;
 
     return run.logs[0]?.guestName ?? 'Event recorded';
 }

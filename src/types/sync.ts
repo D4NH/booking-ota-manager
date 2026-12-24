@@ -57,3 +57,11 @@ export interface ManualSyncEventInput {
     errorMessage?: string;
     logs: SyncLogEntry[];
 }
+
+export interface SyncAllDataResult {
+    success: boolean;
+    totalImported: number;
+    totalUpdated: number;
+    totalDeleted: number;
+    logs: SyncLogEntry[];
+}
