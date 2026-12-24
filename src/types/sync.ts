@@ -65,3 +65,38 @@ export interface SyncAllDataResult {
     totalDeleted: number;
     logs: SyncLogEntry[];
 }
+
+export interface DeleteSheetRowOptions {
+    sheetName?: string;
+    calendarId?: string;
+    calendarEventId?: string;
+}
+
+export interface SheetPropertiesResponse {
+    sheets?: Array<{
+        properties?: {
+            sheetId?: number;
+            title?: string;
+            index?: number;
+        };
+    }>;
+}
+
+export interface GoogleTokenResponse {
+    access_token: string;
+    expires_in?: number;
+    error?: string;
+    error_description?: string;
+}
+
+export interface GoogleTokenError {
+    type?: 'unknown' | 'popup_closed' | 'popup_failed_to_open';
+    message?: string;
+}
+
+export interface GoogleTokenClient {
+    requestAccessToken: (options?: {
+        prompt?: '' | 'none' | 'consent' | 'select_account';
+        login_hint?: string;
+    }) => void;
+}

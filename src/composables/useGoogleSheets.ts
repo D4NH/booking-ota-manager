@@ -1,21 +1,12 @@
 import { ref } from 'vue';
+import type {
+    DeleteSheetRowOptions,
+    SheetPropertiesResponse,
+    GoogleTokenResponse,
+    GoogleTokenError,
+    GoogleTokenClient,
+} from '@/types/sync';
 import { getOffsetDate } from '@/utils/date';
-
-export interface DeleteSheetRowOptions {
-    sheetName?: string;
-    calendarId?: string;
-    calendarEventId?: string;
-}
-
-interface SheetPropertiesResponse {
-    sheets?: Array<{
-        properties?: {
-            sheetId?: number;
-            title?: string;
-            index?: number;
-        };
-    }>;
-}
 
 declare const google: {
     accounts: {
@@ -23,23 +14,34 @@ declare const google: {
             initTokenClient: (config: {
                 client_id: string;
                 scope: string;
-                callback: (res: {
-                    access_token: string;
-                    expires_in?: number;
-                    error?: string;
-                    error_description?: string;
-                }) => void;
-                error_callback?: (err: { type?: string; message?: string }) => void;
-            }) => {
-                requestAccessToken: (options: { prompt: string }) => void;
-            };
+                login_hint?: string;
+                callback: (res: GoogleTokenResponse) => void;
+                error_callback?: (err: GoogleTokenError) => void;
+            }) => GoogleTokenClient;
         };
     };
 };
 
+class GoogleAuthError extends Error {
+    readonly code: string;
+
+    constructor(message: string, code: string) {
+        super(message);
+        this.name = 'GoogleAuthError';
+        this.code = code;
+    }
+}
+
+const LOGIN_HINT =
+    (import.meta.env.VITE_GOOGLE_LOGIN_HINT as string | undefined)?.trim() || undefined;
 const TOKEN_KEY = 'gdrive_token';
 const EXPIRY_KEY = 'gdrive_token_expires_at';
 const MAX_CONCURRENT_REQUESTS = 3;
+const NON_RETRYABLE_AUTH_ERRORS = new Set([
+    'popup_closed',
+    'popup_failed_to_open',
+    'sdk_unavailable',
+]);
 const SYNTHETIC_ID_REGEX = /^(?:UNAVAILABLE|DIRECT)-(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/;
 
 const sheetIdCache = new Map<string, number>();
@@ -47,6 +49,10 @@ const inFlightRequests = new Map<string, Promise<unknown>>();
 const requestQueue: (() => void)[] = [];
 let activeRequestCount = 0;
 let activeAuthPromise: Promise<string> | null = null;
+let cachedTokenClient: GoogleTokenClient | null = null;
+let pendingAuthResolve: ((token: string) => void) | null = null;
+let pendingAuthReject: ((err: Error) => void) | null = null;
+let pendingAuthPrompt: 'none' | 'select_account' = 'none';
 
 function isTokenValid(): boolean {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -149,65 +155,106 @@ export function useGoogleSheets() {
         return valid;
     }
 
-    async function initAuth(prompt: 'none' | 'select_account' = 'select_account'): Promise<string> {
+    function getOrCreateTokenClient(): GoogleTokenClient {
+        if (cachedTokenClient) return cachedTokenClient;
+
+        cachedTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+            scope: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/calendar.events',
+            ...(LOGIN_HINT ? { login_hint: LOGIN_HINT } : {}),
+            callback: (response) => {
+                const resolve = pendingAuthResolve;
+                const reject = pendingAuthReject;
+                const promptUsed = pendingAuthPrompt;
+                pendingAuthResolve = null;
+                pendingAuthReject = null;
+
+                if (response.error) {
+                    if (promptUsed === 'none') {
+                        clearAuthState();
+                    }
+                    reject?.(
+                        new GoogleAuthError(
+                            response.error_description || response.error,
+                            response.error
+                        )
+                    );
+                    return;
+                }
+
+                const expiresInSec = Number(response.expires_in) || 3599;
+                const expiresAt = Date.now() + expiresInSec * 1000;
+
+                accessToken.value = response.access_token;
+                isAuthenticated.value = true;
+                localStorage.setItem(TOKEN_KEY, response.access_token);
+                localStorage.setItem(EXPIRY_KEY, String(expiresAt));
+
+                resolve?.(response.access_token);
+            },
+            error_callback: (err) => {
+                const reject = pendingAuthReject;
+                pendingAuthResolve = null;
+                pendingAuthReject = null;
+
+                const code = err.type || 'unknown';
+                const message =
+                    err.message ||
+                    (code === 'popup_closed'
+                        ? 'Google sign-in popup was closed.'
+                        : 'Google sign-in popup failed or was blocked.');
+
+                reject?.(new GoogleAuthError(message, code));
+            },
+        });
+
+        return cachedTokenClient;
+    }
+
+    async function initAuth(prompt: 'none' | 'select_account' = 'none'): Promise<string> {
         await loadGoogleSdk();
 
         return new Promise((resolve, reject) => {
             if (typeof google === 'undefined' || !google?.accounts?.oauth2) {
-                reject(new Error('Google Accounts Identity Services SDK not available.'));
+                reject(
+                    new GoogleAuthError(
+                        'Google Accounts Identity Services SDK not available.',
+                        'sdk_unavailable'
+                    )
+                );
                 return;
             }
 
-            const client = google.accounts.oauth2.initTokenClient({
-                client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-                scope: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/calendar.events',
-                callback: (response) => {
-                    if (response.error) {
-                        if (prompt === 'none') {
-                            clearAuthState();
-                        }
-                        reject(new Error(response.error_description || response.error));
-                        return;
-                    }
+            pendingAuthResolve = resolve;
+            pendingAuthReject = reject;
+            pendingAuthPrompt = prompt;
 
-                    const expiresInSec = Number(response.expires_in) || 3599;
-                    const expiresAt = Date.now() + expiresInSec * 1000;
-
-                    accessToken.value = response.access_token;
-                    isAuthenticated.value = true;
-                    localStorage.setItem(TOKEN_KEY, response.access_token);
-                    localStorage.setItem(EXPIRY_KEY, String(expiresAt));
-
-                    resolve(response.access_token);
-                },
-                error_callback: (err) => {
-                    reject(
-                        new Error(
-                            err.message ||
-                                (err.type === 'popup_closed'
-                                    ? 'Google sign-in popup was closed.'
-                                    : 'Google sign-in popup failed or was blocked.')
-                        )
-                    );
-                },
+            const client = getOrCreateTokenClient();
+            client.requestAccessToken({
+                prompt: prompt === 'none' ? '' : 'select_account',
+                ...(LOGIN_HINT ? { login_hint: LOGIN_HINT } : {}),
             });
-
-            client.requestAccessToken({ prompt: prompt === 'none' ? '' : 'select_account' });
         });
     }
 
-    async function ensureAuth(): Promise<string> {
-        if (refreshAuthStatus() && accessToken.value) {
-            return accessToken.value;
+    async function requestTokenWithFallback(): Promise<string> {
+        try {
+            return await initAuth('none');
+        } catch (err: unknown) {
+            if (err instanceof GoogleAuthError && NON_RETRYABLE_AUTH_ERRORS.has(err.code)) {
+                throw err;
+            }
+            return initAuth('select_account');
         }
+    }
 
+    async function ensureAuth(): Promise<string> {
+        if (refreshAuthStatus() && accessToken.value) return accessToken.value;
         if (activeAuthPromise) return activeAuthPromise;
 
-        activeAuthPromise = initAuth('none')
-            .catch(() => initAuth('select_account'))
-            .finally(() => {
-                activeAuthPromise = null;
-            });
+        activeAuthPromise = requestTokenWithFallback().finally(() => {
+            activeAuthPromise = null;
+        });
 
         return activeAuthPromise;
     }
@@ -216,7 +263,7 @@ export function useGoogleSheets() {
         if (activeAuthPromise) return activeAuthPromise;
 
         clearAuthState();
-        activeAuthPromise = initAuth('select_account').finally(() => {
+        activeAuthPromise = requestTokenWithFallback().finally(() => {
             activeAuthPromise = null;
         });
 
@@ -404,9 +451,7 @@ export function useGoogleSheets() {
         calendarId?: string,
         existingCalEventId?: string
     ): Promise<string> {
-        if (!calendarId || !values[3] || !values[4]) {
-            return existingCalEventId || '';
-        }
+        if (!calendarId || !values[3] || !values[4]) return existingCalEventId || '';
 
         const checkInStr = String(values[3]).trim();
         let checkOutStr = String(values[4]).trim();
