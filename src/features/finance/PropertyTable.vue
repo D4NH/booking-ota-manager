@@ -14,11 +14,12 @@ import {
 } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getPropertyStyle } from '@/config/properties';
+import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useModalStore } from '@/stores/useModalStore';
 import type { PropertyFinance } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
-import { formatDate } from '@/utils/date';
+import { formatDate, getCurrentDate } from '@/utils/date';
 import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
@@ -51,6 +52,7 @@ const TALL_VIEWPORT_HEIGHT_PX = 1031;
 
 const { propertyId = 'piyungan' } = defineProps<Props>();
 
+const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const modalStore = useModalStore();
 const { removePropertyTransaction } = useFinanceSync();
@@ -124,14 +126,27 @@ function openEditModal(item: PropertyFinance): void {
 function openDexieTransferModal(item: PropertyFinance): void {
     const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
     const bookingId = item.bookingId?.trim();
+    const matchedBooking = bookingId
+        ? bookingStore.bookings.find(
+              (b) => b.bookingId === bookingId && b.propertyId === item.propertyId
+          )
+        : undefined;
+    const shouldAutoComplete =
+        matchedBooking &&
+        matchedBooking.status !== 'Completed' &&
+        (matchedBooking.status === 'Waiting for payout' ||
+            matchedBooking.checkOut <= getCurrentDate());
 
-    modalStore.openTransferModal({
-        sourcePropertyId: item.propertyId,
-        targetAccount: 'Split',
-        amount: ownerCut,
-        date: item.date,
-        notes: bookingId,
-    });
+    modalStore.openTransferModal(
+        {
+            sourcePropertyId: item.propertyId,
+            targetAccount: 'Split',
+            amount: ownerCut,
+            date: getCurrentDate(),
+            notes: bookingId,
+        },
+        shouldAutoComplete ? matchedBooking : null
+    );
 }
 function handleCloseModal(): void {
     editingItem.value = null;
