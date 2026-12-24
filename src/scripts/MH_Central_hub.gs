@@ -427,7 +427,10 @@ function processOtaEmails() {
                 booking = parseTiketEmail(subject, body, htmlBody, msgDate);
             } else if (from.includes('trip.com') || /pemesanan/i.test(subject)) {
                 booking = parseTripEmail(subject, body, htmlBody, msgDate);
-            } else if (from.includes('booking.com') || /New booking/i.test(subject)) {
+            } else if (
+                from.includes('booking.com') ||
+                /new[,\s]+(?:last[- ]?minute[,\s]+)?booking/i.test(subject)
+            ) {
                 booking = parseBookingDotComEmail(subject, body, htmlBody, msgDate);
             }
 
@@ -487,9 +490,10 @@ function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
         if (CANCELLATION_REGEX.test(rawSubject + ' ' + rawBody.slice(0, 350))) {
             return null;
         }
+        const intentText = rawSubject + ' ' + combined.slice(0, 800);
         if (
-            !/new booking|confirmed|confirmation|konfirmasi|pemesanan baru/i.test(
-                rawSubject + ' ' + rawBody.slice(0, 200)
+            !/new[,\s]+(?:last[- ]?minute[,\s]+)?booking|booking\s+confirmation|confirmed|confirmation|konfirmasi|pemesanan\s+baru/i.test(
+                intentText
             )
         ) {
             return null;
