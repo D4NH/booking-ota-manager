@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router';
+import { onBeforeUnmount } from 'vue';
+import { useFinanceStore } from '@/stores/useFinanceStore';
+import { getCurrentMonth } from '@/utils/date';
+
 import PageTitle from '@/components/PageTitle.vue';
+
+const financeStore = useFinanceStore();
+
+onBeforeUnmount(() => {
+    financeStore.selectedMonth = getCurrentMonth();
+});
 </script>
 
 <template>

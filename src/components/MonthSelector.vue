@@ -40,6 +40,7 @@ function handleResetToCurrentMonth(): void {
                     ? 'cursor-default bg-mist-900 text-mist-500'
                     : 'cursor-pointer bg-mist-800 text-mist-300 hover:border-mist-700',
             ]"
+            :disabled="isCurrentCalendarMonth"
             @click="handleResetToCurrentMonth">
             Today
         </button>
