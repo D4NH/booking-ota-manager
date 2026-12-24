@@ -6,7 +6,13 @@ import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useModalStore } from '@/stores/useModalStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
-import { getWeeklyComparison, getMonthlyComparison } from '@/utils/revenue';
+import type { Property } from '@/types/property';
+import {
+    getWeeklyComparison,
+    getMonthlyComparison,
+    type WeeklyData,
+    type MonthlyData,
+} from '@/utils/revenue';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
@@ -26,10 +32,14 @@ const { sortedProperties } = storeToRefs(propertyStore);
 
 const { totalYearRevenue } = usePropertyDetails(() => 'all');
 
-const isPropertiesExpanded = ref(false);
+const isPropertiesExpanded = ref<boolean>(false);
 
-const visibleProperties = computed(() =>
+const visibleProperties = computed<Property[]>(() =>
     isPropertiesExpanded.value ? sortedProperties.value : sortedProperties.value.slice(0, 2)
+);
+const weeklyEarningsData = computed<WeeklyData>(() => getWeeklyComparison(bookings.value, 'all'));
+const monthlyEarningsData = computed<MonthlyData>(() =>
+    getMonthlyComparison(bookings.value, 'all')
 );
 
 function handleAddProperty(): void {
@@ -50,7 +60,6 @@ function handleAddProperty(): void {
             :bookings="bookings"
             :properties="sortedProperties" />
 
-        <!-- Properties -->
         <div class="flex shrink-0 flex-col">
             <div class="flex items-center justify-between">
                 <CardTitle>
@@ -89,7 +98,7 @@ function handleAddProperty(): void {
             <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <div
                     v-if="sortedProperties.length === 0"
-                    class="col-span-2 flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
+                    class="col-span-full flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
                     <House :size="24" />
                     <p class="mt-2">No properties registered</p>
                 </div>
@@ -102,11 +111,10 @@ function handleAddProperty(): void {
             </div>
         </div>
 
-        <!-- Analytics Charts -->
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <MonthlyEarnings
-                :weekly-data="getWeeklyComparison(bookings, 'all')"
-                :monthly-data="getMonthlyComparison(bookings, 'all')" />
+                :weekly-data="weeklyEarningsData"
+                :monthly-data="monthlyEarningsData" />
 
             <ChannelDistribution :bookings="bookings" />
         </div>

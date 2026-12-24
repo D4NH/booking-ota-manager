@@ -24,24 +24,13 @@ export function buildDailyEarningsMap(
 
     for (let i = 0; i < bookings.length; i++) {
         const b = bookings[i];
-        if (!b || b.status === 'Unavailable' || b.nights <= 0) continue;
+        if (!b || b.status === 'Unavailable' || !b.checkIn) continue;
         if (propertyId !== 'all' && b.propertyId !== propertyId) continue;
-        if (b.checkOut <= startDate || b.checkIn >= endDate) continue;
 
-        const nightlyRate = b.payout / b.nights;
-        const [y, m, d] = b.checkIn.split('-').map(Number);
-        if (!y || !m || !d) continue;
+        const checkInStr = b.checkIn.slice(0, 10);
+        if (checkInStr < startDate || checkInStr > endDate) continue;
 
-        const cur = new Date(Date.UTC(y, m - 1, d));
-        const outDate = new Date(b.checkOut);
-
-        while (cur < outDate) {
-            const dateStr = cur.toISOString().slice(0, 10);
-            if (dateStr >= startDate && dateStr <= endDate) {
-                dailyMap.set(dateStr, (dailyMap.get(dateStr) ?? 0) + nightlyRate);
-            }
-            cur.setUTCDate(cur.getUTCDate() + 1);
-        }
+        dailyMap.set(checkInStr, (dailyMap.get(checkInStr) ?? 0) + (Number(b.payout) || 0));
     }
 
     return dailyMap;
@@ -94,9 +83,10 @@ export function getMonthlyComparison(
     const curMonth = referenceDate.getMonth();
     const prevYear = curMonth === 0 ? curYear - 1 : curYear;
     const prevMonth = curMonth === 0 ? 11 : curMonth - 1;
+    const curMonthDays = new Date(curYear, curMonth + 1, 0).getDate();
 
     const prevMonthStart = `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-01`;
-    const curMonthEnd = `${curYear}-${String(curMonth + 1).padStart(2, '0')}-31`;
+    const curMonthEnd = `${curYear}-${String(curMonth + 1).padStart(2, '0')}-${String(curMonthDays).padStart(2, '0')}`;
 
     const earningsMap = buildDailyEarningsMap(bookings, propertyId, prevMonthStart, curMonthEnd);
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { formatIDR } from '@/utils/money';
+import { formatChartCurrency, formatIDR } from '@/utils/money';
 import type { WeeklyData, MonthlyData } from '@/utils/revenue';
 
 import CardTitle from '@/components/CardTitle.vue';
@@ -66,40 +66,24 @@ const maxVal = computed<number>(() => {
     const step = highest > 10_000_000 ? 5_000_000 : 1_000_000;
     return Math.ceil(highest / step) * step;
 });
-
 const yAxisTicks = computed<YAxisTick[]>(() => {
     const max = maxVal.value;
-    const step = max / 4;
+    const mid = max / 2;
     return [
-        {
-            value: max,
-            y: PADDING_TOP,
-            label:
-                max >= 1_000_000
-                    ? `${(max / 1_000_000).toFixed(1)}jt`
-                    : `${(max / 1_000).toFixed(0)}rb`,
-        },
-        {
-            value: step * 2,
-            y: PADDING_TOP + chartPlotHeight / 2,
-            label:
-                step * 2 >= 1_000_000
-                    ? `${((step * 2) / 1_000_000).toFixed(1)}jt`
-                    : `${((step * 2) / 1_000).toFixed(0)}rb`,
-        },
-        {
-            value: 0,
-            y: PADDING_TOP + chartPlotHeight,
-            label: '0',
-        },
+        { value: max, y: PADDING_TOP, label: formatChartCurrency(max) },
+        { value: mid, y: PADDING_TOP + chartPlotHeight / 2, label: formatChartCurrency(mid) },
+        { value: 0, y: PADDING_TOP + chartPlotHeight, label: '0' },
     ];
 });
-
 const currentCoords = computed<CoordinatePoint[]>(() => mapToCoordinates(currentPoints.value));
 const previousCoords = computed<CoordinatePoint[]>(() => mapToCoordinates(previousPoints.value));
+const hoverStepWidth = computed<number>(() => {
+    const len = currentCoords.value.length;
+    if (len <= 1) return SVG_WIDTH;
+    return chartPlotWidth / (len - 1);
+});
 const currentLinePath = computed<string>(() => generateSmoothPath(currentCoords.value));
 const previousLinePath = computed<string>(() => generateSmoothPath(previousCoords.value));
-
 const currentAreaPath = computed<string>(() => {
     if (!currentCoords.value.length) return '';
     const line = currentLinePath.value;
@@ -134,6 +118,10 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
     }
     return path;
 }
+function setView(view: 'weekly' | 'monthly'): void {
+    activeView.value = view;
+    hoveredIndex.value = null;
+}
 </script>
 
 <template>
@@ -160,10 +148,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
-                    @click="
-                        activeView = 'weekly';
-                        hoveredIndex = null;
-                    ">
+                    @click="setView('weekly')">
                     Weekly
                 </button>
                 <button
@@ -174,10 +159,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                             ? 'bg-mist-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
-                    @click="
-                        activeView = 'monthly';
-                        hoveredIndex = null;
-                    ">
+                    @click="setView('monthly')">
                     Monthly
                 </button>
             </div>
@@ -216,7 +198,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
 
             <div class="flex min-h-0 flex-1 items-stretch">
                 <div
-                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-mist-500 select-none">
+                    class="flex w-12 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-mist-500 select-none">
                     <span
                         v-for="tick in yAxisTicks"
                         :key="tick.value">
@@ -292,7 +274,8 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                                     :x2="SVG_WIDTH"
                                     :y2="tick.y"
                                     class="stroke-mist-800/60"
-                                    stroke-width="1" />
+                                    stroke-width="1"
+                                    vector-effect="non-scaling-stroke" />
                             </g>
 
                             <path
@@ -308,6 +291,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                                 stroke-dasharray="5 5"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                vector-effect="non-scaling-stroke"
                                 class="pointer-events-none transition-all duration-300" />
 
                             <path
@@ -317,6 +301,7 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                                 stroke-width="2.5"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                vector-effect="non-scaling-stroke"
                                 class="pointer-events-none transition-all duration-300" />
 
                             <g
@@ -330,26 +315,30 @@ function generateSmoothPath(points: CoordinatePoint[]): string {
                                     :y2="PADDING_TOP + chartPlotHeight"
                                     class="stroke-lime-400/60"
                                     stroke-width="1"
-                                    stroke-dasharray="2 2" />
-
-                                <circle
-                                    :cx="pt.x"
-                                    :cy="pt.y"
-                                    :r="hoveredIndex === idx ? 5 : 3"
-                                    :fill="hoveredIndex === idx ? '#bef264' : '#a3e635'"
-                                    stroke="#18181b"
-                                    stroke-width="2"
-                                    class="pointer-events-none transition-all duration-150" />
+                                    stroke-dasharray="2 2"
+                                    vector-effect="non-scaling-stroke" />
 
                                 <rect
-                                    :x="pt.x - chartPlotWidth / currentCoords.length / 2"
+                                    :x="pt.x - hoverStepWidth / 2"
                                     :y="0"
-                                    :width="chartPlotWidth / currentCoords.length"
+                                    :width="hoverStepWidth"
                                     :height="SVG_HEIGHT"
                                     fill="transparent"
                                     @mouseenter="hoveredIndex = idx" />
                             </g>
                         </svg>
+
+                        <span
+                            v-for="(pt, idx) in currentCoords"
+                            :key="`dot-${idx}`"
+                            :style="{
+                                left: `${(pt.x / SVG_WIDTH) * 100}%`,
+                                top: `${(pt.y / SVG_HEIGHT) * 100}%`,
+                            }"
+                            class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-mist-900 transition-all duration-150"
+                            :class="
+                                hoveredIndex === idx ? 'h-3 w-3 bg-lime-300' : 'h-2 w-2 bg-lime-400'
+                            " />
                     </div>
 
                     <div class="mt-2 flex justify-between text-xs text-mist-400 select-none">

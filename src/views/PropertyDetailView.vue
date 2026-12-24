@@ -348,7 +348,6 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                             </div>
                         </div>
                     </div>
-                    hello
                 </div>
 
                 <PropertyLocationMap :property="selectedProperty" />
@@ -377,7 +376,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 class="shrink-0" />
         </div>
 
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:grid-rows-2">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <UpcomingBookings
                 class="max-h-[40vh]"
                 :limit="15"
@@ -385,9 +384,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 :show-property="false"
                 @edit-booking="handleEditBooking" />
 
-            <PropertyElectricityCard
-                class="max-h-[40vh]"
-                :property-id="selectedProperty.id" />
+            <PropertyElectricityCard :property-id="selectedProperty.id" />
 
             <MonthlyRevenuePacing
                 :current-revenue="totalPayout"
