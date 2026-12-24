@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatIDR } from '@/utils/money';
+import { Bell, CircleCheck, ClipboardCheck, SquarePen } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import type { Booking, StagedBooking } from '@/types/booking';
 import { formatDate } from '@/utils/date';
+import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import { Bell, CircleCheck, ClipboardCheck, SquarePen } from '@lucide/vue';
 
 interface Props {
     isMenuOpen: boolean;
@@ -31,11 +31,29 @@ const emit = defineEmits<{
     'open-staging': [booking?: StagedBooking];
 }>();
 
-const stagedCount = computed<number>(() => stagedBookings.length);
+const sortedStagedBookings = computed<StagedBooking[]>(() => sortByCheckInDesc(stagedBookings));
+const sortedPendingPayments = computed<Booking[]>(() => sortByCheckInDesc(pendingPayments));
+const sortedPendingPayouts = computed<Booking[]>(() => sortByCheckInDesc(pendingPayouts));
 const totalCount = computed<number>(
-    () => pendingPayments.length + pendingPayouts.length + stagedCount.value
+    () =>
+        sortedPendingPayments.value.length +
+        sortedPendingPayouts.value.length +
+        sortedStagedBookings.value.length
 );
 
+function sortByCheckInDesc<T extends { checkIn: string; checkOut?: string; bookingId?: string }>(
+    list: readonly T[]
+): T[] {
+    return [...list].sort((a, b) => {
+        const dateDiff = (b.checkIn || '').localeCompare(a.checkIn || '');
+        if (dateDiff !== 0) return dateDiff;
+
+        const outDiff = (b.checkOut || '').localeCompare(a.checkOut || '');
+        if (outDiff !== 0) return outDiff;
+
+        return (b.bookingId || '').localeCompare(a.bookingId || '');
+    });
+}
 function handleToggle(): void {
     emit('toggle');
 }
@@ -90,8 +108,8 @@ function handleMarkComplete(b: Booking): void {
                 <p>No incoming bookings, pending payments, or unsettled payouts.</p>
             </div>
             <div
-                v-for="staged in stagedBookings"
-                :key="staged.id || staged.bookingId"
+                v-for="staged in sortedStagedBookings"
+                :key="'staged-' + (staged.id || staged.bookingId)"
                 class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-purple-500 p-3 transition hover:bg-mist-800/40"
                 @click.stop="handleOpenStaging(staged)">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
@@ -133,8 +151,8 @@ function handleMarkComplete(b: Booking): void {
                 </div>
             </div>
             <div
-                v-for="b in pendingPayments"
-                :key="b.id || b.bookingId"
+                v-for="b in sortedPendingPayments"
+                :key="'payment-' + (b.id || b.bookingId)"
                 class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-amber-500 p-3 transition hover:bg-mist-800/40"
                 @click.stop="handleEdit(b)">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
@@ -171,7 +189,7 @@ function handleMarkComplete(b: Booking): void {
                 </div>
             </div>
             <div
-                v-for="b in pendingPayouts"
+                v-for="b in sortedPendingPayouts"
                 :key="'payout-' + (b.id || b.bookingId)"
                 class="group rounded-xs border-b-0 border-l-2 border-l-sky-500 p-3 transition hover:bg-mist-800/40">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
@@ -200,13 +218,12 @@ function handleMarkComplete(b: Booking): void {
 
                 <div
                     class="mt-2.5 flex items-center justify-between gap-2 border-t border-mist-800/60 pt-1">
-                    <div class="shrink-0">
-                        <span
-                            class="group relative z-10 font-mono text-xs font-semibold text-mist-200">
+                    <div class="group/payout relative shrink-0">
+                        <span class="font-mono text-xs font-semibold text-mist-200">
                             {{ formatIDR(b.payout) }}
                         </span>
                         <div
-                            class="pointer-events-none absolute bottom-full left-1/2 z-50 mt-1.5 w-52 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                            class="pointer-events-none invisible absolute bottom-full left-0 z-50 mb-2 w-52 opacity-0 transition-opacity duration-150 group-hover/payout:pointer-events-auto group-hover/payout:visible group-hover/payout:opacity-100">
                             <div
                                 class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
                                 <div>
@@ -228,11 +245,6 @@ function handleMarkComplete(b: Booking): void {
                                             })
                                         }}
                                     </span>
-                                </div>
-                                <div
-                                    v-if="b.status === 'Waiting for payment'"
-                                    class="mb-1 rounded bg-amber-500/10 p-1 text-xs text-amber-300">
-                                    Payment pending
                                 </div>
                                 <div
                                     v-if="b.notes"
