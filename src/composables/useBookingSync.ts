@@ -1,9 +1,29 @@
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingStore } from '@/stores/useBookingStore';
-import type { Booking } from '@/types/booking';
+import { useFinanceStore } from '@/stores/useFinanceStore';
+import { useModalStore } from '@/stores/useModalStore';
+import type { Booking, BookingPayload } from '@/types/booking';
 import type { BookingChangeDiff } from '@/types/sync';
+import { getCurrentDate } from '@/utils/date';
+import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 import { runWithToast } from '@/utils/toast';
+
+export type SaveBookingOutcome = 'saved' | 'transfer_opened' | 'failed';
+
+function hasNonStatusBookingChanges(prev: Booking, next: BookingPayload): boolean {
+    return (
+        prev.propertyId !== next.propertyId ||
+        prev.bookingId !== next.bookingId ||
+        prev.guestName !== next.guestName ||
+        prev.checkIn !== next.checkIn ||
+        prev.checkOut !== next.checkOut ||
+        Number(prev.payout) !== Number(next.payout) ||
+        prev.listing !== next.listing ||
+        (prev.notes || '') !== (next.notes || '') ||
+        (prev.doorCode || '') !== (next.doorCode || '')
+    );
+}
 
 const TRACKED_BOOKING_FIELDS: readonly (keyof Booking)[] = [
     'propertyId',
@@ -52,6 +72,59 @@ export function useBookingSync() {
     const bookingStore = useBookingStore();
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
     const { logSyncEvent } = useAppAutoSync();
+    const financeStore = useFinanceStore();
+    const modalStore = useModalStore();
+
+    async function saveBookingWithPayoutCheck(
+        payload: BookingPayload,
+        previous?: Booking | null
+    ): Promise<SaveBookingOutcome> {
+        const ownerAmount = payload.ownerPayout ?? calculateOwnerPayout(payload.payout);
+        const shouldPromptTransfer =
+            payload.status === 'Completed' &&
+            payload.listing !== 'Unavailable' &&
+            previous?.status !== 'Completed' &&
+            ownerAmount > 0 &&
+            !hasOwnerPayoutForBooking(financeStore.sheetPropertyFinances, payload.bookingId);
+
+        if (shouldPromptTransfer) {
+            let targetBooking: Booking | null = previous ?? null;
+
+            if (!previous || hasNonStatusBookingChanges(previous, payload)) {
+                const holdStatus: Booking['status'] =
+                    previous && previous.status !== 'Completed'
+                        ? previous.status
+                        : 'Waiting for payout';
+                const saved = await saveBooking({ ...payload, status: holdStatus }, previous);
+                if (!saved) return 'failed';
+
+                targetBooking =
+                    bookingStore.bookings.find(
+                        (b) =>
+                            (previous?.id && b.id === previous.id) ||
+                            (b.bookingId === payload.bookingId &&
+                                b.propertyId === payload.propertyId)
+                    ) ??
+                    previous ??
+                    null;
+            }
+
+            modalStore.openTransferModal(
+                {
+                    sourcePropertyId: payload.propertyId,
+                    targetAccount: 'Split',
+                    amount: ownerAmount,
+                    date: getCurrentDate(),
+                    notes: payload.bookingId,
+                },
+                targetBooking
+            );
+            return 'transfer_opened';
+        }
+
+        const success = await saveBooking(payload, previous);
+        return success ? 'saved' : 'failed';
+    }
 
     async function saveBooking(
         payload: Omit<Booking, 'id' | 'createdAt'>,
@@ -344,5 +417,6 @@ export function useBookingSync() {
         markBookingComplete,
         deleteBooking,
         clearAllLocalBookings,
+        saveBookingWithPayoutCheck,
     };
 }

@@ -7,6 +7,7 @@ import { useEscapeKey } from '@/composables/useEscapeKey';
 import { getPropertyStyle } from '@/config/properties';
 import { BOOKING_STATUS, getStatusStyle } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import type {
     Booking,
     BookingChannel,
@@ -15,9 +16,10 @@ import type {
     BookingStatus,
 } from '@/types/booking';
 import { calculateNights, formatDate } from '@/utils/date';
-import { calculateOwnerPayout } from '@/utils/finance';
+import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
+
 import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
@@ -78,7 +80,8 @@ const emit = defineEmits<{
 const collapsedMonths = defineModel<string[]>('collapsedMonths', { default: () => [] });
 
 const bookingStore = useBookingStore();
-const { saveBooking } = useBookingSync();
+const { saveBookingWithPayoutCheck } = useBookingSync();
+const financeStore = useFinanceStore();
 useEscapeKey(clearSelection, {
     enabled: () => selectedBooking.value !== null,
     disabled: () => isSaving.value,
@@ -272,12 +275,17 @@ async function handleSave(): Promise<void> {
             doorCode: editForm.value.doorCode.trim() || undefined,
         };
 
-        const saved = await saveBooking(payload, target);
-        if (saved) {
+        const outcome = await saveBookingWithPayoutCheck(payload, target);
+        if (outcome === 'saved') {
             editForm.value = createFormFromBooking({
                 ...target,
                 ...payload,
             });
+        } else if (outcome === 'transfer_opened') {
+            const latest = bookingStore.bookings.find(
+                (b) => b.id === target.id || b.bookingId === target.bookingId
+            );
+            editForm.value = createFormFromBooking(latest ?? target);
         }
     } finally {
         isSaving.value = false;
@@ -575,7 +583,19 @@ async function handleSave(): Promise<void> {
 
                         <div
                             class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
-                            <span class="text-mist-400">Owner Payout (15%)</span>
+                            <span class="flex items-center gap-1.5 text-mist-400">
+                                Owner Payout (15%)
+                                <span
+                                    v-if="
+                                        hasOwnerPayoutForBooking(
+                                            financeStore.sheetPropertyFinances,
+                                            selectedBooking.bookingId
+                                        )
+                                    "
+                                    class="rounded-xs bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
+                                    PAID
+                                </span>
+                            </span>
                             <span class="font-semibold text-mist-200">
                                 {{ formatIDR(ownerPayoutDisplay) }}
                             </span>

@@ -14,8 +14,6 @@ import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
-import { getCurrentDate } from '@/utils/date';
-import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 
 import AppSidebar from '@/components/AppSidebar.vue';
 import BookingModal from '@/features/bookings/BookingModal.vue';
@@ -35,7 +33,7 @@ setLucideProps({
     size: 14,
 });
 const { syncAllData } = useAppAutoSync();
-const { saveBooking } = useBookingSync();
+const { saveBookingWithPayoutCheck } = useBookingSync();
 const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const { isAuthenticated, refreshAuthStatus } = useGoogleSheets();
@@ -67,66 +65,9 @@ onMounted(async () => {
     }
 });
 
-function hasNonStatusBookingChanges(
-    prev: Booking,
-    next: Omit<Booking, 'id' | 'createdAt'>
-): boolean {
-    return (
-        prev.propertyId !== next.propertyId ||
-        prev.bookingId !== next.bookingId ||
-        prev.guestName !== next.guestName ||
-        prev.checkIn !== next.checkIn ||
-        prev.checkOut !== next.checkOut ||
-        Number(prev.payout) !== Number(next.payout) ||
-        prev.listing !== next.listing ||
-        (prev.notes || '') !== (next.notes || '')
-    );
-}
 async function handleSaveBooking(payload: Omit<Booking, 'id' | 'createdAt'>): Promise<void> {
-    const previous = bookingToEdit.value;
-    const ownerAmount = payload.ownerPayout ?? calculateOwnerPayout(payload.payout);
-    const shouldPromptTransfer =
-        payload.status === 'Completed' &&
-        payload.listing !== 'Unavailable' &&
-        previous?.status !== 'Completed' &&
-        ownerAmount > 0 &&
-        !hasOwnerPayoutForBooking(financeStore.sheetPropertyFinances, payload.bookingId);
-
-    if (shouldPromptTransfer) {
-        let targetBooking: Booking | null = previous;
-
-        if (!previous || hasNonStatusBookingChanges(previous, payload)) {
-            const holdStatus: Booking['status'] =
-                previous && previous.status !== 'Completed'
-                    ? previous.status
-                    : 'Waiting for payout';
-            const saved = await saveBooking({ ...payload, status: holdStatus }, previous);
-            if (!saved) return;
-
-            targetBooking =
-                bookingStore.bookings.find(
-                    (b) =>
-                        (previous?.id && b.id === previous.id) ||
-                        (b.bookingId === payload.bookingId && b.propertyId === payload.propertyId)
-                ) ?? previous;
-        }
-
-        modalStore.closeBookingModal();
-        modalStore.openTransferModal(
-            {
-                sourcePropertyId: payload.propertyId,
-                targetAccount: 'Split',
-                amount: ownerAmount,
-                date: getCurrentDate(),
-                notes: payload.bookingId,
-            },
-            targetBooking
-        );
-        return;
-    }
-
-    const success = await saveBooking(payload, previous);
-    if (success) {
+    const outcome = await saveBookingWithPayoutCheck(payload, bookingToEdit.value);
+    if (outcome === 'saved' || outcome === 'transfer_opened') {
         modalStore.closeBookingModal();
     }
 }
