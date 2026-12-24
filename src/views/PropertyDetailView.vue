@@ -384,7 +384,9 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 :show-property="false"
                 @edit-booking="handleEditBooking" />
 
-            <PropertyElectricityCard :property-id="selectedProperty.id" />
+            <PropertyElectricityCard
+                class="max-h-[40vh]"
+                :property-id="selectedProperty.id" />
 
             <MonthlyRevenuePacing
                 :current-revenue="totalPayout"

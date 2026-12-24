@@ -2,19 +2,22 @@
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ListX, Zap } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { Booking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
 import { formatDate, normalizeDate } from '@/utils/date';
+import { pluralize } from '@/utils/pluralize';
 import { formatIDR } from '@/utils/money';
+
 import CardTitle from '@/components/CardTitle.vue';
 
 interface Props {
     propertyId?: PropertyId;
 }
+
+type LogFilter = 'all' | 'reading' | 'topup';
 
 interface MeterTimelineEvent {
     id: string;
@@ -41,6 +44,7 @@ interface MonthlyUsagePoint {
     usedKwh: number;
     topUpKwh: number;
     costIdr: number;
+    readingCount: number;
 }
 
 interface YAxisTick {
@@ -51,9 +55,12 @@ interface YAxisTick {
 
 interface BarItem extends MonthlyUsagePoint {
     centerX: number;
-    barX: number;
-    barY: number;
-    barHeight: number;
+    usedBarX: number;
+    usedBarY: number;
+    usedBarHeight: number;
+    topUpBarX: number;
+    topUpBarY: number;
+    topUpBarHeight: number;
     barWidth: number;
     stepX: number;
     triggerX: number;
@@ -63,17 +70,24 @@ interface ReadingStats {
     usedByMonth: Map<string, number>;
     topUpKwhByMonth: Map<string, number>;
     costByMonth: Map<string, number>;
+    readingsByMonth: Map<string, number>;
     rows: ReadingLogRow[];
     latestKnownBalance: number | null;
 }
 
 const REGEX_PLN_TAG = /\[PLN:\s*([\d.]+)\s*kWh(?:\s*\|\s*prev:\s*([\d.]+)\s*kWh)?\]/i;
+const LOG_FILTER_OPTIONS: readonly { label: string; value: LogFilter }[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Checkouts', value: 'reading' },
+    { label: 'Top-ups', value: 'topup' },
+];
 const SVG_WIDTH = 600;
 const SVG_HEIGHT = 160;
 const PADDING_TOP = 12;
 const PADDING_BOTTOM = 12;
 const PADDING_LEFT = 16;
 const PADDING_RIGHT = 16;
+const BAR_GAP = 3;
 const chartPlotWidth = SVG_WIDTH - PADDING_LEFT - PADDING_RIGHT;
 const chartPlotHeight = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
 
@@ -83,16 +97,11 @@ const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const { bookings } = storeToRefs(bookingStore);
 const { sheetPropertyFinances, meterReadings, selectedMonth } = storeToRefs(financeStore);
-useEscapeKey(closeTopUpModal, {
-    enabled: () => isModalOpen.value,
-    disabled: () => isSubmitting.value,
-});
 
 const activeTab = ref<'chart' | 'log'>('chart');
 const activeView = ref<'6M' | 'YTD'>('6M');
+const logFilter = ref<LogFilter>('all');
 const hoveredIndex = ref<number | null>(null);
-const isModalOpen = ref<boolean>(false);
-const isSubmitting = ref<boolean>(false);
 
 const activeYear = computed<string>(() => selectedMonth.value.slice(0, 4));
 const checkoutBookingByDate = computed<Map<string, Booking>>(() => {
@@ -180,6 +189,7 @@ const readingStats = computed<ReadingStats>(() => {
     const usedByMonth = new Map<string, number>();
     const topUpKwhByMonth = new Map<string, number>();
     const costByMonth = new Map<string, number>();
+    const readingsByMonth = new Map<string, number>();
     const rows: ReadingLogRow[] = [];
     const list = timelineEvents.value;
     const bookingMap = checkoutBookingByDate.value;
@@ -192,10 +202,12 @@ const readingStats = computed<ReadingStats>(() => {
         const curr = list[i];
         if (!curr) continue;
 
+        const monthKey = curr.date.slice(0, 7);
         if (curr.kind === 'topup') {
-            const monthKey = curr.date.slice(0, 7);
             topUpKwhByMonth.set(monthKey, (topUpKwhByMonth.get(monthKey) ?? 0) + curr.addedKwh);
             costByMonth.set(monthKey, (costByMonth.get(monthKey) ?? 0) + curr.costIdr);
+        } else {
+            readingsByMonth.set(monthKey, (readingsByMonth.get(monthKey) ?? 0) + 1);
         }
 
         let usedKwh: number | null = null;
@@ -231,9 +243,14 @@ const readingStats = computed<ReadingStats>(() => {
         usedByMonth,
         topUpKwhByMonth,
         costByMonth,
+        readingsByMonth,
         rows: rows.reverse(),
         latestKnownBalance: lastKnownBalance !== null ? Number(lastKnownBalance.toFixed(1)) : null,
     };
+});
+const filteredLogRows = computed<ReadingLogRow[]>(() => {
+    if (logFilter.value === 'all') return readingStats.value.rows;
+    return readingStats.value.rows.filter((row) => row.kind === logFilter.value);
 });
 const monthsToInspect = computed<string[]>(() => {
     if (activeView.value === 'YTD') {
@@ -258,7 +275,7 @@ const monthsToInspect = computed<string[]>(() => {
 });
 const chartData = computed<MonthlyUsagePoint[]>(() => {
     const isYtd = activeView.value === 'YTD';
-    const { usedByMonth, topUpKwhByMonth, costByMonth } = readingStats.value;
+    const { usedByMonth, topUpKwhByMonth, costByMonth, readingsByMonth } = readingStats.value;
 
     return monthsToInspect.value.map((cycle): MonthlyUsagePoint => {
         const [y, m] = cycle.split('-');
@@ -273,6 +290,7 @@ const chartData = computed<MonthlyUsagePoint[]>(() => {
             usedKwh: Number((usedByMonth.get(cycle) ?? 0).toFixed(1)),
             topUpKwh: Number((topUpKwhByMonth.get(cycle) ?? 0).toFixed(1)),
             costIdr: Math.round(costByMonth.get(cycle) ?? 0),
+            readingCount: readingsByMonth.get(cycle) ?? 0,
         };
     });
 });
@@ -285,6 +303,7 @@ const currentMonthPoint = computed<MonthlyUsagePoint>(() => {
             usedKwh: 0,
             topUpKwh: 0,
             costIdr: 0,
+            readingCount: 0,
         }
     );
 });
@@ -294,9 +313,9 @@ const maxVal = computed<number>(() => {
 
     for (let i = 0; i < points.length; i++) {
         const point = points[i];
-        if (point && point.usedKwh > highest) {
-            highest = point.usedKwh;
-        }
+        if (!point) continue;
+        if (point.usedKwh > highest) highest = point.usedKwh;
+        if (point.topUpKwh > highest) highest = point.topUpKwh;
     }
 
     if (highest <= 0) return 300;
@@ -320,20 +339,24 @@ const bars = computed<BarItem[]>(() => {
 
     const max = maxVal.value;
     const stepX = chartPlotWidth / len;
-    const barWidth = Math.min(28, Math.max(12, stepX * 0.4));
+    const barWidth = Math.min(20, Math.max(6, (stepX * 0.58 - BAR_GAP) / 2));
 
     return points.map((d, i): BarItem => {
         const centerX = PADDING_LEFT + i * stepX + stepX / 2;
-        const norm = max > 0 ? d.usedKwh / max : 0;
-        const barHeight = Math.max(0, norm * chartPlotHeight);
-        const barY = PADDING_TOP + chartPlotHeight - barHeight;
+        const usedNorm = max > 0 ? d.usedKwh / max : 0;
+        const topUpNorm = max > 0 ? d.topUpKwh / max : 0;
+        const usedBarHeight = Math.max(0, usedNorm * chartPlotHeight);
+        const topUpBarHeight = Math.max(0, topUpNorm * chartPlotHeight);
 
         return {
             ...d,
             centerX,
-            barX: centerX - barWidth / 2,
-            barY,
-            barHeight,
+            usedBarX: centerX - BAR_GAP / 2 - barWidth,
+            usedBarY: PADDING_TOP + chartPlotHeight - usedBarHeight,
+            usedBarHeight,
+            topUpBarX: centerX + BAR_GAP / 2,
+            topUpBarY: PADDING_TOP + chartPlotHeight - topUpBarHeight,
+            topUpBarHeight,
             barWidth,
             stepX,
             triggerX: PADDING_LEFT + i * stepX,
@@ -392,6 +415,10 @@ function distributeUsageAcrossMonths(
         cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
 }
+function formatNetKwh(bar: MonthlyUsagePoint): string {
+    const net = Number((bar.topUpKwh - bar.usedKwh).toFixed(1));
+    return net > 0 ? `+${net} kWh` : `${net} kWh`;
+}
 function setActiveTab(tab: 'chart' | 'log'): void {
     activeTab.value = tab;
     hoveredIndex.value = null;
@@ -399,9 +426,6 @@ function setActiveTab(tab: 'chart' | 'log'): void {
 function setActiveView(view: '6M' | 'YTD'): void {
     activeView.value = view;
     hoveredIndex.value = null;
-}
-function closeTopUpModal(): void {
-    isModalOpen.value = false;
 }
 </script>
 
@@ -475,6 +499,24 @@ function closeTopUpModal(): void {
                         1Y
                     </button>
                 </div>
+
+                <div
+                    v-else
+                    class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
+                    <button
+                        v-for="opt in LOG_FILTER_OPTIONS"
+                        :key="opt.value"
+                        type="button"
+                        class="cursor-pointer rounded-xs px-2 py-1.5 transition"
+                        :class="
+                            logFilter === opt.value
+                                ? 'bg-mist-800 text-amber-300 shadow-sm'
+                                : 'text-mist-400 hover:text-mist-200'
+                        "
+                        @click="logFilter = opt.value">
+                        {{ opt.label }}
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -482,7 +524,7 @@ function closeTopUpModal(): void {
             v-if="activeTab === 'chart'"
             class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
-            <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
+            <div class="flex shrink-0 flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
                     <div class="flex items-center gap-1.5 font-mono text-base font-semibold">
                         <Zap class="text-amber-400" />
@@ -499,25 +541,45 @@ function closeTopUpModal(): void {
                     </p>
                 </div>
 
-                <div
-                    v-if="latestEvent"
-                    class="text-right font-mono text-xs text-mist-400">
-                    <div>
-                        Latest:
-                        <span class="text-mist-200">
+                <div class="flex flex-col items-end gap-1">
+                    <div
+                        v-if="latestEvent"
+                        class="text-right font-mono text-xs text-mist-400">
+                        <div>
+                            Latest:
+                            <span class="text-mist-200">
+                                {{
+                                    readingStats.latestKnownBalance !== null
+                                        ? `${readingStats.latestKnownBalance} kWh`
+                                        : `+${latestEvent.addedKwh} kWh`
+                                }}
+                            </span>
+                        </div>
+                        <div class="text-[11px] text-mist-500">
                             {{
-                                readingStats.latestKnownBalance !== null
-                                    ? `${readingStats.latestKnownBalance} kWh`
-                                    : `+${latestEvent.addedKwh} kWh`
+                                formatDate(latestEvent.date, {
+                                    shortMonth: true,
+                                    includeYear: true,
+                                })
                             }}
-                        </span>
+                            &bull;
+                            {{
+                                latestEvent.kind === 'topup'
+                                    ? `+${latestEvent.addedKwh} kWh`
+                                    : 'Check'
+                            }}
+                        </div>
                     </div>
-                    <div class="text-[11px] text-mist-500">
-                        {{ formatDate(latestEvent.date, { shortMonth: true, includeYear: true }) }}
-                        &bull;
-                        {{
-                            latestEvent.kind === 'topup' ? `+${latestEvent.addedKwh} kWh` : 'Check'
-                        }}
+
+                    <div class="flex items-center gap-3 text-[11px] text-mist-400 select-none">
+                        <span class="flex items-center gap-1.5">
+                            <span class="h-2 w-2 rounded-xs bg-amber-400/85" />
+                            Usage
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="h-2 w-2 rounded-xs bg-yellow-400/25" />
+                            Top-up
+                        </span>
                     </div>
                 </div>
             </div>
@@ -545,10 +607,14 @@ function closeTopUpModal(): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-2 z-30 min-w-44 space-y-1.5 rounded-md border border-mist-800 bg-mist-950/95 px-3 py-2 text-xs whitespace-nowrap shadow-xl backdrop-blur-md">
-                        <div
-                            class="border-b border-mist-800/80 pb-1 text-[11px] font-medium text-mist-400">
-                            {{ bars[hoveredIndex]!.tooltipLabel }}
+                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        <div class="flex justify-between gap-3">
+                            <span class="font-medium text-mist-300">
+                                {{ bars[hoveredIndex]!.tooltipLabel }}
+                            </span>
+                            <span class="font-mono text-[10px] text-mist-500">
+                                {{ pluralize(bars[hoveredIndex]!.readingCount, 'checkout') }}
+                            </span>
                         </div>
 
                         <div class="space-y-1 font-mono text-[11px]">
@@ -563,15 +629,32 @@ function closeTopUpModal(): void {
                             </div>
 
                             <div class="flex items-center justify-between gap-4">
-                                <span class="font-sans text-mist-400">Top-up</span>
-                                <span class="text-mist-300">
+                                <span class="flex items-center gap-1.5 font-sans text-mist-400">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-yellow-400" />
+                                    Top-up
+                                </span>
+                                <span class="text-yellow-300">
                                     +{{ bars[hoveredIndex]!.topUpKwh }} kWh
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="font-sans text-mist-400">Net</span>
+                                <span
+                                    :class="
+                                        bars[hoveredIndex]!.topUpKwh -
+                                            bars[hoveredIndex]!.usedKwh >=
+                                        0
+                                            ? 'text-yellow-400'
+                                            : 'text-rose-400'
+                                    ">
+                                    {{ formatNetKwh(bars[hoveredIndex]!) }}
                                 </span>
                             </div>
 
                             <div
                                 class="flex items-center justify-between gap-4 border-t border-mist-800/80 pt-1">
-                                <span class="font-sans text-mist-400">Cost</span>
+                                <span class="font-sans text-mist-400">Top-up Cost</span>
                                 <span class="font-semibold text-mist-100">
                                     {{ formatIDR(bars[hoveredIndex]!.costIdr) }}
                                 </span>
@@ -593,7 +676,8 @@ function closeTopUpModal(): void {
                                     :x2="SVG_WIDTH"
                                     :y2="tick.y"
                                     class="stroke-mist-800/60"
-                                    stroke-width="1" />
+                                    stroke-width="1"
+                                    vector-effect="non-scaling-stroke" />
                             </g>
 
                             <g
@@ -605,22 +689,29 @@ function closeTopUpModal(): void {
                                     :y1="PADDING_TOP"
                                     :x2="bar.centerX"
                                     :y2="PADDING_TOP + chartPlotHeight"
-                                    class="stroke-amber-400/40"
+                                    class="stroke-mist-500/50"
                                     stroke-width="1"
-                                    stroke-dasharray="2 2" />
+                                    stroke-dasharray="2 2"
+                                    vector-effect="non-scaling-stroke" />
 
                                 <rect
-                                    :x="bar.barX"
-                                    :y="bar.barY"
+                                    :x="bar.usedBarX"
+                                    :y="bar.usedBarY"
                                     :width="bar.barWidth"
-                                    :height="bar.barHeight"
+                                    :height="bar.usedBarHeight"
                                     rx="2"
                                     class="transition-all duration-200"
                                     :class="
-                                        hoveredIndex === idx
-                                            ? 'fill-amber-300'
-                                            : 'fill-amber-400/75'
+                                        hoveredIndex === idx ? 'fill-amber-300' : 'fill-amber-400'
                                     " />
+
+                                <rect
+                                    :x="bar.topUpBarX"
+                                    :y="bar.topUpBarY"
+                                    :width="bar.barWidth"
+                                    :height="bar.topUpBarHeight"
+                                    rx="2"
+                                    class="fill-yellow-400/25" />
 
                                 <rect
                                     :x="bar.triggerX"
@@ -655,34 +746,34 @@ function closeTopUpModal(): void {
             v-else
             class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
             <div
-                v-if="readingStats.rows.length === 0"
+                v-if="filteredLogRows.length === 0"
                 class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
                 <ListX :size="24" />
-                <p>No meter readings or top-ups logged for {{ propertyId }}.</p>
+                <p>No matching PLN readings or top-ups for {{ propertyId }}.</p>
             </div>
             <table
                 v-else
-                class="w-full min-w-120 table-fixed border-collapse text-left text-sm text-mist-200">
+                class="w-full min-w-120 table-fixed border-collapse text-left text-xs text-mist-200">
                 <thead
                     class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
                     <tr>
-                        <th class="w-34 px-3 py-2.5">Date</th>
+                        <th class="w-30 px-3 py-2.5">Date</th>
                         <th class="px-3 py-2.5">Event / Guest</th>
                         <th class="w-24 px-3 py-2.5 text-right">Meter</th>
-                        <th class="w-28 px-3 py-2.5 text-right">Used</th>
+                        <th class="w-32 px-3 py-2.5 text-right">Delta</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-mist-800/60">
                     <tr
-                        v-for="row in readingStats.rows"
+                        v-for="row in filteredLogRows"
                         :key="row.id"
                         class="hover:bg-mist-800/40">
-                        <td class="px-4 py-2 font-mono text-xs text-mist-400">
+                        <td class="px-3 py-2 font-mono text-mist-400">
                             {{ formatDate(row.date, { shortMonth: true, includeYear: true }) }}
                         </td>
-                        <td class="truncate px-4 py-2">
+                        <td class="truncate px-3 py-2">
                             <template v-if="row.kind === 'topup'">
-                                <span class="font-medium text-amber-300">Top-up</span>
+                                <span class="font-medium text-yellow-300">Top-up</span>
                                 <span
                                     v-if="row.notes"
                                     class="ml-1.5 text-mist-400">
@@ -700,29 +791,37 @@ function closeTopUpModal(): void {
                                 </span>
                             </template>
                         </td>
-                        <td class="px-4 py-2 text-right font-mono text-xs text-mist-300">
+                        <td class="px-3 py-2 text-right font-mono text-mist-300">
                             {{ row.readingKwh !== null ? `${row.readingKwh} kWh` : '—' }}
                         </td>
-                        <td class="px-4 py-2 text-right font-mono">
-                            <div v-if="row.usedKwh !== null">
-                                <span class="text-xs font-semibold text-amber-300">
-                                    {{ row.usedKwh }} kWh
+                        <td class="px-3 py-2 text-right font-mono">
+                            <template v-if="row.kind === 'topup'">
+                                <span class="font-semibold text-yellow-300">
+                                    +{{ row.addedKwh }} kWh
+                                </span>
+                                <span class="block text-[10px] text-mist-500">
+                                    {{ formatIDR(row.costIdr) }}
+                                </span>
+                                <span
+                                    v-if="row.usedKwh !== null"
+                                    class="block text-[10px] text-amber-400/90">
+                                    -{{ row.usedKwh }} kWh used
+                                </span>
+                            </template>
+                            <template v-else-if="row.usedKwh !== null">
+                                <span class="font-semibold text-amber-300">
+                                    -{{ row.usedKwh }} kWh
                                 </span>
                                 <span
                                     v-if="row.estCostIdr !== null"
                                     class="block text-[10px] text-mist-500">
                                     {{ formatIDR(row.estCostIdr) }}
                                 </span>
-                            </div>
+                            </template>
                             <span
                                 v-else
                                 class="text-mist-500">
-                                <span class="text-xs font-semibold text-amber-300">
-                                    + {{ row.addedKwh }} kWh
-                                </span>
-                                <span class="block text-[10px] text-mist-500">
-                                    {{ formatIDR(row.costIdr) }}
-                                </span>
+                                Baseline
                             </span>
                         </td>
                     </tr>
