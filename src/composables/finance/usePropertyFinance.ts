@@ -4,7 +4,7 @@ import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { normalizeDate } from '@/utils/date';
 import {
-    REGEX_MHJ_BOOKING,
+    extractBookingIdFromNotes,
     getPreviousMonthStr,
     sortNewestFirst,
     calculateGrowthPct,
@@ -124,14 +124,10 @@ export function usePropertyFinance(
             const item = list[i];
             if (!item) continue;
 
-            const taggedId =
-                item.bookingId?.trim() || REGEX_MHJ_BOOKING.exec(item.notes || '')?.[1]?.trim();
-
-            if (taggedId) {
-                recordedIds.add(taggedId);
-            }
+            const taggedId = item.bookingId?.trim() || extractBookingIdFromNotes(item.notes);
 
             if (item.type === 'income' && taggedId) {
+                recordedIds.add(taggedId);
                 const liveBooking = liveMap.get(taggedId);
                 if (liveBooking) {
                     if (liveBooking.status === 'Unavailable') continue;
@@ -321,7 +317,9 @@ export function usePropertyFinance(
         const prevMonth = getPreviousMonthStr(targetMonth);
         const currBucket = byMonth.get(targetMonth)?.get(propertyId);
         const prevBucket = byMonth.get(prevMonth)?.get(propertyId);
-        const annualBucket = annualBucketsByYear.value.get(targetMonth.slice(0, 4))?.get(propertyId);
+        const annualBucket = annualBucketsByYear.value
+            .get(targetMonth.slice(0, 4))
+            ?.get(propertyId);
 
         if (!currBucket && !prevBucket && !annualBucket) {
             return EMPTY_PROPERTY_METRICS;

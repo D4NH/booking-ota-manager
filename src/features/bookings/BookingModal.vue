@@ -169,7 +169,6 @@ function handleSubmit(): void {
         status: form.value.status,
         notes: form.value.notes?.trim(),
     });
-    closeModal();
 }
 </script>
 

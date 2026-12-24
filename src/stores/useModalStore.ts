@@ -15,6 +15,7 @@ export const useModalStore = defineStore('modal', () => {
 
     const isTransferModalOpen = ref(false);
     const transferPrefill = ref<Partial<Omit<OwnerTransfer, 'id'>> | null>(null);
+    const transferBookingToComplete = ref<Booking | null>(null);
 
     function openBookingModal(options?: {
         booking?: Booking | null;
@@ -45,12 +46,17 @@ export const useModalStore = defineStore('modal', () => {
         isPropertyModalOpen.value = false;
     }
 
-    function openTransferModal(prefill?: Partial<Omit<OwnerTransfer, 'id'>> | null): void {
+    function openTransferModal(
+        prefill?: Partial<Omit<OwnerTransfer, 'id'>> | null,
+        bookingToComplete?: Booking | null
+    ): void {
         transferPrefill.value = prefill ?? null;
+        transferBookingToComplete.value = bookingToComplete ?? null;
         isTransferModalOpen.value = true;
     }
     function closeTransferModal(): void {
         transferPrefill.value = null;
+        transferBookingToComplete.value = null;
         isTransferModalOpen.value = false;
     }
 
@@ -63,6 +69,7 @@ export const useModalStore = defineStore('modal', () => {
         propertyToEdit,
         isTransferModalOpen,
         transferPrefill,
+        transferBookingToComplete,
         openBookingModal,
         closeBookingModal,
         openPropertyModal,

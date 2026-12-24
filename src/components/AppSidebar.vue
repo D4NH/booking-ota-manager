@@ -21,12 +21,13 @@ import { useBookingSync } from '@/composables/useBookingSync';
 import { getPropertyStyle } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useModalStore } from '@/stores/useModalStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { Booking, StagedBooking } from '@/types/booking';
 import type { NavItem } from '@/types/navigation';
 import { getCurrentDate, parseISODate } from '@/utils/date';
-import { calculateOwnerPayout } from '@/utils/finance';
+import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 
 import SyncSection from '@/components/SyncSection.vue';
 import NotificationsDrawer from '@/components/NotificationsDrawer.vue';
@@ -43,6 +44,7 @@ const stagingSpreadsheetId = (import.meta.env.VITE_STAGING_SPREADSHEET_ID as str
 
 const bookingStore = useBookingStore();
 const { bookings } = storeToRefs(bookingStore);
+const financeStore = useFinanceStore();
 const modalStore = useModalStore();
 const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
@@ -118,19 +120,26 @@ function handleEditBooking(booking: Booking): void {
     modalStore.openBookingModal({ booking });
 }
 async function handleInstantComplete(booking: Booking): Promise<void> {
-    const ok = await markBookingComplete(booking);
-    if (!ok) return;
-
     const ownerAmount = booking.ownerPayout ?? calculateOwnerPayout(booking.payout);
-    if (ownerAmount <= 0) return;
+    if (
+        booking.listing === 'Unavailable' ||
+        ownerAmount <= 0 ||
+        hasOwnerPayoutForBooking(financeStore.sheetPropertyFinances, booking.bookingId)
+    ) {
+        await markBookingComplete(booking);
+        return;
+    }
 
-    modalStore.openTransferModal({
-        sourcePropertyId: booking.propertyId,
-        targetAccount: 'Split',
-        amount: ownerAmount,
-        date: getCurrentDate(),
-        notes: `[MHJ-BOOKING: ${booking.bookingId}] ${booking.guestName} (${booking.listing})`,
-    });
+    modalStore.openTransferModal(
+        {
+            sourcePropertyId: booking.propertyId,
+            targetAccount: 'Split',
+            amount: ownerAmount,
+            date: getCurrentDate(),
+            notes: booking.bookingId,
+        },
+        booking
+    );
 }
 function isLinkActive(path: string): boolean {
     if (path === '/') return route.path === '/';

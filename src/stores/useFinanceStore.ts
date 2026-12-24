@@ -6,7 +6,14 @@ import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyFinance } from '@/composables/finance/usePropertyFinance';
 import { usePersonalFinance } from '@/composables/finance/usePersonalFinance';
 import { getCurrentMonth, normalizeDate } from '@/utils/date';
-import { capitalize, getPreviousMonthStr, isDateInMonth, sortNewestFirst } from '@/utils/finance';
+import {
+    REGEX_MHJ_BOOKING,
+    capitalize,
+    extractBookingIdFromNotes,
+    getPreviousMonthStr,
+    isDateInMonth,
+    sortNewestFirst,
+} from '@/utils/finance';
 import {
     PERSONAL_OWNERS,
     ACCOUNT_OWNERS,
@@ -87,7 +94,6 @@ const EUR_IDR_RATE_KEY = 'app_eur_idr_rate';
 const EUR_IDR_TIME_KEY = 'app_eur_idr_time';
 const DEFAULT_EUR_IDR_RATE = 17_500;
 const REGEX_SBN_TAG = /SR022|SR021|ORI|SBN/i;
-const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
 const VALID_PERSONAL_OWNERS: ReadonlySet<PersonalOwner> = new Set(PERSONAL_OWNERS);
 const VALID_ACCOUNT_OWNERS: ReadonlySet<PersonalOwner | 'Shared'> = new Set(ACCOUNT_OWNERS);
 const VALID_TRANSFER_TARGETS: ReadonlySet<TransferTargetAccount> = new Set(
@@ -632,11 +638,10 @@ export const useFinanceStore = defineStore('finance', () => {
         const cleanDate = normalizeDate(payload.date);
         const sourceProperty = capitalize(payload.sourcePropertyId);
         const amount = Number(payload.amount);
-        const trimmedNotes = payload.notes?.trim() || '';
+        const trimmedNotes = (payload.notes || '').replace(REGEX_MHJ_BOOKING, '$1').trim();
         const createdAt = new Date().toISOString();
-        const targetNote = [`Payout from ${sourceProperty}`, trimmedNotes]
-            .filter(Boolean)
-            .join(' - ');
+        const noteSuffix = trimmedNotes ? ` - ${trimmedNotes}` : '';
+        const targetNote = `Payout from ${sourceProperty}${noteSuffix}`;
 
         if (payload.targetAccount === 'Split') {
             const owners: PersonalOwner[] = ['Danh Nguyen', 'Citra Ayu Wardani'];
@@ -652,6 +657,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 newPropEntries.push({
                     id: outflowId,
                     propertyId: payload.sourcePropertyId,
+                    bookingId: extractBookingIdFromNotes(noteText),
                     type: 'expense',
                     category: 'Owner Payout Outflow',
                     amount,
@@ -725,6 +731,7 @@ export const useFinanceStore = defineStore('finance', () => {
         const newPropEntry: PropertyFinance = {
             id: outflowId,
             propertyId: payload.sourcePropertyId,
+            bookingId: extractBookingIdFromNotes(noteText),
             type: 'expense',
             category: 'Owner Payout Outflow',
             amount,
@@ -829,16 +836,23 @@ export const useFinanceStore = defineStore('finance', () => {
             const ownerMatch = targetItem.notes.match(
                 /Payout to (Danh Nguyen|Citra Ayu Wardani|Shared)/i
             );
+            const matchByTarget = (row: {
+                date: string;
+                type: string;
+                amount: number;
+                notes: string;
+            }): boolean => {
+                if (row.type !== 'income') return false;
+                if (targetItem.bookingId) {
+                    return row.notes.includes(targetItem.bookingId);
+                }
+                return row.date === targetDate && Math.abs(Number(row.amount) - targetAmount) < 100;
+            };
             const recipient = targetItem.targetAccount || ownerMatch?.[1] || null;
             if (!recipient) return;
 
             if (recipient === 'Shared') {
-                const matchingShared = sharedFinances.value.find(
-                    (s) =>
-                        s.date === targetDate &&
-                        s.type === 'income' &&
-                        Math.abs(Number(s.amount) - targetAmount) < 100
-                );
+                const matchingShared = sharedFinances.value.find(matchByTarget);
                 if (matchingShared) {
                     await deleteSheetRowById(
                         SPREADSHEET_ID,
@@ -852,11 +866,7 @@ export const useFinanceStore = defineStore('finance', () => {
                 }
             } else {
                 const matchingPersonal = personalFinances.value.find(
-                    (p) =>
-                        p.owner === recipient &&
-                        p.date === targetDate &&
-                        p.type === 'income' &&
-                        Math.abs(Number(p.amount) - targetAmount) < 100
+                    (p) => p.owner === recipient && matchByTarget(p)
                 );
                 if (matchingPersonal) {
                     await deleteSheetRowById(
@@ -1269,12 +1279,11 @@ export const useFinanceStore = defineStore('finance', () => {
                     const rawAmount = String(r[4] ?? '').replace(/[^0-9.-]+/g, '');
                     const amount = Number(rawAmount) || 0;
                     const notes = String(r[6] || '').trim();
-                    const bookingMatch = REGEX_MHJ_BOOKING.exec(notes);
 
                     return {
                         id,
                         propertyId: String(r[1] || '').trim(),
-                        bookingId: bookingMatch ? bookingMatch[1]?.trim() : undefined,
+                        bookingId: extractBookingIdFromNotes(notes),
                         type,
                         category: String(r[3] || '').trim(),
                         amount,

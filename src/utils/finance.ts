@@ -1,7 +1,43 @@
 import { normalizeDate } from '@/utils/date';
 
-export const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
 export const REGEX_SAVINGS_TAG = /\[(BCA|Bank Jago|Jago|Blu by BCA|Seabank|Mandiri|Bibit)\]/i;
+export const REGEX_MHJ_BOOKING = /\[MHJ-BOOKING:\s*([^\]]+)\]/;
+const REGEX_PAYOUT_BOOKING_ID = /^Payout (?:to|from) .+?\s+-\s+(\S+)$/i;
+
+export function extractBookingIdFromNotes(notes?: string): string | undefined {
+    const trimmed = notes?.trim();
+    if (!trimmed) return undefined;
+
+    const taggedMatch = REGEX_MHJ_BOOKING.exec(trimmed);
+    if (taggedMatch?.[1]) return taggedMatch[1].trim();
+
+    const payoutMatch = REGEX_PAYOUT_BOOKING_ID.exec(trimmed);
+    if (payoutMatch?.[1]) return payoutMatch[1].trim();
+
+    return undefined;
+}
+
+export function stripBookingIdFromNote(notes?: string): string {
+    const trimmed = notes?.trim() || '';
+    if (!trimmed) return '';
+    if (/^Payout from\s+/i.test(trimmed)) {
+        return trimmed.split(' - ')[0]!.trim();
+    }
+    return trimmed;
+}
+
+export function hasOwnerPayoutForBooking(
+    transactions: readonly { category: string; bookingId?: string; notes: string }[],
+    bookingId?: string
+): boolean {
+    const cleanId = bookingId?.trim();
+    if (!cleanId) return false;
+    return transactions.some(
+        (t) =>
+            t.category === 'Owner Payout Outflow' &&
+            (t.bookingId === cleanId || t.notes.includes(cleanId))
+    );
+}
 
 const TYPE_SORT_ORDER: Record<string, number> = {
     income: 0,

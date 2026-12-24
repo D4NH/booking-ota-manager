@@ -12,6 +12,7 @@ import type {
     SharedFinance,
 } from '@/types/finance';
 import { formatDate } from '@/utils/date';
+import { stripBookingIdFromNote } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -328,7 +329,7 @@ function handleCloseModal(): void {
                                     class="mr-1 font-semibold text-amber-400">
                                     [{{ item.goldWeightGrams }}g]
                                 </span>
-                                <TransactionNote :notes="item.notes" />
+                                <TransactionNote :notes="stripBookingIdFromNote(item.notes)" />
                             </div>
                         </td>
                         <td class="px-4 py-2.5 text-right font-mono text-xs font-medium">

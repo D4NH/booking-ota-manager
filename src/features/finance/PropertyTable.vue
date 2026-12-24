@@ -19,7 +19,7 @@ import { useModalStore } from '@/stores/useModalStore';
 import type { PropertyFinance } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatDate } from '@/utils/date';
-import { calculateOwnerPayout } from '@/utils/finance';
+import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
@@ -65,9 +65,6 @@ const pageSize = ref<number>(10);
 const hasCustomPageSize = ref<boolean>(false);
 
 const defaultPageSize = computed<number>(() => (height.value > TALL_VIEWPORT_HEIGHT_PX ? 20 : 10));
-const ownerPayoutOutflows = computed<PropertyFinance[]>(() =>
-    sheetPropertyFinances.value.filter((t) => t.category === 'Owner Payout Outflow')
-);
 const scopedPropertyFinances = computed<PropertyFinance[]>(() => {
     const list = filteredPropertyFinances.value || [];
     if (propertyId === 'all') return list;
@@ -124,12 +121,6 @@ function openEditModal(item: PropertyFinance): void {
     editingItem.value = item;
     isModalOpen.value = true;
 }
-function getCompletedPayout(item: PropertyFinance): PropertyFinance | undefined {
-    const bookingId = item.bookingId?.trim();
-    if (!bookingId) return undefined;
-
-    return ownerPayoutOutflows.value.find((t) => t.notes.includes(bookingId));
-}
 function openDexieTransferModal(item: PropertyFinance): void {
     const ownerCut = calculateOwnerPayout(Number(item.amount) || 0);
     const bookingId = item.bookingId?.trim();
@@ -139,7 +130,7 @@ function openDexieTransferModal(item: PropertyFinance): void {
         targetAccount: 'Split',
         amount: ownerCut,
         date: item.date,
-        notes: bookingId ? `[MHJ-BOOKING: ${bookingId}]` : undefined,
+        notes: bookingId,
     });
 }
 function handleCloseModal(): void {
@@ -290,7 +281,12 @@ function handleCloseModal(): void {
                                 v-else
                                 class="flex items-center justify-end">
                                 <span
-                                    v-if="getCompletedPayout(item)"
+                                    v-if="
+                                        hasOwnerPayoutForBooking(
+                                            sheetPropertyFinances,
+                                            item.bookingId
+                                        )
+                                    "
                                     class="inline-flex items-center gap-1 rounded-xs bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
                                     <Check class="h-3 w-3" />
                                     PAID

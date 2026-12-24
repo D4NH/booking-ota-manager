@@ -2,12 +2,14 @@
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Coins, X } from '@lucide/vue';
+import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
-import { getCurrentDate } from '@/utils/date';
+import type { Booking } from '@/types/booking';
 import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
+import { getCurrentDate } from '@/utils/date';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
@@ -21,6 +23,7 @@ interface DropdownOption<T = string> {
 
 interface Props {
     initialTransfer?: Partial<Omit<OwnerTransfer, 'id'>> | null;
+    bookingToComplete?: Booking | null;
 }
 
 const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
@@ -30,7 +33,8 @@ const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
 ];
 
-const { initialTransfer = null } = defineProps<Props>();
+const { initialTransfer = null, bookingToComplete = null } = defineProps<Props>();
+
 const emit = defineEmits<{
     closed: [];
 }>();
@@ -40,6 +44,7 @@ const financeStore = useFinanceStore();
 const propertyStore = usePropertyStore();
 const { isLoading } = storeToRefs(financeStore);
 const { sortedProperties } = storeToRefs(propertyStore);
+const { markBookingComplete } = useBookingSync();
 const { executeOwnerTransfer } = useFinanceSync();
 useEscapeKey(closeModal, {
     enabled: isOpen,
@@ -105,6 +110,9 @@ async function handleTransfer(): Promise<void> {
         });
 
         if (success) {
+            if (bookingToComplete && bookingToComplete.status !== 'Completed') {
+                await markBookingComplete(bookingToComplete);
+            }
             financeStore.selectedMonth = targetDate.slice(0, 7);
             amount.value = null;
             notes.value = '';
@@ -140,6 +148,14 @@ async function handleTransfer(): Promise<void> {
                 <p class="text-xs leading-relaxed text-mist-400">
                     Transfers create a 3-way record: An outflow under Property Ledger, an inflow
                     under the target ledger, and a permanent entry in the Transfers audit table.
+                </p>
+
+                <p
+                    v-if="bookingToComplete"
+                    class="rounded-md border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-xs text-lime-300">
+                    Booking <strong>{{ bookingToComplete.bookingId }}</strong> ({{
+                        bookingToComplete.guestName
+                    }}) will be marked <strong>Completed</strong> once this payout succeeds.
                 </p>
 
                 <form
