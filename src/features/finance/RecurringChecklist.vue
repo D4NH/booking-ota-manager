@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { BanknoteArrowDown, BanknoteArrowUp, Check, PiggyBank, X } from '@lucide/vue';
-import { useFinanceStore } from '@/stores/useFinanceStore';
+import { BanknoteArrowDown, BanknoteArrowUp, Check, PiggyBank } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { ProjectedRecurringItem, PersonalOwner } from '@/types/finance';
 import { formatDate, getCurrentDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
 
 import CardTitle from '@/components/CardTitle.vue';
 import AppButton from '@/components/ui/AppButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 
 interface Props {
@@ -29,6 +30,12 @@ const itemToSettle = ref<ProjectedRecurringItem | null>(null);
 const settleDate = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
+const isSettleVisible = computed<boolean>({
+    get: (): boolean => isSettleModalOpen.value && Boolean(itemToSettle.value),
+    set: (val: boolean): void => {
+        isSettleModalOpen.value = val;
+    },
+});
 const baseList = computed<ProjectedRecurringItem[]>(() => {
     const source: ProjectedRecurringItem[] = [
         ...monthlyProjectedIncome.value,
@@ -53,7 +60,7 @@ function openSettleModal(item: ProjectedRecurringItem): void {
     settleDate.value = getCurrentDate();
     isSettleModalOpen.value = true;
 }
-function closeSettleModal(): void {
+function handleSettleClosed(): void {
     itemToSettle.value = null;
     settleDate.value = '';
     isSettleModalOpen.value = false;
@@ -69,7 +76,7 @@ async function handleConfirmSettle(): Promise<void> {
         };
         const success = await settleRecurringCommitment(itemWithChosenDate);
         if (success) {
-            closeSettleModal();
+            handleSettleClosed();
         }
     } finally {
         isSubmitting.value = false;
@@ -111,12 +118,6 @@ async function handleConfirmSettle(): Promise<void> {
                     <div class="flex min-w-0 items-center gap-3">
                         <div
                             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist-800 text-xs font-semibold">
-                            <!-- <component
-                                :is="item.type === 'income' ? BanknoteArrowUp : BanknoteArrowDown"
-                                :class="
-                                    item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
-                                "
-                                :size="18" /> -->
                             <component
                                 :is="
                                     item.category.toLowerCase() === 'savings'
@@ -199,7 +200,7 @@ async function handleConfirmSettle(): Promise<void> {
 
             <div
                 v-if="visibleList.length === 0"
-                class="flex h-full flex-col items-center justify-center">
+                class="flex h-full flex-col items-center justify-center p-6 text-center">
                 <p class="mb-1 text-xs font-semibold text-lime-400">
                     {{
                         totalSettledCount > 0 && !showSettled
@@ -210,37 +211,28 @@ async function handleConfirmSettle(): Promise<void> {
                 <p class="text-[11px] text-mist-400">
                     {{
                         totalSettledCount > 0 && !showSettled
-                            ? 'Click "Show Settled" to inspect posted entries.'
+                            ? `Click "Show ${totalSettledCount} Completed" to inspect posted entries.`
                             : 'Add active templates in the Recurring_Templates sheet.'
                     }}
                 </p>
             </div>
         </div>
 
-        <div
-            v-if="isSettleModalOpen && itemToSettle"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-mist-950/75 backdrop-blur-sm">
+        <BaseModal
+            v-model="isSettleVisible"
+            size="lg"
+            :title="itemToSettle ? itemToSettle.type.replace('_', ' ') : ''"
+            :subtitle="
+                itemToSettle
+                    ? `Specify the settlement date for ${itemToSettle.category}.`
+                    : undefined
+            "
+            :busy="isSubmitting"
+            @closed="handleSettleClosed">
             <div
-                class="w-full max-w-lg animate-in space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
-                <div
-                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between border-b border-mist-800 bg-mist-950/60 p-4">
-                    <h2 class="text-base font-semibold capitalize">
-                        {{ itemToSettle.type }}
-                    </h2>
-                    <AppButton
-                        variant="icon"
-                        @click="isSettleModalOpen = !isSettleModalOpen">
-                        <template #icon>
-                            <X />
-                        </template>
-                    </AppButton>
-                </div>
-
-                <p class="mt-1 text-xs text-mist-400">
-                    Specify the settlement date for {{ itemToSettle.category }}.
-                </p>
-
-                <div class="mt-4 rounded-md border border-mist-800 bg-mist-950/60 p-3">
+                v-if="itemToSettle"
+                class="space-y-4 pt-1">
+                <div class="rounded-md border border-mist-800 bg-mist-950/60 p-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-mist-400">Amount</span>
                         <span
@@ -262,18 +254,20 @@ async function handleConfirmSettle(): Promise<void> {
                     </div>
                 </div>
 
-                <div class="mt-4">
-                    <DatePicker
-                        v-model="settleDate"
-                        :width="478"
-                        input-label="Date" />
-                </div>
+                <DatePicker
+                    v-model="settleDate"
+                    input-label="Date" />
+            </div>
 
-                <div class="mt-4 flex justify-end gap-2">
+            <template #footer="{ close }">
+                <div
+                    v-if="itemToSettle"
+                    class="flex justify-end gap-2">
                     <AppButton
                         label="Cancel"
                         variant="text"
-                        @click="closeSettleModal" />
+                        :disabled="isSubmitting"
+                        @click="close" />
                     <button
                         type="button"
                         :disabled="!settleDate || isSubmitting"
@@ -293,7 +287,7 @@ async function handleConfirmSettle(): Promise<void> {
                         }}
                     </button>
                 </div>
-            </div>
-        </div>
+            </template>
+        </BaseModal>
     </div>
 </template>

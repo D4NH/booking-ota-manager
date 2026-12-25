@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Trash, X } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
+import { Coins, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { getCurrentDate, getPreviousMonthName } from '@/utils/date';
@@ -20,9 +19,11 @@ import {
     type ActiveLoan,
     type SavingsCurrency,
 } from '@/types/finance';
+
 import AppButton from '@/components/ui/AppButton.vue';
-import SelectDropdown from '@/components/ui/SelectDropdown.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
+import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 import LoanDetailsCard from '@/features/finance/LoanDetailsCard.vue';
 
@@ -81,11 +82,6 @@ const emit = defineEmits<{
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
-useEscapeKey(closeModal, {
-    enabled: isOpen,
-    disabled: () => isSubmitting.value,
-});
-
 const financeStore = useFinanceStore();
 const {
     addPersonalTransaction,
@@ -109,6 +105,8 @@ const formNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
+const isBusy = computed<boolean>(() => isLoading.value || isSubmitting.value);
+const isValid = computed<boolean>(() => Number(formAmount.value) > 0 && Boolean(formDate.value));
 const isSavingsCategory = computed<boolean>(
     () => formCategory.value.trim().toLowerCase() === 'savings'
 );
@@ -188,6 +186,7 @@ const amountInputLabel = computed<string>(() => {
     return 'Amount';
 });
 const submitButtonLabel = computed<string>(() => {
+    if (isSubmitting.value) return 'Submitting...';
     if (isEditing.value) return 'Save Changes';
     if (!isLoanEntry.value) return 'Add Entry';
     if (formLoanMode.value === 'payback') return 'Record Payback';
@@ -318,14 +317,11 @@ function getDefaultLoanCounterparty(activeOwner: PersonalOwner | 'Shared'): Loan
 function getCreditcardAutoNote(): string {
     return `Debt ${getPreviousMonthName()}`;
 }
-function closeModal(): void {
-    isOpen.value = false;
+function handleClosed(): void {
     emit('closed');
 }
 async function submitRecord(): Promise<void> {
-    if (isSubmitting.value || !formAmount.value || formAmount.value <= 0 || !formDate.value) {
-        return;
-    }
+    if (isSubmitting.value || !isValid.value) return;
 
     isSubmitting.value = true;
     const resolvedCategory = formCategory.value.trim() || defaultCategory.value;
@@ -402,7 +398,8 @@ async function submitRecord(): Promise<void> {
         }
 
         if (success) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -411,175 +408,149 @@ async function submitRecord(): Promise<void> {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition
-            enter-active-class="transition ease-out duration-150"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition ease-in duration-100"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0">
+    <BaseModal
+        v-model="isOpen"
+        :title="`${isEditing ? 'Edit Entry for' : 'Add Entry for'} ${owner}`"
+        :busy="isBusy"
+        @closed="handleClosed">
+        <form
+            id="personal-transaction-form"
+            class="space-y-4 pt-1"
+            @submit.prevent="submitRecord">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SelectDropdown
+                    v-model="formType"
+                    input-label="Transaction Type"
+                    :disabled="isTypeDisabled"
+                    :options="availableEntryTypes" />
+                <SelectDropdown
+                    v-model="formCategory"
+                    input-label="Category"
+                    :options="availableCategories" />
+            </div>
+
             <div
-                v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="ml-1 text-base font-semibold">
-                            {{ isEditing ? 'Edit Entry for' : 'Add Entry for' }} {{ owner }}
-                        </h2>
-                        <AppButton
-                            variant="icon"
-                            @click="closeModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
+                v-if="isSavingsCategory"
+                class="space-y-2.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div class="min-w-0 flex-1">
+                        <SelectDropdown
+                            v-model="formSavingsInstitution"
+                            input-label="Destination Savings Account"
+                            :options="SAVINGS_INSTITUTION_OPTIONS" />
                     </div>
 
-                    <form
-                        class="space-y-4 text-xs"
-                        @submit.prevent="submitRecord">
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <SelectDropdown
-                                v-model="formType"
-                                input-label="Transaction Type"
-                                :disabled="isTypeDisabled"
-                                :options="availableEntryTypes" />
-                            <SelectDropdown
-                                v-model="formCategory"
-                                input-label="Category"
-                                :options="availableCategories" />
-                        </div>
-
+                    <div class="relative z-10 shrink-0">
+                        <span class="mb-1 block text-xs font-medium text-mist-400"> Currency </span>
                         <div
-                            v-if="isSavingsCategory"
-                            class="space-y-2.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
-                            <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
-                                <div class="min-w-0 flex-1">
-                                    <SelectDropdown
-                                        v-model="formSavingsInstitution"
-                                        input-label="Destination Savings Account"
-                                        :options="SAVINGS_INSTITUTION_OPTIONS" />
-                                </div>
-
-                                <div class="relative z-10 shrink-0">
-                                    <span class="mb-1 block text-xs font-medium text-mist-400">
-                                        Currency
-                                    </span>
-                                    <div
-                                        class="flex h-8.5 items-center rounded-md border border-mist-800 bg-mist-900 p-0.5 select-none">
-                                        <button
-                                            v-for="curr in CURRENCY_OPTIONS"
-                                            :key="curr"
-                                            type="button"
-                                            class="cursor-pointer rounded-xs px-3 py-1 font-mono text-xs font-semibold transition"
-                                            :class="
-                                                formSavingsCurrency === curr
-                                                    ? 'bg-mist-800 text-blue-400 shadow-sm'
-                                                    : 'text-mist-400 hover:text-mist-200'
-                                            "
-                                            @click="setSavingsCurrency(curr)">
-                                            {{ curr }}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <p class="font-mono text-[11px] text-mist-400">
-                                Inflows automatically update your Savings breakdown in
-                                <span class="font-semibold text-mist-200">
-                                    {{ formSavingsCurrency }}
-                                </span>
-                            </p>
+                            class="flex h-8.5 items-center rounded-md border border-mist-800 bg-mist-900 p-0.5 select-none">
+                            <button
+                                v-for="curr in CURRENCY_OPTIONS"
+                                :key="curr"
+                                type="button"
+                                class="cursor-pointer rounded-xs px-3 py-1 font-mono text-xs font-semibold transition"
+                                :class="
+                                    formSavingsCurrency === curr
+                                        ? 'bg-mist-800 text-blue-400 shadow-sm'
+                                        : 'text-mist-400 hover:text-mist-200'
+                                "
+                                @click="setSavingsCurrency(curr)">
+                                {{ curr }}
+                            </button>
                         </div>
+                    </div>
+                </div>
 
-                        <LoanDetailsCard
-                            v-if="isLoanEntry"
-                            v-model:mode="formLoanMode"
-                            v-model:counterparty-id="formLoanCounterparty"
-                            v-model:selected-loan-id="formSelectedLoanKey"
-                            :active-loans="mappedActiveLoans"
-                            :counterparties="loanCounterpartyList" />
+                <p class="font-mono text-[11px] text-mist-400">
+                    Inflows automatically update your Savings breakdown in
+                    <span class="font-semibold text-mist-200">
+                        {{ formSavingsCurrency }}
+                    </span>
+                </p>
+            </div>
 
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <DatePicker
-                                v-model="formDate"
-                                select-today-by-default
-                                input-label="Date" />
-                            <div>
-                                <TextInput
-                                    id="personalAmount"
-                                    v-model.number="formAmount"
-                                    :input-label="amountInputLabel"
-                                    type="number"
-                                    :step="isEurSavings ? 'any' : undefined"
-                                    :decimal-comma="isEurSavings"
-                                    min="0.01"
-                                    :placeholder="isEurSavings ? '100,00' : '100.000'"
-                                    required>
-                                    <template #icon>
-                                        <Coins />
-                                    </template>
-                                </TextInput>
-                                <p
-                                    v-if="isEurSavings && eurPreviewIdr > 0"
-                                    class="mt-1 font-mono text-[11px] text-blue-400">
-                                    ≈ {{ formatIDR(eurPreviewIdr) }}
-                                    <span class="text-mist-500">
-                                        ({{ formatIDR(eurToIdrRate) }}/EUR)
-                                    </span>
-                                </p>
-                            </div>
-                        </div>
+            <LoanDetailsCard
+                v-if="isLoanEntry"
+                v-model:mode="formLoanMode"
+                v-model:counterparty-id="formLoanCounterparty"
+                v-model:selected-loan-id="formSelectedLoanKey"
+                :active-loans="mappedActiveLoans"
+                :counterparties="loanCounterpartyList" />
 
-                        <TextInput
-                            id="personalNotes"
-                            v-model.trim="formNotes"
-                            input-label="Notes"
-                            type="text"
-                            placeholder="Description, reference..." />
-
-                        <div
-                            class="flex gap-3"
-                            :class="isEditing ? 'justify-between' : 'justify-end'">
-                            <AppButton
-                                v-if="isEditing && itemToEdit"
-                                label="Delete entry"
-                                variant="text"
-                                color="rose"
-                                class="-ml-2"
-                                @click="emit('delete-item', itemToEdit)">
-                                <template #icon>
-                                    <Trash />
-                                </template>
-                            </AppButton>
-
-                            <div class="flex justify-end gap-2">
-                                <AppButton
-                                    label="Cancel"
-                                    variant="text"
-                                    @click="closeModal" />
-                                <AppButton
-                                    type="submit"
-                                    :disabled="
-                                        isLoading || isSubmitting || !(Number(formAmount) > 0)
-                                    "
-                                    :label="submitButtonLabel">
-                                    <template
-                                        v-if="isSubmitting"
-                                        #icon>
-                                        <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                                    </template>
-                                    <span v-if="isSubmitting">Submitting..</span>
-                                </AppButton>
-                            </div>
-                        </div>
-                    </form>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DatePicker
+                    v-model="formDate"
+                    select-today-by-default
+                    input-label="Date" />
+                <div>
+                    <TextInput
+                        id="personalAmount"
+                        v-model.number="formAmount"
+                        :input-label="amountInputLabel"
+                        type="number"
+                        :step="isEurSavings ? 'any' : undefined"
+                        :decimal-comma="isEurSavings"
+                        min="0.01"
+                        :placeholder="isEurSavings ? '100,00' : '100000'"
+                        required>
+                        <template #icon>
+                            <Coins />
+                        </template>
+                    </TextInput>
+                    <p
+                        v-if="isEurSavings && eurPreviewIdr > 0"
+                        class="mt-1 font-mono text-[11px] text-blue-400">
+                        ≈ {{ formatIDR(eurPreviewIdr) }}
+                        <span class="text-mist-500"> ({{ formatIDR(eurToIdrRate) }}/EUR) </span>
+                    </p>
                 </div>
             </div>
-        </transition>
-    </Teleport>
+
+            <TextInput
+                id="personalNotes"
+                v-model.trim="formNotes"
+                input-label="Notes"
+                type="text"
+                placeholder="Description, reference..." />
+        </form>
+
+        <template #footer="{ close }">
+            <div
+                class="flex items-center gap-3"
+                :class="isEditing ? 'justify-between' : 'justify-end'">
+                <AppButton
+                    v-if="isEditing && itemToEdit"
+                    label="Delete entry"
+                    variant="text"
+                    color="rose"
+                    class="-ml-2"
+                    :disabled="isBusy"
+                    @click="emit('delete-item', itemToEdit)">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
+
+                <div class="flex items-center gap-2">
+                    <AppButton
+                        label="Cancel"
+                        variant="text"
+                        :disabled="isBusy"
+                        @click="close" />
+                    <AppButton
+                        form="personal-transaction-form"
+                        type="submit"
+                        :disabled="isBusy || !isValid"
+                        :label="submitButtonLabel">
+                        <template
+                            v-if="isSubmitting"
+                            #icon>
+                            <span
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                        </template>
+                    </AppButton>
+                </div>
+            </div>
+        </template>
+    </BaseModal>
 </template>

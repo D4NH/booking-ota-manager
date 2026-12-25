@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Coins, Hash, IdCard, Trash, Weight, X } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
+import { Coins, Hash, IdCard, Trash, Weight } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getCurrentDate } from '@/utils/date';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
 
 import AppButton from '@/components/ui/AppButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -34,17 +34,13 @@ const BASE_GOLD_OPTIONS: readonly SelectOption[] = [
     { label: 'UBS', value: 'UBS' },
 ];
 
-const { itemToEdit = null, owner = 'Danh Nguyen' } = defineProps<Props>();
+const { itemToEdit = null, owner = null } = defineProps<Props>();
 const emit = defineEmits<{
     closed: [];
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
 const route = useRoute();
-useEscapeKey(closeModal, {
-    enabled: isOpen,
-    disabled: () => isSubmitting.value,
-});
 const { addGoldPurchase, editGoldAsset, removeGoldAsset } = useFinanceSync();
 
 const goldOwner = ref<PersonalOwner | 'Shared'>(resolveDefaultOwner());
@@ -100,8 +96,7 @@ function resolveDefaultOwner(): PersonalOwner | 'Shared' {
 
     return 'Danh Nguyen';
 }
-function closeModal(): void {
-    isOpen.value = false;
+function handleClosed(): void {
     emit('closed');
 }
 async function handleSaveGold(): Promise<void> {
@@ -124,7 +119,8 @@ async function handleSaveGold(): Promise<void> {
                 : await addGoldPurchase(payload);
 
         if (success) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -141,7 +137,8 @@ async function handleDeleteGold(): Promise<void> {
             itemToEdit.weightGrams
         );
         if (deleted) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -150,147 +147,115 @@ async function handleDeleteGold(): Promise<void> {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition
-            enter-active-class="transition ease-out duration-150"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition ease-in duration-100"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0">
+    <BaseModal
+        v-model="isOpen"
+        :title="isEditing ? 'Edit Gold Holding' : 'Add Gold Holding'"
+        :busy="isSubmitting"
+        @closed="handleClosed">
+        <form
+            id="gold-form"
+            class="space-y-4 pt-1 text-xs"
+            @submit.prevent="handleSaveGold">
+            <SelectDropdown
+                v-model="goldOwner"
+                input-label="Owner"
+                :options="OWNER_OPTIONS">
+                <template #icon>
+                    <IdCard />
+                </template>
+            </SelectDropdown>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SelectDropdown
+                    v-model="goldType"
+                    input-label="Brand"
+                    :options="goldOptions" />
+
+                <TextInput
+                    id="goldGrams"
+                    v-model.number="goldGrams"
+                    input-label="Weight (Grams)"
+                    type="number"
+                    step="any"
+                    min="0.01"
+                    placeholder="10"
+                    required>
+                    <template #icon>
+                        <Weight />
+                    </template>
+                </TextInput>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DatePicker
+                    v-model="goldDate"
+                    input-label="Purchase Date"
+                    :select-today-by-default="true" />
+
+                <TextInput
+                    id="goldTotalCost"
+                    v-model.number="goldTotalCost"
+                    input-label="Total Purchase Cost"
+                    type="number"
+                    min="1"
+                    placeholder="15000000"
+                    required>
+                    <template #icon>
+                        <Coins />
+                    </template>
+                </TextInput>
+            </div>
+
+            <TextInput
+                id="goldCert"
+                v-model.trim="goldCert"
+                input-label="Certificate / Serial Number (Optional)"
+                type="text"
+                placeholder="CERT-12345">
+                <template #icon>
+                    <Hash />
+                </template>
+            </TextInput>
+        </form>
+
+        <template #footer="{ close }">
             <div
-                v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="ml-1 text-base font-semibold">
-                            {{ isEditing ? 'Edit Gold Holding' : 'Add Gold Holding' }}
-                        </h2>
-                        <AppButton
-                            type="button"
-                            variant="icon"
-                            :disabled="isSubmitting"
-                            @click="closeModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
-                    </div>
+                class="flex items-center gap-2"
+                :class="isEditing ? 'justify-between' : 'justify-end'">
+                <AppButton
+                    v-if="isEditing"
+                    class="-ml-2"
+                    label="Delete Gold"
+                    variant="text"
+                    color="rose"
+                    :disabled="isSubmitting"
+                    @click="handleDeleteGold">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
 
-                    <form
-                        class="space-y-4 text-xs"
-                        @submit.prevent="handleSaveGold">
-                        <SelectDropdown
-                            v-model="goldOwner"
-                            input-label="Owner"
-                            :options="OWNER_OPTIONS">
-                            <template #icon>
-                                <IdCard />
-                            </template>
-                        </SelectDropdown>
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <SelectDropdown
-                                v-model="goldType"
-                                input-label="Brand"
-                                :options="goldOptions" />
-
-                            <TextInput
-                                id="goldGrams"
-                                v-model.number="goldGrams"
-                                input-label="Weight (Grams)"
-                                type="number"
-                                step="any"
-                                min="0.01"
-                                placeholder="10"
-                                required>
-                                <template #icon>
-                                    <Weight />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <DatePicker
-                                v-model="goldDate"
-                                :width="265"
-                                input-label="Purchase Date"
-                                :select-today-by-default="true" />
-
-                            <TextInput
-                                id="goldTotalCost"
-                                v-model.number="goldTotalCost"
-                                input-label="Total Purchase Cost"
-                                type="number"
-                                min="1"
-                                placeholder="150.000.000"
-                                required>
-                                <template #icon>
-                                    <Coins />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <TextInput
-                            id="goldCert"
-                            v-model.trim="goldCert"
-                            input-label="Certificate / Serial Number (Optional)"
-                            type="text"
-                            placeholder="CERT-12345">
-                            <template #icon>
-                                <Hash />
-                            </template>
-                        </TextInput>
-
-                        <div
-                            class="flex gap-2"
-                            :class="[isEditing ? 'justify-between' : 'justify-end']">
-                            <AppButton
-                                v-if="isEditing"
-                                class="-ml-2"
-                                type="button"
-                                label="Delete Gold"
-                                variant="text"
-                                color="rose"
-                                :disabled="isSubmitting"
-                                @click="handleDeleteGold">
-                                <template #icon>
-                                    <Trash />
-                                </template>
-                            </AppButton>
-
-                            <div class="flex items-center gap-3">
-                                <AppButton
-                                    type="button"
-                                    label="Cancel"
-                                    variant="text"
-                                    :disabled="isSubmitting"
-                                    @click="closeModal" />
-                                <AppButton
-                                    color="amber"
-                                    type="submit"
-                                    :disabled="isSubmitting || !isValid"
-                                    :label="
-                                        isSubmitting
-                                            ? 'Saving...'
-                                            : isEditing
-                                              ? 'Edit Gold'
-                                              : 'Add Gold'
-                                    ">
-                                    <template
-                                        v-if="isSubmitting"
-                                        #icon>
-                                        <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                                    </template>
-                                </AppButton>
-                            </div>
-                        </div>
-                    </form>
+                <div class="flex items-center gap-2">
+                    <AppButton
+                        label="Cancel"
+                        variant="text"
+                        :disabled="isSubmitting"
+                        @click="close" />
+                    <AppButton
+                        form="gold-form"
+                        color="amber"
+                        type="submit"
+                        :disabled="isSubmitting || !isValid"
+                        :label="isSubmitting ? 'Saving...' : isEditing ? 'Edit Gold' : 'Add Gold'">
+                        <template
+                            v-if="isSubmitting"
+                            #icon>
+                            <span
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                        </template>
+                    </AppButton>
                 </div>
             </div>
-        </transition>
-    </Teleport>
+        </template>
+    </BaseModal>
 </template>

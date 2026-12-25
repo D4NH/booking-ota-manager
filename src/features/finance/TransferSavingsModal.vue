@@ -3,17 +3,17 @@ import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
-import { Coins, HardDrive, IdCard, X } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
+import { Coins, HardDrive, IdCard } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { AggregatedSavingsAccount, PersonalOwner } from '@/types/finance';
-import { formatIDR, formatEUR } from '@/utils/money';
 import { getCurrentDate } from '@/utils/date';
+import { formatEUR, formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import SelectDropdown from '@/components/ui/SelectDropdown.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
+import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
@@ -40,17 +40,13 @@ const TARGET_OPTIONS: readonly SelectOption<PersonalOwner | 'Shared'>[] = [
     { label: 'Shared', value: 'Shared' },
 ];
 
-const { preselectedKey = '', owner = 'Danh Nguyen' } = defineProps<Props>();
+const { preselectedKey = '', owner = null } = defineProps<Props>();
 const emit = defineEmits<{
     closed: [];
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
 const route = useRoute();
-useEscapeKey(closeModal, {
-    enabled: isOpen,
-    disabled: () => isSubmitting.value,
-});
 const financeStore = useFinanceStore();
 const { dynamicSavingsAccounts } = storeToRefs(financeStore);
 const { addPersonalTransaction, addSharedTransaction } = useFinanceSync();
@@ -78,6 +74,9 @@ const accountOptions = computed<SelectOption[]>(() =>
 );
 const selectedSourceAccount = computed<AggregatedSavingsAccount | undefined>(() =>
     dynamicSavingsAccounts.value.find((acc) => acc.key === transferForm.value.sourceKey)
+);
+const isValid = computed<boolean>(
+    () => Boolean(selectedSourceAccount.value) && Number(transferForm.value.amount) > 0
 );
 
 watch(
@@ -107,8 +106,7 @@ function resolveActiveOwner(): PersonalOwner | 'Shared' {
     if (queryUser === 'shared') return 'Shared';
     return 'Danh Nguyen';
 }
-function closeModal(): void {
-    isOpen.value = false;
+function handleClosed(): void {
     emit('closed');
 }
 async function executeSavingsTransfer(): Promise<void> {
@@ -126,9 +124,11 @@ async function executeSavingsTransfer(): Promise<void> {
     }
 
     if (amountNum > source.balance) {
+        const formattedBalance =
+            source.currency === 'IDR' ? formatIDR(source.balance) : formatEUR(source.balance);
         toast.error({
             title: 'Insufficient Balance',
-            description: `Transfer amount exceeds available balance (${formatIDR(source.balance)}).`,
+            description: `Transfer amount exceeds available balance (${formattedBalance}).`,
         });
         return;
     }
@@ -180,7 +180,8 @@ async function executeSavingsTransfer(): Promise<void> {
                   });
 
         if (creditOk) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -189,104 +190,81 @@ async function executeSavingsTransfer(): Promise<void> {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition
-            enter-active-class="transition ease-out duration-150"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition ease-in duration-100"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0">
-            <div
-                v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <div
-                        class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="ml-1 text-base font-semibold">Transfer Savings</h2>
-                        <AppButton
-                            variant="icon"
-                            @click="closeModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
-                    </div>
+    <BaseModal
+        v-model="isOpen"
+        title="Transfer Savings"
+        :busy="isSubmitting"
+        @closed="handleClosed">
+        <form
+            id="transfer-savings-form"
+            class="space-y-4 pt-1"
+            @submit.prevent="executeSavingsTransfer">
+            <SelectDropdown
+                v-model="transferForm.sourceKey"
+                input-label="Savings Account"
+                :options="accountOptions">
+                <template #icon>
+                    <HardDrive />
+                </template>
+            </SelectDropdown>
 
-                    <form
-                        class="space-y-4 text-xs"
-                        @submit.prevent="executeSavingsTransfer">
-                        <SelectDropdown
-                            v-model="transferForm.sourceKey"
-                            input-label="Savings Account"
-                            :options="accountOptions">
-                            <template #icon>
-                                <HardDrive />
-                            </template>
-                        </SelectDropdown>
+            <SelectDropdown
+                v-model="transferForm.targetOwner"
+                input-label="Target Owner"
+                :options="TARGET_OPTIONS">
+                <template #icon>
+                    <IdCard />
+                </template>
+            </SelectDropdown>
 
-                        <SelectDropdown
-                            v-model="transferForm.targetOwner"
-                            input-label="Target Owner"
-                            :options="TARGET_OPTIONS">
-                            <template #icon>
-                                <IdCard />
-                            </template>
-                        </SelectDropdown>
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <DatePicker
-                                v-model="transferForm.date"
-                                input-label="Date"
-                                :width="265"
-                                :select-today-by-default="true" />
-                            <TextInput
-                                id="transferAmount"
-                                v-model.number="transferForm.amount"
-                                input-label="Amount"
-                                type="number"
-                                min="1"
-                                placeholder="100.000"
-                                required>
-                                <template #icon>
-                                    <Coins />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <TextInput
-                            id="transferNotes"
-                            v-model.trim="transferForm.notes"
-                            input-label="Notes / Reference"
-                            type="text"
-                            placeholder="Allocation for vacation" />
-
-                        <div class="flex justify-end gap-2">
-                            <AppButton
-                                label="Cancel"
-                                variant="text"
-                                @click="closeModal" />
-                            <AppButton
-                                color="blue"
-                                type="submit"
-                                :disabled="
-                                    isSubmitting ||
-                                    !selectedSourceAccount ||
-                                    !(Number(transferForm.amount) > 0)
-                                "
-                                :label="isSubmitting ? 'Processing...' : 'Transfer'">
-                                <template
-                                    v-if="isSubmitting"
-                                    #icon>
-                                    <span
-                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                                </template>
-                            </AppButton>
-                        </div>
-                    </form>
-                </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DatePicker
+                    v-model="transferForm.date"
+                    input-label="Date"
+                    :select-today-by-default="true" />
+                <TextInput
+                    id="transferAmount"
+                    v-model.number="transferForm.amount"
+                    input-label="Amount"
+                    type="number"
+                    min="1"
+                    placeholder="100000"
+                    required>
+                    <template #icon>
+                        <Coins />
+                    </template>
+                </TextInput>
             </div>
-        </transition>
-    </Teleport>
+
+            <TextInput
+                id="transferNotes"
+                v-model.trim="transferForm.notes"
+                input-label="Notes / Reference"
+                type="text"
+                placeholder="Allocation for vacation" />
+        </form>
+
+        <template #footer="{ close }">
+            <div class="flex justify-end gap-2">
+                <AppButton
+                    label="Cancel"
+                    variant="text"
+                    :disabled="isSubmitting"
+                    @click="close" />
+                <AppButton
+                    form="transfer-savings-form"
+                    color="blue"
+                    type="submit"
+                    :disabled="isSubmitting || !isValid"
+                    :label="isSubmitting ? 'Processing...' : 'Transfer'">
+                    <template
+                        v-if="isSubmitting"
+                        #icon>
+                        <span
+                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                    </template>
+                </AppButton>
+            </div>
+        </template>
+    </BaseModal>
 </template>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Trash, X } from '@lucide/vue';
-import { useEscapeKey } from '@/composables/useEscapeKey';
+import { Coins, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { usePropertyStore } from '@/stores/usePropertyStore';
-import { getCurrentDate } from '@/utils/date';
 import type { PropertyFinance, PropertyFinanceType, PropertyCategory } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
+import { getCurrentDate } from '@/utils/date';
+
 import AppButton from '@/components/ui/AppButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -53,10 +54,6 @@ const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
 const { addPropertyTransaction, editPropertyTransaction, removePropertyTransaction } =
     useFinanceSync();
-useEscapeKey(closeModal, {
-    enabled: isOpen,
-    disabled: () => isSubmitting.value,
-});
 
 const formPropertyId = ref<PropertyId | ''>(resolveDefaultPropertyId(defaultPropertyId));
 const formType = ref<PropertyFinanceType>('expense');
@@ -67,6 +64,9 @@ const formNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
+const isValid = computed<boolean>(
+    () => Boolean(formPropertyId.value) && Number(formAmount.value) > 0 && Boolean(formDate.value)
+);
 const propertyOptions = computed<DropdownOption<PropertyId | ''>[]>(() => {
     const options: DropdownOption<PropertyId | ''>[] = [
         { label: 'Select Property', value: '' },
@@ -111,47 +111,31 @@ watch(
 function resolveDefaultPropertyId(propId: PropertyId | 'all' | ''): PropertyId | '' {
     return !propId || propId === 'all' ? '' : propId;
 }
-function closeModal(): void {
-    isOpen.value = false;
+function handleClosed(): void {
     emit('closed');
 }
 async function submitTransaction(): Promise<void> {
-    if (
-        isSubmitting.value ||
-        !formPropertyId.value ||
-        !formAmount.value ||
-        formAmount.value <= 0 ||
-        !formDate.value
-    ) {
-        return;
-    }
+    if (isSubmitting.value || !isValid.value || !formPropertyId.value) return;
 
     isSubmitting.value = true;
     try {
-        let success = false;
+        const payload = {
+            propertyId: formPropertyId.value,
+            type: formType.value,
+            category: formCategory.value,
+            amount: Number(formAmount.value),
+            date: formDate.value,
+            notes: formNotes.value.trim(),
+        };
 
-        if (isEditing.value && itemToEdit) {
-            success = await editPropertyTransaction(itemToEdit.id, {
-                propertyId: formPropertyId.value,
-                type: formType.value,
-                category: formCategory.value,
-                amount: Number(formAmount.value),
-                date: formDate.value,
-                notes: formNotes.value.trim(),
-            });
-        } else {
-            success = await addPropertyTransaction({
-                propertyId: formPropertyId.value,
-                type: formType.value,
-                category: formCategory.value,
-                amount: Number(formAmount.value),
-                date: formDate.value,
-                notes: formNotes.value.trim(),
-            });
-        }
+        const success =
+            isEditing.value && itemToEdit
+                ? await editPropertyTransaction(itemToEdit.id, payload)
+                : await addPropertyTransaction(payload);
 
         if (success) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -165,7 +149,8 @@ async function handleDeleteEntry(): Promise<void> {
     try {
         const success = await removePropertyTransaction(item.id, item.category);
         if (success) {
-            closeModal();
+            isOpen.value = false;
+            emit('closed');
         }
     } finally {
         isSubmitting.value = false;
@@ -174,123 +159,99 @@ async function handleDeleteEntry(): Promise<void> {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition
-            enter-active-class="transition ease-out duration-150"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition ease-in duration-100"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0">
+    <BaseModal
+        v-model="isOpen"
+        :title="isEditing ? 'Edit Property Record' : 'Add Property Record'"
+        :busy="isSubmitting"
+        @closed="handleClosed">
+        <form
+            id="property-transaction-form"
+            class="space-y-4 pt-1"
+            @submit.prevent="submitTransaction">
+            <SelectDropdown
+                v-model="formPropertyId"
+                input-label="Property Unit"
+                :options="propertyOptions" />
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SelectDropdown
+                    v-model="formType"
+                    input-label="Transaction Type"
+                    :options="TRANSACTION_OPTIONS" />
+
+                <SelectDropdown
+                    v-model="formCategory"
+                    input-label="Category"
+                    :options="CATEGORY_OPTIONS" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DatePicker
+                    v-model="formDate"
+                    input-label="Date"
+                    :select-today-by-default="true" />
+
+                <TextInput
+                    id="propertyAmount"
+                    v-model.number="formAmount"
+                    input-label="Amount"
+                    type="number"
+                    min="1"
+                    placeholder="150000"
+                    required>
+                    <template #icon>
+                        <Coins />
+                    </template>
+                </TextInput>
+            </div>
+
+            <TextInput
+                id="propertyNotes"
+                v-model.trim="formNotes"
+                input-label="Notes / Description"
+                type="text"
+                placeholder="Extra deep cleaning after stay" />
+        </form>
+
+        <template #footer="{ close }">
             <div
-                v-if="isOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
-                    <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <h2 class="font-semibold">
-                            {{ isEditing ? 'Edit Property Record' : 'Add Property Record' }}
-                        </h2>
-                        <AppButton
-                            variant="icon"
-                            @click="closeModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
-                    </div>
+                class="flex items-center gap-3"
+                :class="isEditing ? 'justify-between' : 'justify-end'">
+                <AppButton
+                    v-if="isEditing"
+                    class="-ml-2"
+                    label="Delete entry"
+                    variant="text"
+                    color="rose"
+                    :disabled="isSubmitting"
+                    @click="handleDeleteEntry">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
 
-                    <form
-                        class="space-y-4 text-xs"
-                        @submit.prevent="submitTransaction">
-                        <SelectDropdown
-                            v-model="formPropertyId"
-                            input-label="Property Unit"
-                            :options="propertyOptions" />
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <SelectDropdown
-                                v-model="formType"
-                                input-label="Transaction Type"
-                                :options="TRANSACTION_OPTIONS" />
-
-                            <SelectDropdown
-                                v-model="formCategory"
-                                input-label="Category"
-                                :options="CATEGORY_OPTIONS" />
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <DatePicker
-                                v-model="formDate"
-                                input-label="Date"
-                                :width="261"
-                                :select-today-by-default="true" />
-
-                            <TextInput
-                                id="propertyAmount"
-                                v-model.number="formAmount"
-                                input-label="Amount"
-                                type="number"
-                                min="1"
-                                placeholder="150.000"
-                                required>
-                                <template #icon>
-                                    <Coins />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <TextInput
-                            id="propertyNotes"
-                            v-model.trim="formNotes"
-                            input-label="Notes / Description"
-                            type="text"
-                            placeholder="Extra deep cleaning after stay" />
-
-                        <div
-                            class="flex gap-3"
-                            :class="isEditing ? 'justify-between' : 'justify-end'">
-                            <AppButton
-                                v-if="isEditing"
-                                class="-ml-2"
-                                label="Delete entry"
-                                variant="text"
-                                color="rose"
-                                @click="handleDeleteEntry">
-                                <template #icon>
-                                    <Trash />
-                                </template>
-                            </AppButton>
-
-                            <div class="flex justify-end gap-2">
-                                <AppButton
-                                    label="Cancel"
-                                    variant="text"
-                                    @click="closeModal" />
-                                <AppButton
-                                    type="submit"
-                                    :disabled="
-                                        isSubmitting ||
-                                        !formPropertyId ||
-                                        !formAmount ||
-                                        formAmount <= 0
-                                    "
-                                    :label="isEditing ? 'Update Record' : 'Add Record'">
-                                    <template
-                                        v-if="isSubmitting"
-                                        #icon>
-                                        <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                                    </template>
-                                    <span v-if="isSubmitting">Saving...</span>
-                                </AppButton>
-                            </div>
-                        </div>
-                    </form>
+                <div class="flex items-center gap-2">
+                    <AppButton
+                        label="Cancel"
+                        variant="text"
+                        :disabled="isSubmitting"
+                        @click="close" />
+                    <AppButton
+                        form="property-transaction-form"
+                        type="submit"
+                        :disabled="isSubmitting || !isValid"
+                        :label="
+                            isSubmitting ? 'Saving...' : isEditing ? 'Update Record' : 'Add Record'
+                        ">
+                        <template
+                            v-if="isSubmitting"
+                            #icon>
+                            <span
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                        </template>
+                    </AppButton>
                 </div>
             </div>
-        </transition>
-    </Teleport>
+        </template>
+    </BaseModal>
 </template>
