@@ -273,7 +273,7 @@ function handleSubmit(): void {
             <div
                 v-if="!isUnavailable"
                 class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
-                <span class="flex items-center gap-1.5 text-mist-400">
+                <span class="flex h-4 items-center gap-1.5 text-mist-400">
                     Owner Payout (15% each)
                     <span
                         v-if="hasExistingPayout"

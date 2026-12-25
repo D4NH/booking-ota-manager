@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, ChevronUp, Coins, KeyRound, Trash, X } from 
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { getPropertyStyle } from '@/config/properties';
-import { BOOKING_STATUS, getStatusStyle } from '@/config/status';
+import { BOOKING_STATUS } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type {
@@ -23,6 +23,7 @@ import { pluralize } from '@/utils/pluralize';
 import AppButton from '@/components/ui/AppButton.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
+import StatusBadge from '@/components/ui/StatusBadge.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
@@ -431,9 +432,7 @@ async function handleSave(): Promise<void> {
                                             class="font-mono text-sm leading-none font-bold whitespace-nowrap">
                                             {{ formatIDR(b.payout) }}
                                         </div>
-                                        <span :class="getStatusStyle(b.status)">
-                                            {{ b.status }}
-                                        </span>
+                                        <StatusBadge class="mt-1" :status="b.status" />
                                     </div>
                                     <div
                                         v-if="b.payout !== 0"
@@ -583,7 +582,7 @@ async function handleSave(): Promise<void> {
 
                         <div
                             class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
-                            <span class="flex items-center gap-1.5 text-mist-400">
+                            <span class="flex h-4 items-center gap-1.5 text-mist-400">
                                 Owner Payout (15%)
                                 <span
                                     v-if="

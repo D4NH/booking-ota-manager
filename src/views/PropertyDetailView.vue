@@ -16,7 +16,6 @@ import {
 import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
-import { getStatusStyle } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { useModalStore } from '@/stores/useModalStore';
@@ -36,6 +35,7 @@ import PropertyLocationMap from '@/features/properties/PropertyLocationMap.vue';
 import MonthlyRevenuePacing from '@/features/properties/MonthlyRevenuePacing.vue';
 import ForwardBookingHorizon from '@/features/properties/ForwardBookingHorizon.vue';
 import PropertyElectricityCard from '@/features/properties/PropertyElectricityCard.vue';
+import StatusBadge from '@/components/ui/StatusBadge.vue';
 
 interface Props {
     id: PropertyId;
@@ -238,11 +238,9 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                                                 class="font-mono text-xs font-semibold text-nowrap">
                                                 {{ formatIDR(b.payout) }}
                                             </span>
-                                            <span
-                                                class="mt-0.5 text-xs"
-                                                :class="getStatusStyle(b.status)">
-                                                {{ b.status }}
-                                            </span>
+                                            <StatusBadge
+                                                class="mt-0.5"
+                                                :status="b.status" />
                                         </div>
                                     </div>
                                 </div>

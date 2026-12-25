@@ -138,9 +138,7 @@ watch(yearOptions, (available) => {
                 <!-- Unit Name & Total Revenue -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center justify-between gap-2">
-                        <span
-                            class="rounded px-2 py-0.5 text-xs font-medium capitalize"
-                            :class="getPropertyStyle(stat.property.id)">
+                        <span :class="getPropertyStyle(stat.property.id)">
                             {{ stat.property.id }}
                         </span>
                         <span class="text-xs text-mist-400">

@@ -2,12 +2,13 @@
 import { computed } from 'vue';
 import { CalendarCheck, ListX } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
-import { getStatusStyle } from '@/config/status';
 import type { Booking } from '@/types/booking';
 import { formatDate, getCurrentDate } from '@/utils/date';
 import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
+
 import CardTitle from '@/components/CardTitle.vue';
+import StatusBadge from '@/components/ui/StatusBadge.vue';
 
 interface MonthSection {
     key: string;
@@ -130,11 +131,9 @@ const displaySections = computed<MonthSection[]>(() => {
                                 <span class="mr-0.5 block font-mono text-xs font-bold">
                                     {{ formatIDR(b.payout) }}
                                 </span>
-                                <span
-                                    class="mt-1 inline-block text-xs"
-                                    :class="getStatusStyle(b.status)">
-                                    {{ b.status }}
-                                </span>
+                                <StatusBadge
+                                    class="mt-1"
+                                    :status="b.status" />
                             </div>
                         </div>
                     </li>

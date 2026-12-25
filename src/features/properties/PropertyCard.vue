@@ -10,7 +10,6 @@ import {
 } from '@lucide/vue';
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
-import { getStatusStyle } from '@/config/status';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
@@ -19,6 +18,7 @@ import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
 import OccupiedTag from '@/components/OccupiedTag.vue';
+import StatusBadge from '@/components/ui/StatusBadge.vue';
 
 const {
     bookings,
@@ -131,11 +131,9 @@ function handleImageError(e: Event): void {
                                 <span class="font-mono text-xs font-semibold text-nowrap">
                                     {{ formatIDR(b.payout) }}
                                 </span>
-                                <span
-                                    class="text-xs"
-                                    :class="getStatusStyle(b.status)">
-                                    {{ b.status }}
-                                </span>
+                                <StatusBadge
+                                    class="mt-1"
+                                    :status="b.status" />
                             </div>
                         </div>
                     </div>
