@@ -70,7 +70,7 @@ function handleBackdropClick(): void {
                 <div
                     class="flex max-h-[90dvh] w-full animate-in flex-col rounded-md border border-mist-800 bg-mist-900 shadow-lg duration-150 zoom-in-95 fade-in"
                     :class="sizeClass">
-                    <div class="flex shrink-0 items-center justify-between gap-3 px-4 pt-4">
+                    <div class="flex shrink-0 items-start justify-between gap-3 px-4 pt-6">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="text-base font-semibold text-mist-100">
@@ -80,7 +80,7 @@ function handleBackdropClick(): void {
                             </div>
                             <p
                                 v-if="subtitle"
-                                class="mt-0.5 text-xs text-mist-400">
+                                class="mt-2 text-xs text-mist-400">
                                 {{ subtitle }}
                             </p>
                         </div>
