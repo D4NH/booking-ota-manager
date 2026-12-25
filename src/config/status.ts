@@ -5,8 +5,8 @@ import {
     CircleCheck,
     CircleX,
     Clock,
-    DoorOpen,
-    LoaderCircle,
+    HouseArrowLeft,
+    RotateCwFadingClock,
     TriangleAlert,
 } from '@lucide/vue';
 import type { BookingStatus } from '@/types/booking';
@@ -41,10 +41,10 @@ export const STATUS_STYLES: Record<BookingStatus, string> = {
 
 const STATUS_ICON_META: Record<BookingStatus, { icon: Component; iconClass: string }> = {
     Booked: { icon: CalendarCheck, iconClass: 'text-mist-400' },
-    'Checked-in': { icon: DoorOpen, iconClass: 'text-lime-400' },
+    'Checked-in': { icon: HouseArrowLeft, iconClass: 'text-lime-400' },
     'Checking-out': { icon: Clock, iconClass: 'text-yellow-400' },
     'Waiting for payment': { icon: TriangleAlert, iconClass: 'text-orange-400' },
-    'Waiting for payout': { icon: LoaderCircle, iconClass: 'text-sky-400' },
+    'Waiting for payout': { icon: RotateCwFadingClock, iconClass: 'text-sky-400' },
     Completed: { icon: CircleCheck, iconClass: 'text-green-400' },
     'No show': { icon: CircleX, iconClass: 'text-red-400' },
     Unavailable: { icon: Ban, iconClass: 'text-rose-400' },
