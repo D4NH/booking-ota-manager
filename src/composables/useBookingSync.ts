@@ -71,7 +71,7 @@ function computeBookingDiffs(prev: Booking, next: Booking): BookingChangeDiff[] 
 export function useBookingSync() {
     const bookingStore = useBookingStore();
     const { appendSheetRow, updateSheetRowById, deleteSheetRowById } = useGoogleSheets();
-    const { logSyncEvent } = useAppAutoSync();
+    const { logSyncEvent, beginMutation } = useAppAutoSync();
     const financeStore = useFinanceStore();
     const modalStore = useModalStore();
 
@@ -135,6 +135,8 @@ export function useBookingSync() {
         const startedAt = Date.now();
 
         const executeAction = async (): Promise<void> => {
+            const endMutation = beginMutation();
+
             try {
                 if (bookingToEdit) {
                     await bookingStore.updateBookingWithRemoteSync(
@@ -203,6 +205,8 @@ export function useBookingSync() {
                     ],
                 });
                 throw err;
+            } finally {
+                endMutation();
             }
         };
 
@@ -233,6 +237,7 @@ export function useBookingSync() {
         const startedAt = Date.now();
         return runWithToast(
             async () => {
+                const endMutation = beginMutation();
                 try {
                     await bookingStore.updateBookingWithRemoteSync(
                         { ...booking, status: newStatus },
@@ -281,6 +286,8 @@ export function useBookingSync() {
                         ],
                     });
                     throw err;
+                } finally {
+                    endMutation();
                 }
             },
             {
@@ -304,6 +311,7 @@ export function useBookingSync() {
         const startedAt = Date.now();
         return runWithToast(
             async () => {
+                const endMutation = beginMutation();
                 try {
                     await bookingStore.deleteBookingWithRemoteSync(booking, {
                         deleteSheetRowById,
@@ -341,6 +349,8 @@ export function useBookingSync() {
                         ],
                     });
                     throw err;
+                } finally {
+                    endMutation();
                 }
             },
             {

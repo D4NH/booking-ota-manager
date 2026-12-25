@@ -99,6 +99,8 @@ const syncHistory = shallowRef<SyncRunRecord[]>(loadSyncHistory());
 const lastSyncLogs = shallowRef<SyncLogEntry[]>(syncHistory.value[0]?.logs ?? []);
 let hasInitialSynced = false;
 let hasLoggedInitialSync = false;
+let activeMutations = 0;
+let mutationVersion = 0;
 let disconnectReason: string | null = null;
 let disconnectIdleStreak: number | undefined;
 let lastDisconnectLogAt = 0;
@@ -131,7 +133,6 @@ export function useAppAutoSync() {
         lastSyncLogs.value = [...run.logs];
         saveSyncHistory(nextHistory);
     }
-
     function logSyncEvent(input: ManualSyncEventInput): void {
         const now = Date.now();
         recordSyncRun({
@@ -154,6 +155,18 @@ export function useAppAutoSync() {
             localStorage.setItem(LAST_SYNC_KEY, String(now));
             consecutiveNoChangeSyncs.value = 0;
         }
+    }
+    function beginMutation(): () => void {
+        activeMutations += 1;
+        mutationVersion += 1;
+        let ended = false;
+
+        return () => {
+            if (ended) return;
+            ended = true;
+            activeMutations = Math.max(0, activeMutations - 1);
+            mutationVersion += 1;
+        };
     }
 
     if (autoSyncScope === null && typeof window !== 'undefined') {
@@ -328,6 +341,7 @@ export function useAppAutoSync() {
         };
 
         if (isSyncing.value) return result;
+        if (activeMutations > 0) return result;
 
         const authenticated = refreshAuthStatus() || isAuthenticated.value;
         if (!authenticated) return result;
@@ -338,6 +352,7 @@ export function useAppAutoSync() {
 
         isSyncing.value = true;
         const startedAt = Date.now();
+        const syncStartVersion = mutationVersion;
         const scope = options.scope || 'all';
         const trigger: 'auto' | 'manual' = options.force ? 'manual' : 'auto';
         const isInitialRun = !hasLoggedInitialSync;
@@ -401,6 +416,9 @@ export function useAppAutoSync() {
                                         ),
                                     }))
                                 );
+                                if (mutationVersion !== syncStartVersion || activeMutations > 0) {
+                                    return;
+                                }
 
                                 for (const sheetData of fetchedSheets) {
                                     if (!sheetData?.rows || sheetData.rows.length === 0) continue;
@@ -449,6 +467,10 @@ export function useAppAutoSync() {
             }
 
             await Promise.all(tasks);
+
+            if (mutationVersion !== syncStartVersion || activeMutations > 0) {
+                return result;
+            }
 
             let hasFinanceChanges = false;
             if (syncsFinance) {
@@ -592,6 +614,7 @@ export function useAppAutoSync() {
         syncAllData,
         clearSyncHistory,
         logSyncEvent,
+        beginMutation,
         getFinanceTableSnapshot,
         diffFinanceSnapshots,
     };
