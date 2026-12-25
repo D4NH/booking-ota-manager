@@ -601,18 +601,18 @@ async function handleSave(): Promise<void> {
                             </span>
                         </div>
 
-                        <div class="space-y-1">
-                            <label
-                                for="detailNotes"
-                                class="block text-xs font-medium text-mist-400">
-                                Notes
-                            </label>
+                        <div class="group relative">
                             <textarea
                                 id="detailNotes"
                                 v-model="editForm.notes"
                                 rows="4"
-                                placeholder="Special requests, arrival notes..."
-                                class="w-full resize-y rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs leading-relaxed text-mist-200 transition-colors focus:border-lime-500 focus:outline-none" />
+                                placeholder=" "
+                                class="peer w-full resize-y rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs leading-relaxed text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900" />
+                            <label
+                                for="detailNotes"
+                                class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-mist-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-2 peer-placeholder-shown:left-2 peer-placeholder-shown:translate-y-0 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:-translate-y-1/2 peer-focus:bg-mist-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300">
+                                Notes
+                            </label>
                         </div>
                     </div>
 

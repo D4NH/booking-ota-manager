@@ -2,18 +2,17 @@
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
-import { Coins, Hash, House, IdCard, Trash, X } from '@lucide/vue';
+import { Coins, Hash, House, IdCard, Trash } from '@lucide/vue';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useBookingSync } from '@/composables/useBookingSync';
-import { useEscapeKey } from '@/composables/useEscapeKey';
-import { useGoogleSheets, type DeleteSheetRowOptions } from '@/composables/useGoogleSheets';
+import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { getPropertyConfig } from '@/config/properties';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import { useStagingStore } from '@/stores/useStagingStore';
 import type { BookingChannel, BookingPayload, StagedBooking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
-import type { SyncLogEntry } from '@/types/sync';
+import type { SyncLogEntry, DeleteSheetRowOptions } from '@/types/sync';
 import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { sanitizeDoorCode } from '@/utils/lockbox';
@@ -21,6 +20,7 @@ import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -77,31 +77,6 @@ const RESERVATION_EMAIL_LABEL = 'Reservation';
 const GROSS_BDC_TAG_REGEX = /\[Gross:.*?BDC\]/i;
 const GROSS_BDC_DEDUPE_REGEX = /(\[Gross:.*?BDC\]\s*)+/gi;
 
-function createFormState(item: StagedBooking): FormState {
-    return {
-        propertyId: item.propertyId || 'piyungan',
-        bookingId: item.bookingId || '',
-        listing: item.listing || 'Airbnb',
-        guestName: item.guestName || '',
-        checkIn: item.checkIn || '',
-        checkOut: item.checkOut || '',
-        nights:
-            item.nights ||
-            (item.checkIn && item.checkOut ? calculateNights(item.checkIn, item.checkOut) : 1),
-        payout: item.payout || '',
-        notes: item.notes || '',
-    };
-}
-
-function buildApprovalNotes(rawNotes: string, rawPayout: number, isBdc: boolean): string {
-    let notes = rawNotes.trim();
-    if (isBdc && rawPayout > 0 && !GROSS_BDC_TAG_REGEX.test(notes)) {
-        const grossTag = `[Gross: ${formatIDR(Math.round(rawPayout))} | -${BOOKING_COM_COMMISSION_PCT}% BDC]`;
-        notes = notes ? `${grossTag} ${notes}` : grossTag;
-    }
-    return notes.replace(GROSS_BDC_DEDUPE_REGEX, '$1').trim();
-}
-
 const { booking = null, stagingSpreadsheetId } = defineProps<Props>();
 const emit = defineEmits<{
     approved: [bookingId: string];
@@ -116,10 +91,6 @@ const stagingStore = useStagingStore();
 const { sortedProperties } = storeToRefs(propertyStore);
 const { saveBooking } = useBookingSync();
 const { deleteSheetRowById } = useGoogleSheets();
-useEscapeKey(closeModal, {
-    enabled: () => isOpen.value && Boolean(booking),
-    disabled: () => isProcessing.value,
-});
 
 const isProcessing = ref<boolean>(false);
 const form = ref<FormState>({
@@ -134,6 +105,12 @@ const form = ref<FormState>({
     notes: '',
 });
 
+const isVisible = computed<boolean>({
+    get: (): boolean => isOpen.value && Boolean(booking),
+    set: (val: boolean): void => {
+        isOpen.value = val;
+    },
+});
 const propertyOptions = computed<OptionItem[]>(() => {
     const options: OptionItem[] = sortedProperties.value.map((property) => ({
         label: property.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
@@ -191,9 +168,28 @@ watch(
     { immediate: true }
 );
 
-function closeModal(): void {
-    if (isProcessing.value) return;
-    isOpen.value = false;
+function createFormState(item: StagedBooking): FormState {
+    return {
+        propertyId: item.propertyId || 'piyungan',
+        bookingId: item.bookingId || '',
+        listing: item.listing || 'Airbnb',
+        guestName: item.guestName || '',
+        checkIn: item.checkIn || '',
+        checkOut: item.checkOut || '',
+        nights:
+            item.nights ||
+            (item.checkIn && item.checkOut ? calculateNights(item.checkIn, item.checkOut) : 1),
+        payout: item.payout || '',
+        notes: item.notes || '',
+    };
+}
+function buildApprovalNotes(rawNotes: string, rawPayout: number, isBdc: boolean): string {
+    let notes = rawNotes.trim();
+    if (isBdc && rawPayout > 0 && !GROSS_BDC_TAG_REGEX.test(notes)) {
+        const grossTag = `[Gross: ${formatIDR(Math.round(rawPayout))} | -${BOOKING_COM_COMMISSION_PCT}% BDC]`;
+        notes = notes ? `${grossTag} ${notes}` : grossTag;
+    }
+    return notes.replace(GROSS_BDC_DEDUPE_REGEX, '$1').trim();
 }
 function resolveFormIdentity(item: StagedBooking): {
     bookingId: string;
@@ -370,210 +366,169 @@ async function handleReject(): Promise<void> {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition
-            enter-active-class="transition ease-out duration-150"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition ease-in duration-100"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0">
-            <div
-                v-if="isOpen && booking"
-                class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 p-4 backdrop-blur-xs">
-                <div
-                    class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-lg duration-150 zoom-in-95 fade-in">
+    <BaseModal
+        v-model="isVisible"
+        title="Review & Approve Reservation"
+        subtitle="Verify dates, channel payout, and commit directly to active property records."
+        :busy="isProcessing">
+        <template #title-badge>
+            <span
+                v-if="formHasConflict"
+                class="rounded border border-rose-500/30 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                Conflict Detected
+            </span>
+        </template>
+
+        <form
+            id="review-booking-form"
+            class="space-y-4 pt-1"
+            @submit.prevent="handleApprove">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <SelectDropdown
+                    v-model="form.propertyId"
+                    input-label="Property"
+                    placeholder="Select property"
+                    :options="propertyOptions">
+                    <template #icon>
+                        <House />
+                    </template>
+                </SelectDropdown>
+
+                <SelectDropdown
+                    v-model="form.listing"
+                    input-label="Channel"
+                    placeholder="Select channel"
+                    :options="LISTING_OPTIONS" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <TextInput
+                    id="reviewBookingId"
+                    v-model.trim="form.bookingId"
+                    input-label="Booking ID / Ref"
+                    type="text"
+                    placeholder="MHJ-000000"
+                    required>
+                    <template #icon>
+                        <Hash />
+                    </template>
+                </TextInput>
+
+                <TextInput
+                    id="reviewGuestName"
+                    v-model="form.guestName"
+                    input-label="Guest Name"
+                    type="text"
+                    placeholder="Full Name"
+                    required>
+                    <template #icon>
+                        <IdCard />
+                    </template>
+                </TextInput>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="sm:col-span-2">
+                    <DatePicker
+                        v-model="stayDates"
+                        mode="range"
+                        input-label="Stay Dates (Check In → Check Out)"
+                        placeholder="Select check-in & check-out dates" />
+                </div>
+
+                <div>
+                    <span class="mb-1 block text-xs font-medium text-mist-400"> Nights </span>
                     <div
-                        class="-mt-5 -mr-5 -ml-5 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="text-base font-semibold">
-                                    Review &amp; Approve Reservation
-                                </h2>
-                                <span
-                                    v-if="formHasConflict"
-                                    class="rounded border border-rose-500/30 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
-                                    Conflict Detected
-                                </span>
-                            </div>
-                            <p class="mt-0.5 text-xs text-mist-400">
-                                Verify dates, channel payout, and commit directly to active property
-                                records.
-                            </p>
-                        </div>
-                        <AppButton
-                            variant="icon"
-                            :disabled="isProcessing"
-                            @click="closeModal">
-                            <template #icon>
-                                <X />
-                            </template>
-                        </AppButton>
+                        class="flex h-9.5 items-center rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-xs text-mist-200 select-none">
+                        {{ pluralize(form.nights, 'night') }}
                     </div>
-
-                    <form
-                        class="space-y-4 text-xs"
-                        @submit.prevent="handleApprove">
-                        <!-- Target Property & Channel -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <SelectDropdown
-                                v-model="form.propertyId"
-                                input-label="Property"
-                                placeholder="Select property"
-                                :options="propertyOptions">
-                                <template #icon>
-                                    <House />
-                                </template>
-                            </SelectDropdown>
-
-                            <SelectDropdown
-                                v-model="form.listing"
-                                input-label="Channel"
-                                placeholder="Select channel"
-                                :options="LISTING_OPTIONS" />
-                        </div>
-
-                        <!-- Booking ID & Guest Name -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <TextInput
-                                id="reviewBookingId"
-                                v-model.trim="form.bookingId"
-                                input-label="Booking ID / Ref"
-                                type="text"
-                                placeholder="MHJ-000000"
-                                required>
-                                <template #icon>
-                                    <Hash />
-                                </template>
-                            </TextInput>
-
-                            <TextInput
-                                id="reviewGuestName"
-                                v-model="form.guestName"
-                                input-label="Guest Name"
-                                type="text"
-                                placeholder="Full Name"
-                                required>
-                                <template #icon>
-                                    <IdCard />
-                                </template>
-                            </TextInput>
-                        </div>
-
-                        <!-- Stay Dates & Nights -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div class="sm:col-span-2">
-                                <DatePicker
-                                    v-model="stayDates"
-                                    mode="range"
-                                    input-label="Stay Dates (Check In → Check Out)"
-                                    placeholder="Select check-in & check-out dates" />
-                            </div>
-
-                            <div>
-                                <span class="mb-1 block text-xs font-medium text-mist-400">
-                                    Nights
-                                </span>
-                                <div
-                                    class="flex h-9.5 items-center rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-xs text-mist-200 select-none">
-                                    {{ pluralize(form.nights, 'night') }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Channel Payout & 15% Owner Cut -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <TextInput
-                                    id="reviewPayout"
-                                    v-model.number="form.payout"
-                                    :input-label="
-                                        isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'
-                                    "
-                                    type="number"
-                                    min="0"
-                                    placeholder="1.000.000"
-                                    required>
-                                    <template #icon>
-                                        <Coins />
-                                    </template>
-                                </TextInput>
-
-                                <p
-                                    v-if="isBookingDotCom && form.payout"
-                                    class="mt-1 font-mono text-[11px] font-semibold text-lime-400">
-                                    Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%): {{ formatIDR(effectivePayout) }}
-                                </p>
-                            </div>
-
-                            <div>
-                                <label class="mb-1 block text-xs font-medium text-mist-400">
-                                    Owner Payout
-                                </label>
-                                <div
-                                    class="flex h-9.5 items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-sm font-semibold text-mist-300 select-none">
-                                    <span class="text-xs">{{ formatIDR(ownerPayoutDisplay) }}</span>
-                                    <span class="text-[12px] font-normal text-mist-400">
-                                        15% share
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Notes -->
-                        <TextInput
-                            id="reviewNotes"
-                            v-model.trim="form.notes"
-                            input-label="Notes"
-                            type="text"
-                            placeholder="Special requests, arrival notes..." />
-
-                        <!-- Overlap Conflict Alert -->
-                        <div
-                            v-if="formHasConflict"
-                            class="rounded-md border border-rose-500/30 bg-rose-950/20 p-2.5 text-xs text-rose-300">
-                            <strong>Warning:</strong> Selected dates overlap with an existing
-                            confirmed reservation in local records.
-                        </div>
-
-                        <!-- Actions -->
-                        <div
-                            class="flex items-center justify-between border-t border-mist-800 pt-3">
-                            <AppButton
-                                label="Reject & Discard"
-                                class="-ml-2"
-                                variant="text"
-                                color="rose"
-                                :disabled="isProcessing"
-                                @click="handleReject">
-                                <template #icon>
-                                    <Trash />
-                                </template>
-                            </AppButton>
-
-                            <div class="flex items-center gap-2">
-                                <AppButton
-                                    label="Cancel"
-                                    variant="text"
-                                    :disabled="isProcessing"
-                                    @click="closeModal" />
-                                <AppButton
-                                    type="submit"
-                                    :disabled="isProcessing"
-                                    label="Approve Reservation">
-                                    <template
-                                        v-if="isProcessing"
-                                        #icon>
-                                        <span
-                                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
-                                    </template>
-                                    <span v-if="isProcessing">Processing..</span>
-                                </AppButton>
-                            </div>
-                        </div>
-                    </form>
                 </div>
             </div>
-        </transition>
-    </Teleport>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <TextInput
+                        id="reviewPayout"
+                        v-model.number="form.payout"
+                        :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
+                        type="number"
+                        min="0"
+                        placeholder="1000000"
+                        required>
+                        <template #icon>
+                            <Coins />
+                        </template>
+                    </TextInput>
+
+                    <p
+                        v-if="isBookingDotCom && form.payout"
+                        class="mt-1 font-mono text-[11px] font-semibold text-lime-400">
+                        Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%):
+                        {{ formatIDR(effectivePayout) }}
+                    </p>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-mist-400">
+                        Owner Payout
+                    </label>
+                    <div
+                        class="flex h-9.5 items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-sm font-semibold text-mist-300 select-none">
+                        <span class="text-xs">{{ formatIDR(ownerPayoutDisplay) }}</span>
+                        <span class="text-xs font-normal text-mist-400"> 15% share </span>
+                    </div>
+                </div>
+            </div>
+
+            <TextInput
+                id="reviewNotes"
+                v-model.trim="form.notes"
+                input-label="Notes"
+                type="text"
+                placeholder="Special requests, arrival notes..." />
+
+            <div
+                v-if="formHasConflict"
+                class="rounded-md border border-rose-500/30 bg-rose-950/20 p-2.5 text-xs text-rose-300">
+                <strong>Warning:</strong> Selected dates overlap with an existing confirmed
+                reservation in local records.
+            </div>
+        </form>
+
+        <template #footer="{ close }">
+            <div class="flex items-center justify-between gap-2">
+                <AppButton
+                    label="Reject & Discard"
+                    class="-ml-2"
+                    variant="text"
+                    color="rose"
+                    :disabled="isProcessing"
+                    @click="handleReject">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
+
+                <div class="flex items-center gap-2">
+                    <AppButton
+                        label="Cancel"
+                        variant="text"
+                        :disabled="isProcessing"
+                        @click="close" />
+                    <AppButton
+                        form="review-booking-form"
+                        type="submit"
+                        :disabled="isProcessing"
+                        :label="isProcessing ? 'Processing...' : 'Approve Reservation'">
+                        <template
+                            v-if="isProcessing"
+                            #icon>
+                            <span
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                        </template>
+                    </AppButton>
+                </div>
+            </div>
+        </template>
+    </BaseModal>
 </template>

@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Hash, IdCard, Trash, X } from '@lucide/vue';
+import { Coins, Hash, IdCard, Trash } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
-import { useEscapeKey } from '@/composables/useEscapeKey';
 import { BOOKING_STATUS } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
+import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
-import type { Booking, BookingChannel, BookingPayload, BookingStatus } from '@/types/booking';
+import type { Booking, BookingChannel, BookingPayload, BookingFormState } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
 import { calculateNights, getCurrentDate } from '@/utils/date';
-import { calculateOwnerPayout } from '@/utils/finance';
+import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -21,19 +22,6 @@ import TextInput from '@/components/ui/TextInput.vue';
 interface ListingOption {
     label: string;
     value: string;
-}
-
-interface BookingFormState {
-    propertyId: PropertyId | '';
-    bookingId: string;
-    guestName: string;
-    checkIn: string;
-    checkOut: string;
-    nights: number;
-    payout: number | '';
-    listing: BookingChannel | '';
-    status: BookingStatus;
-    notes: string;
 }
 
 interface Props {
@@ -69,10 +57,11 @@ const emit = defineEmits<{
 const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
 const bookingStore = useBookingStore();
+const financeStore = useFinanceStore();
 const { deleteBooking } = useBookingSync();
 
-useEscapeKey(closeModal);
-
+const isOpen = ref<boolean>(true);
+const isDeleting = ref<boolean>(false);
 const form = ref<BookingFormState>({
     propertyId: resolveInitialProperty(),
     bookingId: bookingToEdit?.bookingId || '',
@@ -86,8 +75,14 @@ const form = ref<BookingFormState>({
     notes: bookingToEdit?.notes || '',
 });
 
+const isUnavailable = computed<boolean>(() => form.value.listing === 'Unavailable');
 const ownerPayoutDisplay = computed<number>(() =>
-    calculateOwnerPayout(Number(form.value.payout) || 0)
+    isUnavailable.value ? 0 : calculateOwnerPayout(Number(form.value.payout) || 0)
+);
+const hasExistingPayout = computed<boolean>(() =>
+    bookingToEdit
+        ? hasOwnerPayoutForBooking(financeStore.sheetPropertyFinances, bookingToEdit.bookingId)
+        : false
 );
 const stayDates = computed<[string, string]>({
     get: (): [string, string] => [form.value.checkIn, form.value.checkOut],
@@ -140,21 +135,29 @@ function resolveInitialProperty(): PropertyId | '' {
     if (currentProperty && currentProperty !== 'all') return currentProperty;
     return '';
 }
-function closeModal(): void {
+function handleClosed(): void {
     emit('close');
 }
 async function handleDeleteBooking(): Promise<void> {
-    if (!bookingToEdit) return;
-    const deleted = await deleteBooking(bookingToEdit);
-    if (deleted) {
-        closeModal();
+    if (!bookingToEdit || isDeleting.value) return;
+
+    isDeleting.value = true;
+    try {
+        const deleted = await deleteBooking(bookingToEdit);
+        if (deleted) {
+            isOpen.value = false;
+        }
+    } finally {
+        isDeleting.value = false;
     }
 }
 function handleSubmit(): void {
-    if (validationError.value) return;
+    if (validationError.value || isDeleting.value) return;
 
     const propertyId = form.value.propertyId;
     if (!propertyId || !form.value.listing) return;
+
+    const payout = isUnavailable.value ? 0 : Number(form.value.payout) || 0;
 
     emit('save', {
         propertyId,
@@ -163,7 +166,7 @@ function handleSubmit(): void {
         checkIn: form.value.checkIn,
         checkOut: form.value.checkOut,
         nights: Number(form.value.nights),
-        payout: Number(form.value.payout),
+        payout,
         ownerPayout: ownerPayoutDisplay.value,
         listing: form.value.listing,
         status: form.value.status,
@@ -173,158 +176,155 @@ function handleSubmit(): void {
 </script>
 
 <template>
-    <Teleport to="body">
-        <div
-            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-mist-950/75 backdrop-blur-sm">
+    <BaseModal
+        v-model="isOpen"
+        size="2xl"
+        :title="bookingToEdit ? 'Edit Booking' : 'New Booking'"
+        :busy="isDeleting"
+        @closed="handleClosed">
+        <form
+            id="booking-form"
+            class="space-y-4 pt-1"
+            @submit.prevent="handleSubmit">
             <div
-                class="w-full max-w-2xl animate-in space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md duration-150 zoom-in-95 fade-in">
-                <div
-                    class="-mt-4 -mr-4 -ml-4 flex items-center justify-between rounded-t-md border-b border-mist-800 bg-mist-950/60 p-4">
-                    <h2 class="font-semibold">
-                        {{ bookingToEdit ? 'Edit Booking' : 'New Booking' }}
-                    </h2>
-                    <AppButton
-                        variant="icon"
-                        @click="closeModal">
-                        <template #icon>
-                            <X />
-                        </template>
-                    </AppButton>
-                </div>
-
-                <div
-                    v-if="validationError"
-                    class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-300">
-                    {{ validationError }}
-                </div>
-
-                <form
-                    class="space-y-4"
-                    @submit.prevent="handleSubmit">
-                    <!-- Property Selection -->
-                    <SelectDropdown
-                        v-model="form.propertyId"
-                        input-label="Property"
-                        placeholder="Select property"
-                        :options="propertyOptions" />
-                    <!-- Booking ID & Guest Name -->
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextInput
-                            id="bookingId"
-                            v-model.trim="form.bookingId"
-                            input-label="Booking ID"
-                            type="text"
-                            placeholder="MHJ-000000"
-                            required
-                            :disabled="Boolean(bookingToEdit)">
-                            <template #icon>
-                                <Hash />
-                            </template>
-                        </TextInput>
-                        <TextInput
-                            id="guestName"
-                            v-model="form.guestName"
-                            input-label="Guest Name"
-                            type="text"
-                            placeholder="Full Name"
-                            required>
-                            <template #icon>
-                                <IdCard />
-                            </template>
-                        </TextInput>
-                    </div>
-                    <!-- Stay Dates & Nights -->
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div class="sm:col-span-2">
-                            <DatePicker
-                                v-model="stayDates"
-                                mode="range"
-                                :width="420"
-                                input-label="Stay Dates (Check In → Check Out)"
-                                placeholder="Select check-in & check-out dates"
-                                :min-date="checkInMinDate" />
-                        </div>
-                        <div>
-                            <span class="mb-1 block text-xs font-medium text-mist-400">
-                                Nights
-                            </span>
-                            <div
-                                class="flex h-8 items-center px-2 font-mono text-xs font-medium select-none">
-                                {{ form.nights }}
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Channel, Status & Payout -->
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <SelectDropdown
-                            v-model="form.listing"
-                            input-label="Channel"
-                            placeholder="Select channel"
-                            :options="LISTING_OPTIONS" />
-                        <SelectDropdown
-                            v-model="form.status"
-                            input-label="Status"
-                            placeholder="Select status"
-                            :options="STATUS_OPTIONS" />
-                        <TextInput
-                            id="payout"
-                            v-model.number="form.payout"
-                            input-label="Payout"
-                            type="number"
-                            min="1"
-                            placeholder="1.000.000"
-                            required>
-                            <template #icon>
-                                <Coins />
-                            </template>
-                            <template #extra>
-                                <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                                    <span class="text-mist-500">15%</span>
-                                    <span class="font-medium text-mist-300">
-                                        {{ formatIDR(ownerPayoutDisplay) }}
-                                    </span>
-                                </div>
-                            </template>
-                        </TextInput>
-                    </div>
-
-                    <!-- Notes -->
-                    <TextInput
-                        id="notes"
-                        v-model.trim="form.notes"
-                        input-label="Notes"
-                        type="text"
-                        placeholder="Special requests, extra beds..." />
-
-                    <!-- Action Controls -->
-                    <div
-                        class="flex gap-3"
-                        :class="[Boolean(bookingToEdit) ? 'justify-between' : 'justify-end']">
-                        <AppButton
-                            v-if="Boolean(bookingToEdit)"
-                            class="-ml-2"
-                            label="Delete booking"
-                            variant="text"
-                            color="rose"
-                            @click="handleDeleteBooking">
-                            <template #icon>
-                                <Trash />
-                            </template>
-                        </AppButton>
-
-                        <div class="flex items-center gap-3">
-                            <AppButton
-                                label="Cancel"
-                                variant="text"
-                                @click="closeModal" />
-                            <AppButton
-                                type="submit"
-                                :disabled="Boolean(validationError)"
-                                :label="bookingToEdit ? 'Update Booking' : 'Save Booking'" />
-                        </div>
-                    </div>
-                </form>
+                v-if="validationError"
+                class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-300">
+                {{ validationError }}
             </div>
-        </div>
-    </Teleport>
+
+            <SelectDropdown
+                v-model="form.propertyId"
+                input-label="Property"
+                placeholder="Select property"
+                :options="propertyOptions" />
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <TextInput
+                    id="bookingId"
+                    v-model.trim="form.bookingId"
+                    input-label="Booking ID"
+                    type="text"
+                    placeholder="MHJ-000000"
+                    required
+                    :disabled="Boolean(bookingToEdit)">
+                    <template #icon>
+                        <Hash />
+                    </template>
+                </TextInput>
+                <TextInput
+                    id="guestName"
+                    v-model="form.guestName"
+                    input-label="Guest Name"
+                    type="text"
+                    placeholder="Full Name"
+                    required>
+                    <template #icon>
+                        <IdCard />
+                    </template>
+                </TextInput>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="sm:col-span-2">
+                    <DatePicker
+                        v-model="stayDates"
+                        mode="range"
+                        :width="420"
+                        input-label="Stay Dates (Check In → Check Out)"
+                        placeholder="Select check-in & check-out dates"
+                        :min-date="checkInMinDate" />
+                </div>
+                <div class="relative">
+                    <span
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-mist-900 px-1.5 text-xs font-medium text-mist-400">
+                        Nights
+                    </span>
+                    <div
+                        class="flex h-10 w-full items-center rounded-md border border-mist-800 bg-mist-900 px-2.5 font-mono text-sm text-mist-200 shadow-md">
+                        {{ form.nights }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <SelectDropdown
+                    v-model="form.listing"
+                    input-label="Channel"
+                    placeholder="Select channel"
+                    :options="LISTING_OPTIONS" />
+                <SelectDropdown
+                    v-model="form.status"
+                    input-label="Status"
+                    placeholder="Select status"
+                    :options="STATUS_OPTIONS" />
+                <TextInput
+                    id="payout"
+                    v-model.number="form.payout"
+                    input-label="Payout"
+                    type="number"
+                    :min="isUnavailable ? 0 : 1"
+                    placeholder="1000000"
+                    :required="!isUnavailable">
+                    <template #icon>
+                        <Coins />
+                    </template>
+                </TextInput>
+            </div>
+
+            <div
+                v-if="!isUnavailable"
+                class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
+                <span class="flex items-center gap-1.5 text-mist-400">
+                    Owner Payout (15% each)
+                    <span
+                        v-if="hasExistingPayout"
+                        class="rounded-xs bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
+                        PAID
+                    </span>
+                </span>
+                <span class="font-semibold text-mist-200">
+                    {{ formatIDR(ownerPayoutDisplay) }}
+                </span>
+            </div>
+
+            <TextInput
+                id="notes"
+                v-model.trim="form.notes"
+                input-label="Notes"
+                type="text"
+                placeholder="Special requests, extra beds..." />
+        </form>
+
+        <template #footer="{ close }">
+            <div
+                class="flex items-center gap-3"
+                :class="bookingToEdit ? 'justify-between' : 'justify-end'">
+                <AppButton
+                    v-if="bookingToEdit"
+                    class="-ml-2"
+                    label="Delete booking"
+                    variant="text"
+                    color="rose"
+                    :disabled="isDeleting"
+                    @click="handleDeleteBooking">
+                    <template #icon>
+                        <Trash />
+                    </template>
+                </AppButton>
+
+                <div class="flex items-center gap-2">
+                    <AppButton
+                        label="Cancel"
+                        variant="text"
+                        :disabled="isDeleting"
+                        @click="close" />
+                    <AppButton
+                        form="booking-form"
+                        type="submit"
+                        :disabled="Boolean(validationError) || isDeleting"
+                        :label="bookingToEdit ? 'Update Booking' : 'Save Booking'" />
+                </div>
+            </div>
+        </template>
+    </BaseModal>
 </template>

@@ -62,3 +62,16 @@ export interface StagedBooking {
     hasConflict?: boolean;
     doorCode?: string;
 }
+
+export interface BookingFormState {
+    propertyId: PropertyId | '';
+    bookingId: string;
+    guestName: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    payout: number | '';
+    listing: BookingChannel | '';
+    status: BookingStatus;
+    notes: string;
+}
