@@ -231,7 +231,7 @@ async function handleConfirmSettle(): Promise<void> {
             @closed="handleSettleClosed">
             <div
                 v-if="itemToSettle"
-                class="space-y-4 pt-1">
+                class="space-y-6 pt-6">
                 <div class="rounded-md border border-mist-800 bg-mist-950/60 p-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-mist-400">Amount</span>

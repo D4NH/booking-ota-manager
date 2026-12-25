@@ -166,7 +166,7 @@ async function handleDeleteEntry(): Promise<void> {
         @closed="handleClosed">
         <form
             id="property-transaction-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="submitTransaction">
             <SelectDropdown
                 v-model="formPropertyId"

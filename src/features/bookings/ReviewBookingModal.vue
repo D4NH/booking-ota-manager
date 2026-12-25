@@ -381,7 +381,7 @@ async function handleReject(): Promise<void> {
 
         <form
             id="review-booking-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="handleApprove">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectDropdown
@@ -490,8 +490,8 @@ async function handleReject(): Promise<void> {
             <div
                 v-if="formHasConflict"
                 class="rounded-md border border-rose-500/30 bg-rose-950/20 p-2.5 text-xs text-rose-300">
-                <strong>Warning:</strong> Selected dates overlap with an existing confirmed
-                reservation in local records.
+                <span class="font-bold">Warning:</span> Selected dates overlap with an existing
+                confirmed reservation in local records.
             </div>
         </form>
 

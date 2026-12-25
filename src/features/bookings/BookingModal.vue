@@ -184,7 +184,7 @@ function handleSubmit(): void {
         @closed="handleClosed">
         <form
             id="booking-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="handleSubmit">
             <div
                 v-if="validationError"

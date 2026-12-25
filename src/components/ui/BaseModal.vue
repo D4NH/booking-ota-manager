@@ -70,7 +70,7 @@ function handleBackdropClick(): void {
                 <div
                     class="flex max-h-[90dvh] w-full animate-in flex-col rounded-md border border-mist-800 bg-mist-900 shadow-lg duration-150 zoom-in-95 fade-in"
                     :class="sizeClass">
-                    <div class="flex shrink-0 items-start justify-between gap-3 px-4 pt-5 pb-3">
+                    <div class="flex shrink-0 items-center justify-between gap-3 px-4 pt-4">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="text-base font-semibold text-mist-100">
@@ -86,11 +86,11 @@ function handleBackdropClick(): void {
                         </div>
                         <AppButton
                             variant="icon"
-                            class="-mt-1 -mr-1.5 shrink-0"
+                            class="-mr-2 shrink-0"
                             :disabled="busy"
                             @click="closeModal">
                             <template #icon>
-                                <X :size="16" />
+                                <X :size="18" />
                             </template>
                         </AppButton>
                     </div>
@@ -101,7 +101,7 @@ function handleBackdropClick(): void {
 
                     <div
                         v-if="slots.footer"
-                        class="shrink-0 border-t border-mist-800 px-4 py-3">
+                        class="shrink-0 px-4 pt-2 pb-6">
                         <slot
                             name="footer"
                             :close="closeModal" />

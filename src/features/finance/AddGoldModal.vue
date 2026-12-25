@@ -154,7 +154,7 @@ async function handleDeleteGold(): Promise<void> {
         @closed="handleClosed">
         <form
             id="gold-form"
-            class="space-y-4 pt-1 text-xs"
+            class="space-y-6 pt-6"
             @submit.prevent="handleSaveGold">
             <SelectDropdown
                 v-model="goldOwner"

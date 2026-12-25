@@ -238,7 +238,7 @@ function handleSubmit(): void {
         @closed="handleClosed">
         <form
             id="property-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="handleSubmit">
             <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-9">
                 <div class="w-full sm:col-span-8">

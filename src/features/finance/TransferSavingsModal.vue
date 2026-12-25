@@ -197,7 +197,7 @@ async function executeSavingsTransfer(): Promise<void> {
         @closed="handleClosed">
         <form
             id="transfer-savings-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="executeSavingsTransfer">
             <SelectDropdown
                 v-model="transferForm.sourceKey"

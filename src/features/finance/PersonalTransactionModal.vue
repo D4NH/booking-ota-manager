@@ -415,7 +415,7 @@ async function submitRecord(): Promise<void> {
         @closed="handleClosed">
         <form
             id="personal-transaction-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="submitRecord">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <SelectDropdown

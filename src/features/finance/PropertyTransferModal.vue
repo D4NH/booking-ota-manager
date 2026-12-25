@@ -129,14 +129,13 @@ async function handleTransfer(): Promise<void> {
         @closed="handleClosed">
         <form
             id="property-transfer-form"
-            class="space-y-4 pt-1"
+            class="space-y-6 pt-6"
             @submit.prevent="handleTransfer">
             <p
                 v-if="bookingToComplete"
-                class="rounded-md border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-xs text-lime-300">
-                Booking <strong>{{ bookingToComplete.bookingId }}</strong> ({{
-                    bookingToComplete.guestName
-                }}) will be marked <strong>Completed</strong> once this payout succeeds.
+                class="mb-8 rounded-md border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-center text-xs text-lime-300">
+                Booking <span class="font-bold">{{ bookingToComplete.guestName }}</span> will be
+                marked <span class="font-bold">Completed</span> once this payout succeeds
             </p>
 
             <SelectDropdown
