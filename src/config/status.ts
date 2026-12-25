@@ -30,7 +30,7 @@ const DEFAULT_CALENDAR_STYLE = {
 export const CALENDAR_EVENT_STYLES: Record<string, { base: string; hover: string }> = {
     Booked: DEFAULT_CALENDAR_STYLE,
     Completed: {
-        base: 'opacity-60 border-mist-700 bg-mist-800 hover:bg-mist-700',
+        base: 'opacity-60 border-mist-700 hover:bg-mist-700',
         hover: 'opacity-60 border-mist-700 bg-mist-700',
     },
     'Waiting for payment': {

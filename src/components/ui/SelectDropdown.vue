@@ -59,6 +59,10 @@ const selectedLabel = computed<string>(() => {
     }
     return placeholder;
 });
+const hasValue = computed<boolean>(
+    () => modelValue.value !== undefined && modelValue.value !== null && modelValue.value !== ''
+);
+const isFloating = computed<boolean>(() => isOpen.value || hasValue.value);
 
 onMounted(() => {
     document.addEventListener('mousedown', handleClickOutside);
@@ -109,16 +113,11 @@ function handleClickOutside(event: MouseEvent): void {
 </script>
 
 <template>
-    <div class="relative min-w-0">
-        <label
-            v-if="inputLabel.length"
-            class="mb-1 block text-xs font-medium text-mist-400">
-            {{ inputLabel }}
-        </label>
-
+    <div class="group relative min-w-0">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 top-5 left-0 flex items-center pl-3.5 text-mist-500 transition-colors group-focus-within:text-lime-400">
+            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-mist-500 transition-colors"
+            :class="{ 'text-lime-300': isOpen }">
             <slot name="icon" />
         </div>
 
@@ -126,12 +125,18 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="flex w-full min-w-0 cursor-pointer items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 py-1.5 text-left text-sm text-mist-500 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-            :class="$attrs.class"
+            class="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-mist-950/50 px-3 text-left text-sm transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:opacity-50"
+            :class="[
+                isOpen
+                    ? 'border-lime-300 ring-2 ring-lime-300/30 ring-offset-2 ring-offset-mist-950'
+                    : 'border-mist-800',
+                hasValue ? 'text-mist-200' : 'text-mist-500',
+                $attrs.class,
+            ]"
             @click="toggleDropdown">
             <span
                 class="grid min-w-0 flex-1"
-                :class="{ 'pl-7': slots.icon }">
+                :class="{ 'pl-6': slots.icon }">
                 <span
                     aria-hidden="true"
                     class="invisible col-start-1 row-start-1 h-0 overflow-hidden pr-2 whitespace-nowrap">
@@ -141,17 +146,32 @@ function handleClickOutside(event: MouseEvent): void {
                         class="block">
                         {{ option.label }}
                     </span>
-                    <span class="block">{{ placeholder }}</span>
+                    <span class="block">{{ inputLabel || placeholder }}</span>
                 </span>
 
-                <span
-                    class="col-start-1 row-start-1 truncate pr-2"
-                    :class="{ 'text-mist-200': modelValue !== undefined && modelValue !== '' }">
-                    {{ selectedLabel }}
+                <span class="col-start-1 row-start-1 truncate pr-2">
+                    {{ hasValue ? selectedLabel : '' }}
                 </span>
             </span>
-            <ChevronDown class="-mr-1 shrink-0 text-mist-400" />
+            <ChevronDown
+                class="-mr-1 shrink-0 transition-transform duration-150"
+                :class="[isOpen ? 'rotate-180 text-lime-300' : 'text-mist-400']" />
         </button>
+
+        <label
+            v-if="inputLabel.length"
+            class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
+            :class="[
+                isFloating
+                    ? 'top-0 left-2.5 bg-mist-900 text-xs font-medium'
+                    : [
+                          'top-1/2 text-sm font-normal text-mist-500',
+                          slots.icon ? 'left-8' : 'left-2',
+                      ],
+                isOpen ? 'text-lime-300' : isFloating ? 'text-mist-400' : '',
+            ]">
+            {{ inputLabel }}
+        </label>
 
         <Teleport to="body">
             <div

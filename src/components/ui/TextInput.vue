@@ -5,7 +5,6 @@ interface Props {
     inputLabel?: string;
     disabled?: boolean;
     required?: boolean;
-    placeholder?: string;
     type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url';
     id?: string;
     step?: string | number;
@@ -25,7 +24,6 @@ const euroDecimalFormatter = new Intl.NumberFormat('id-ID', {
 
 const {
     inputLabel = 'Text',
-    placeholder = 'Insert text',
     type = 'text',
     id = '',
     disabled = false,
@@ -208,19 +206,10 @@ function handlePaste(event: ClipboardEvent): void {
 </script>
 
 <template>
-    <div class="relative">
-        <label
-            v-if="inputLabel.length"
-            :for="id"
-            class="mb-1 flex items-center justify-between text-xs font-medium text-mist-400">
-            {{ inputLabel }}
-            <slot name="extra"></slot>
-        </label>
-
+    <div class="group relative">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-mist-500 transition-colors group-focus-within:text-lime-400"
-            :class="[inputLabel.length ? 'top-5' : 'top-0.5']">
+            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-mist-500 transition-colors group-focus-within:text-lime-300">
             <slot name="icon"></slot>
         </div>
 
@@ -231,15 +220,14 @@ function handlePaste(event: ClipboardEvent): void {
             :min="min"
             :max="max"
             :value="displayValue"
-            :placeholder="placeholder"
-            class="flex w-full items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 py-1.5 text-sm text-mist-300 shadow-md transition-colors hover:border-mist-700 focus:border-lime-500 focus:ring-lime-500 focus:outline-none"
+            placeholder=" "
+            class="peer flex h-10 w-full items-center rounded-md border border-mist-800 bg-mist-950/50 text-sm text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:bg-mist-900"
             :class="[
                 slots.icon ? 'pr-3 pl-9' : 'px-3',
                 {
-                    'h-8.5 font-mono text-[13px]':
+                    'font-mono text-[13px]':
                         type === 'number' || id === 'bookingId' || id === 'goldCert',
                 },
-                { 'cursor-not-allowed disabled:bg-mist-900': disabled },
             ]"
             :disabled="disabled"
             :required="required"
@@ -247,5 +235,23 @@ function handlePaste(event: ClipboardEvent): void {
             @focus="handleFocus"
             @blur="handleBlur"
             @paste="handlePaste" />
+
+        <label
+            v-if="inputLabel.length"
+            :for="id"
+            class="pointer-events-none absolute top-0 origin-left -translate-y-1/2 bg-mist-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-1/2 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:bg-mist-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300"
+            :class="[
+                slots.icon
+                    ? 'left-2.5 peer-placeholder-shown:left-8'
+                    : 'left-2.5 peer-placeholder-shown:left-2',
+            ]">
+            {{ inputLabel }}
+        </label>
+
+        <div
+            v-if="slots.extra"
+            class="absolute -top-5 right-0 text-xs text-mist-400">
+            <slot name="extra"></slot>
+        </div>
     </div>
 </template>

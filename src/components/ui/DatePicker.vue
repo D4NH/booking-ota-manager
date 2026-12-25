@@ -150,6 +150,10 @@ const displayValue = computed<string>(() => {
 
     return placeholder || 'Select date';
 });
+const hasValue = computed<boolean>(() =>
+    mode === 'range' ? Boolean(rangeStart.value) : Boolean(singleDate.value)
+);
+const isFloating = computed<boolean>(() => isOpen.value || hasValue.value);
 
 watch(
     () => modelValue.value,
@@ -376,30 +380,43 @@ function handleClickOutside(event: MouseEvent): void {
 </script>
 
 <template>
-    <div class="relative w-full">
-        <span
-            v-if="inputLabel.length"
-            class="mb-1 block text-xs font-medium text-mist-400">
-            {{ inputLabel }}
-        </span>
-
+    <div class="group relative w-full">
         <button
             ref="triggerButtonRef"
             type="button"
-            class="flex h-8.5 w-full cursor-pointer items-center rounded-md bg-mist-950/50 px-3 py-2 text-left font-mono text-[13px] text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden"
+            class="flex h-10 w-full cursor-pointer items-center rounded-md bg-mist-950/50 px-3 text-left font-mono text-[13px] transition-all outline-none"
             :class="[
                 mode === 'month'
-                    ? 'justify-center hover:text-lime-400'
-                    : 'justify-between border border-mist-800',
+                    ? 'justify-center text-mist-200 hover:text-lime-400 focus:text-lime-300'
+                    : [
+                          'justify-between border hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900',
+                          isOpen
+                              ? 'border-lime-300 ring-2 ring-mist-900 ring-offset-2 ring-offset-mist-900'
+                              : 'border-mist-800',
+                          hasValue ? 'text-mist-200' : 'text-mist-500',
+                      ],
             ]"
             @click="toggleDatepicker">
-            <span :class="{ 'text-mist-500': !singleDate && !rangeStart }">
-                {{ displayValue }}
+            <span class="truncate pr-2">
+                {{ hasValue ? displayValue : mode === 'month' ? displayValue : '' }}
             </span>
             <CalendarDays
                 v-if="mode !== 'month'"
-                class="-mr-1 text-mist-500" />
+                class="-mr-1 shrink-0 transition-colors"
+                :class="[isOpen ? 'text-lime-300' : 'text-mist-500']" />
         </button>
+
+        <label
+            v-if="inputLabel.length && mode !== 'month'"
+            class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
+            :class="[
+                isFloating
+                    ? 'top-0 left-2.5 bg-mist-900 text-xs font-medium'
+                    : 'top-1/2 left-2 text-sm font-normal text-mist-500',
+                isOpen ? 'text-lime-300' : isFloating ? 'text-mist-400' : '',
+            ]">
+            {{ inputLabel }}
+        </label>
 
         <Teleport to="body">
             <transition
