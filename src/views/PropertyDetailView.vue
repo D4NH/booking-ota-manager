@@ -116,7 +116,8 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
         <!-- Metric Stats -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Monthly Revenue
                 </h3>
@@ -128,14 +129,16 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                     <span class="text-mist-500"> vs last month </span>
                 </p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Average Daily Rate
                 </h3>
                 <p class="font-mono text-lg font-extrabold text-mist-200">{{ formatIDR(adr) }}</p>
                 <p class="text-xs text-mist-500">Per booked night</p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Monthly Occupancy
                 </h3>
@@ -149,7 +152,8 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                     {{ occupiedNights }} / {{ totalCapacityNights }} nights booked
                 </p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Annual Revenue
                 </h3>

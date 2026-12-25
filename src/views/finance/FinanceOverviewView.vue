@@ -57,8 +57,9 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
 
 <template>
     <div class="space-y-4">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Net Worth
                 </h3>
@@ -67,7 +68,8 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 </p>
                 <p class="text-xs text-mist-500">Savings + SBN + Gold</p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Consolidated Cash Flow
                 </h3>
@@ -81,7 +83,8 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 </p>
                 <p class="text-xs text-mist-500">Villa net margin + Family cash flow</p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Owner Draws
                 </h3>
@@ -90,7 +93,8 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 </p>
                 <p class="text-xs text-mist-500">Transferred to Personal accounts</p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Cash Reserves
                 </h3>

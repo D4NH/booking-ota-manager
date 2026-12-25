@@ -271,16 +271,17 @@ function handleCloseModal(): void {
             class="mt-3 flex items-center justify-between border-t border-mist-800/80 pt-3 font-mono text-xs">
             <span class="text-mist-400">
                 Avg Cost:
-                <strong class="font-mono text-mist-200">
+                <span class="font-bold text-mist-200">
                     {{
                         activeData.grams > 0
                             ? formatIDR(Math.round(activeData.costBasis / activeData.grams))
                             : 0
                     }}/g
-                </strong>
+                </span>
             </span>
             <span class="text-mist-400">
-                Status: <strong class="font-mono text-amber-300">Physical Holding</strong>
+                Status:
+                <span class="font-bold text-amber-300">Physical Holding</span>
             </span>
         </div>
 

@@ -23,23 +23,18 @@
     --textedge-end-text: text;
 }
 
-@utility text-trim-* {
-    text-box: trim-both --value(--textedge-start-*)
-        --modifier(--textedge-end-*, --default(alphabetic));
-    text-box: trim-both --value([*]);
-    text-box-trim: --value(--texttrim-*, 'none');
+@layer base {
+    html,
+    body {
+        background-color: var(--color-brand-bg);
+        font-family: var(--font-sans);
+        color: var(--color-mist-100);
+        -webkit-font-smoothing: antialiased;
+    }
 }
 
 :root {
     --tf-toast-border-radius: 2px;
-}
-
-html,
-body {
-    background-color: var(--color-brand-bg);
-    font-family: var(--font-sans);
-    color: var(--color-mist-100);
-    -webkit-font-smoothing: antialiased;
 }
 
 input::placeholder,

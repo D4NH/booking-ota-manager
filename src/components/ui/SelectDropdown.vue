@@ -131,6 +131,7 @@ function handleClickOutside(event: MouseEvent): void {
                     ? 'border-lime-300 ring-2 ring-lime-300/30 ring-offset-2 ring-offset-mist-950'
                     : 'border-mist-800',
                 hasValue ? 'text-mist-200' : 'text-mist-500',
+                { 'h-8 pt-2.5 pb-3': !inputLabel.length },
                 $attrs.class,
             ]"
             @click="toggleDropdown">

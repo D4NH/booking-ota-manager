@@ -116,14 +116,14 @@ const cashFlowBars = computed(() => {
                             <span class="h-2.5 w-2.5 rounded-full bg-mist-500"></span>
                             <div class="flex gap-2">
                                 <span class="text-mist-300">SBN SR022</span>
-                                <strong class="text-mist-400">{{ sbnSharePct }}%</strong>
+                                <span class="font-bold text-mist-400">{{ sbnSharePct }}%</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
                             <div class="flex gap-2">
                                 <span class="text-mist-300"> Gold ({{ totalGoldGrams }}g)</span>
-                                <strong class="text-amber-400">{{ goldSharePct }}%</strong>
+                                <span class="font-bold text-amber-400">{{ goldSharePct }}%</span>
                             </div>
                         </div>
                     </div>

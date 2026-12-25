@@ -40,7 +40,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div
             class="flex justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
-            <div class="space-y-1">
+            <div class="flex flex-col justify-center space-y-1">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Income
                 </h3>
@@ -71,7 +71,8 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
             </div>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Total Expenses
             </h3>
@@ -81,7 +82,8 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
             <p class="text-xs text-mist-500">Fixed costs &amp; variable spending</p>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Net Position
             </h3>
@@ -96,7 +98,8 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
             <p class="text-xs text-mist-500">Current cycle cash retention</p>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Total Assets
             </h3>

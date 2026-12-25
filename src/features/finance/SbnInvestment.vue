@@ -129,10 +129,10 @@ const maturity = computed(() =>
         <div
             class="mt-3 flex items-center justify-between border-t border-mist-800 pt-3 font-mono text-xs">
             <span class="text-mist-400">
-                Scope: <strong class="text-mist-200">{{ activeData.label }}</strong>
+                Scope: <span class="font-bold text-mist-200">{{ activeData.label }}</span>
             </span>
             <span class="text-mist-400">
-                Status: <strong class="text-teal-400">Active</strong>
+                Status: <span class="font-bold text-teal-400">Active</span>
             </span>
         </div>
     </div>

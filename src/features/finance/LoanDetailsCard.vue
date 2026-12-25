@@ -65,7 +65,7 @@ watch(
                 v-for="tab in loanTabs"
                 :key="tab.id"
                 type="button"
-                class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
+                class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-semibold"
                 :class="
                     mode === tab.id
                         ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
@@ -89,10 +89,8 @@ watch(
                     input-label=""
                     :options="activeLoanOptions" />
                 <span class="text-mist-500">→</span>
-                <span class="text-mist-400">
-                    <strong class="font-mono font-semibold text-mist-100 tabular-nums">
-                        {{ formatIDR(selectedLoan.remainingBalance) }}
-                    </strong>
+                <span class="font-mono font-semibold text-mist-200 tabular-nums">
+                    {{ formatIDR(selectedLoan.remainingBalance) }}
                 </span>
             </div>
             <p
@@ -108,11 +106,6 @@ watch(
                 {{ mode === 'lend' ? 'Lend To' : 'Borrow From' }}
             </label>
             <span class="text-mist-500">→</span>
-            <!-- <span
-                class="rounded border border-mist-700 bg-mist-900 px-2 py-0.5"
-                :class="flowBadges.toColor">
-                {{ flowBadges.to }}
-            </span> -->
             <SelectDropdown
                 v-model="counterpartyId"
                 input-label=""

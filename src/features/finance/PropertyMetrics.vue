@@ -34,7 +34,8 @@ const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueA
 
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Earnings</h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
                 {{ formatIDR(animatedRevenueAfterDraws) }}
@@ -45,7 +46,8 @@ const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueA
             </p>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Expenses</h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
                 {{ formatIDR(metrics.expenses) }}
@@ -59,7 +61,8 @@ const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueA
             </p>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Net Profit</h3>
             <p class="font-mono text-lg font-extrabold text-mist-200">
                 {{ formatIDR(metrics.netProfitAfterDraws) }}
@@ -67,7 +70,8 @@ const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueA
             <p class="text-xs text-mist-500">Operating margin</p>
         </div>
 
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Annual Run-Rate
             </h3>

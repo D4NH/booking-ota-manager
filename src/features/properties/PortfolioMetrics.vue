@@ -66,7 +66,8 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <!-- Revenue -->
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Portfolio Revenue
             </h3>
@@ -77,7 +78,8 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
         </div>
 
         <!-- Active Listings -->
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Active Listings
             </h3>
@@ -90,7 +92,8 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
         </div>
 
         <!-- ADR -->
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Average Daily Rate
             </h3>
@@ -101,7 +104,8 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
         </div>
 
         <!-- Annual Occupancy -->
-        <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Annual Occupancy
             </h3>
