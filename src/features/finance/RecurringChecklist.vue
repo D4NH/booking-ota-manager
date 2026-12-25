@@ -10,7 +10,7 @@ import { formatIDR } from '@/utils/money';
 
 import CardTitle from '@/components/CardTitle.vue';
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 
 interface Props {
@@ -218,7 +218,7 @@ async function handleConfirmSettle(): Promise<void> {
             </div>
         </div>
 
-        <BaseModal
+        <AppModal
             v-model="isSettleVisible"
             size="lg"
             :title="itemToSettle ? itemToSettle.type.replace('_', ' ') : ''"
@@ -288,6 +288,6 @@ async function handleConfirmSettle(): Promise<void> {
                     </button>
                 </div>
             </template>
-        </BaseModal>
+        </AppModal>
     </div>
 </template>

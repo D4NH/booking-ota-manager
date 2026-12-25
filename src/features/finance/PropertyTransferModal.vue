@@ -11,7 +11,7 @@ import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -121,7 +121,7 @@ async function handleTransfer(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         title="Transfer Funds"
         subtitle="Creates an outflow under Property Ledger, an inflow under the target ledger, and a permanent Transfers audit entry."
@@ -201,5 +201,5 @@ async function handleTransfer(): Promise<void> {
                 </AppButton>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

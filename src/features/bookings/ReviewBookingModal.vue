@@ -20,7 +20,7 @@ import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -366,7 +366,7 @@ async function handleReject(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isVisible"
         title="Review & Approve Reservation"
         subtitle="Verify dates, channel payout, and commit directly to active property records."
@@ -530,5 +530,5 @@ async function handleReject(): Promise<void> {
                 </div>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

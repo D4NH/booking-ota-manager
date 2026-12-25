@@ -14,7 +14,7 @@ import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance'
 import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -176,7 +176,7 @@ function handleSubmit(): void {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         size="2xl"
         :title="bookingToEdit ? 'Edit Booking' : 'New Booking'"
@@ -325,5 +325,5 @@ function handleSubmit(): void {
                 </div>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

@@ -17,7 +17,7 @@ import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Property, PropertyId, PropertySpreadsheet } from '@/types/property';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import TextInput from '@/components/ui/TextInput.vue';
 
 interface Props {
@@ -229,7 +229,7 @@ function handleSubmit(): void {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         size="2xl"
         :title="isEditing ? 'Edit Property' : 'Add New Property'"
@@ -526,5 +526,5 @@ function handleSubmit(): void {
                 </div>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

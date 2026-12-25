@@ -7,7 +7,7 @@ import { getCurrentDate } from '@/utils/date';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -147,7 +147,7 @@ async function handleDeleteGold(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         :title="isEditing ? 'Edit Gold Holding' : 'Add Gold Holding'"
         :busy="isSubmitting"
@@ -257,5 +257,5 @@ async function handleDeleteGold(): Promise<void> {
                 </div>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

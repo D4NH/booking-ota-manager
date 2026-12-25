@@ -21,7 +21,7 @@ import {
 } from '@/types/finance';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -408,7 +408,7 @@ async function submitRecord(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         :title="`${isEditing ? 'Edit Entry for' : 'Add Entry for'} ${owner}`"
         :busy="isBusy"
@@ -552,5 +552,5 @@ async function submitRecord(): Promise<void> {
                 </div>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>

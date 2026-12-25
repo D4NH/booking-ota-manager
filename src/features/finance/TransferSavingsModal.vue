@@ -11,7 +11,7 @@ import { getCurrentDate } from '@/utils/date';
 import { formatEUR, formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
+import AppModal from '@/components/ui/AppModal.vue';
 import DatePicker from '@/components/ui/DatePicker.vue';
 import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 import TextInput from '@/components/ui/TextInput.vue';
@@ -190,7 +190,7 @@ async function executeSavingsTransfer(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal
+    <AppModal
         v-model="isOpen"
         title="Transfer Savings"
         :busy="isSubmitting"
@@ -266,5 +266,5 @@ async function executeSavingsTransfer(): Promise<void> {
                 </AppButton>
             </div>
         </template>
-    </BaseModal>
+    </AppModal>
 </template>
