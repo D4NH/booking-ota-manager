@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
 import { DAYS_OF_WEEK, MONTH_NAMES_SHORT } from '@/config/constants';
 import {
     formatDate,
@@ -9,7 +10,6 @@ import {
     normalizeDate,
     parseISODate,
 } from '@/utils/date';
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
 
 export type DatePickerMode = 'single' | 'range' | 'month';
 export type DatePickerValue =
@@ -33,11 +33,12 @@ interface Props {
     selectTodayByDefault?: boolean;
     minDate?: Date | string | null;
     maxDate?: Date | string | null;
-    width?: number;
+    width?: number | null;
     placeholder?: string;
 }
 
 const VIEWPORT_PADDING = 12;
+const MIN_CALENDAR_WIDTH = 260;
 
 const {
     inputLabel = 'Date',
@@ -45,13 +46,13 @@ const {
     selectTodayByDefault = false,
     minDate = null,
     maxDate = null,
-    width = 320,
+    width = null,
     placeholder = '',
 } = defineProps<Props>();
 
 const emit = defineEmits<{
-    (e: 'update:modelValue', value: string | [string, string]): void;
-    (e: 'change', value: string | [string, string]): void;
+    'update:modelValue': [value: string | [string, string]];
+    change: [value: string | [string, string]];
 }>();
 
 const modelValue = defineModel<DatePickerValue>({ default: '' });
@@ -72,7 +73,6 @@ const hoverDate = ref<string>('');
 
 const minDateStr = computed<string>(() => (minDate ? normalizeDate(minDate) : ''));
 const maxDateStr = computed<string>(() => (maxDate ? normalizeDate(maxDate) : ''));
-
 const currentViewCycleStr = computed<string>(
     () => `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}`
 );
@@ -175,6 +175,12 @@ onUnmounted(() => {
     window.removeEventListener('scroll', handleViewportChange, { capture: true });
 });
 
+function resolvePopoverWidth(triggerWidth: number, viewportWidth: number): number {
+    const maxAllowed = Math.max(220, viewportWidth - VIEWPORT_PADDING * 2);
+    const hasExplicitWidth = typeof width === 'number' && Number.isFinite(width) && width > 0;
+    const desired = hasExplicitWidth ? width : Math.max(triggerWidth, MIN_CALENDAR_WIDTH);
+    return Math.round(Math.min(desired, maxAllowed));
+}
 function handleViewportChange(): void {
     if (isOpen.value) {
         updateCoordinates();
@@ -237,8 +243,7 @@ function updateCoordinates(): void {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    const elementWidth =
-        popoverRef.value?.offsetWidth || Math.min(width, viewportWidth - VIEWPORT_PADDING * 2);
+    const elementWidth = resolvePopoverWidth(rect.width, viewportWidth);
     const elementHeight = popoverRef.value?.offsetHeight || 320;
 
     let targetLeft = rect.left;
@@ -260,16 +265,20 @@ function updateCoordinates(): void {
     coords.value = {
         top: Math.round(targetTop),
         left: Math.round(targetLeft),
-        width: Math.round(rect.width),
+        width: elementWidth,
     };
 }
 async function toggleDatepicker(): Promise<void> {
-    isOpen.value = !isOpen.value;
     if (isOpen.value) {
-        hoverDate.value = '';
-        await nextTick();
-        updateCoordinates();
+        isOpen.value = false;
+        return;
     }
+
+    hoverDate.value = '';
+    updateCoordinates();
+    isOpen.value = true;
+    await nextTick();
+    updateCoordinates();
 }
 function prevMonth(): void {
     const prevMonthStr = getPreviousMonth(parseISODate(currentViewCycleStr.value));
@@ -432,8 +441,8 @@ function handleClickOutside(event: MouseEvent): void {
                     class="fixed z-100 max-w-[calc(100vw-24px)] rounded-md border border-mist-800 bg-mist-950/75 p-4 pt-2 shadow-md backdrop-blur-md select-none"
                     :style="{
                         top: `${coords.top + 1}px`,
-                        left: `${mode === 'month' ? coords.left - 3.5 : coords.left - 1}px`,
-                        width: `${width}px`,
+                        left: `${mode === 'month' ? coords.left - 3.5 : coords.left}px`,
+                        width: coords.width > 0 ? `${coords.width}px` : undefined,
                     }">
                     <div
                         v-if="mode === 'month'"
