@@ -112,7 +112,8 @@ function computeRecordDiffs<T extends object>(
 
 export function useFinanceSync() {
     const financeStore = useFinanceStore();
-    const { logSyncEvent, getFinanceTableSnapshot, diffFinanceSnapshots } = useAppAutoSync();
+    const { logSyncEvent, beginMutation, getFinanceTableSnapshot, diffFinanceSnapshots } =
+        useAppAutoSync();
 
     function runLoggedFinanceAction<T>(
         action: () => Promise<T>,
@@ -122,6 +123,7 @@ export function useFinanceSync() {
     ): Promise<boolean> {
         const startedAt = Date.now();
         return runWithToast(async () => {
+            const endMutation = beginMutation();
             try {
                 const res = await action();
                 const meta = buildSuccess(res);
@@ -154,6 +156,8 @@ export function useFinanceSync() {
                     ],
                 });
                 throw err;
+            } finally {
+                endMutation();
             }
         }, toastConfig);
     }
@@ -177,6 +181,7 @@ export function useFinanceSync() {
         const before = getFinanceTableSnapshot();
         return runWithToast(
             async () => {
+                const endMutation = beginMutation();
                 try {
                     await financeStore.fetchFinancialData();
                     const {
@@ -215,6 +220,8 @@ export function useFinanceSync() {
                         ],
                     });
                     throw err;
+                } finally {
+                    endMutation();
                 }
             },
             {

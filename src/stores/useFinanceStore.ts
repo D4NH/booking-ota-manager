@@ -1211,7 +1211,9 @@ export const useFinanceStore = defineStore('finance', () => {
         sbnInvestments.value = [];
         meterReadings.value = [];
     }
-    async function fetchFinancialData(): Promise<void> {
+    async function fetchFinancialData(
+        options: { shouldCommit?: () => boolean } = {}
+    ): Promise<void> {
         isLoading.value = true;
         error.value = null;
 
@@ -1244,6 +1246,10 @@ export const useFinanceStore = defineStore('finance', () => {
                 if (entry) {
                     sheets[entry[0]] = batchResults[i] || [];
                 }
+            }
+
+            if (options.shouldCommit && !options.shouldCommit()) {
+                return;
             }
 
             if (sheets.properties.length) {

@@ -300,13 +300,13 @@ export function useAppAutoSync() {
             if (prev.count === current.count && prev.sum === current.sum) continue;
 
             const delta = current.count - prev.count;
-            let actionLabel = 'updated';
+            let actionLabel = 'Updated';
             if (delta > 0) {
                 added += delta;
-                actionLabel = `added ${delta}`;
+                actionLabel = `+${delta} record${delta === 1 ? '' : 's'}`;
             } else if (delta < 0) {
                 deleted += Math.abs(delta);
-                actionLabel = `deleted ${Math.abs(delta)}`;
+                actionLabel = `-${Math.abs(delta)} record${Math.abs(delta) === 1 ? '' : 's'}`;
             } else {
                 updated += 1;
             }
@@ -316,8 +316,8 @@ export function useAppAutoSync() {
                 bookingId: table,
                 guestName:
                     delta !== 0
-                        ? `Finance ${actionLabel} (${prev.count} → ${current.count})`
-                        : 'Finance values updated',
+                        ? `${actionLabel} (${prev.count} → ${current.count})`
+                        : 'Values updated',
                 propertyId: 'Finance Tracker',
             });
         }
@@ -447,18 +447,23 @@ export function useAppAutoSync() {
 
             if (syncsFinance) {
                 tasks.push(
-                    financeStore.fetchFinancialData().catch((err: unknown) => {
-                        console.error('Finance sync failed:', err);
-                        result.logs.push({
-                            type: 'error',
-                            bookingId: 'FINANCE-SYNC',
-                            guestName:
-                                err instanceof Error
-                                    ? err.message
-                                    : financeStore.error || 'Finance sync failed',
-                            propertyId: 'Finance Tracker',
-                        });
-                    })
+                    financeStore
+                        .fetchFinancialData({
+                            shouldCommit: () =>
+                                mutationVersion === syncStartVersion && activeMutations === 0,
+                        })
+                        .catch((err: unknown) => {
+                            console.error('Finance sync failed:', err);
+                            result.logs.push({
+                                type: 'error',
+                                bookingId: 'FINANCE-SYNC',
+                                guestName:
+                                    err instanceof Error
+                                        ? err.message
+                                        : financeStore.error || 'Finance sync failed',
+                                propertyId: 'Finance Tracker',
+                            });
+                        })
                 );
             }
 

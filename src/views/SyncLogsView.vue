@@ -255,17 +255,22 @@ function getRunMeta(run: SyncRunRecord): RunMeta {
     return { label: 'Updated', dotClass: 'bg-emerald-400', textClass: 'text-emerald-400' };
 }
 function getLogActionLabel(run: SyncRunRecord, log: SyncLogEntry): string {
-    if (log.type === 'finance') return 'Updated';
+    if (log.type === 'finance') {
+        if (/\badded\b|^\+\d/i.test(log.guestName)) return 'Imported';
+        if (/\bdeleted\b|^-\d/i.test(log.guestName)) return 'Deleted';
+        return 'Updated';
+    }
     if (log.type === 'imported') return run.trigger === 'manual' ? 'Added' : 'Imported';
     return log.type;
 }
-function getLogActionBadgeClass(type: SyncLogEntry['type']): string {
-    if (type === 'info') return 'border-sky-500/20 bg-sky-500/10 text-sky-300';
-    if (type === 'imported') return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
-    if (type === 'updated' || type === 'finance') {
-        return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
+function getLogActionBadgeClass(run: SyncRunRecord, log: SyncLogEntry): string {
+    const label = getLogActionLabel(run, log).toLowerCase();
+    if (label === 'info') return 'border-sky-500/20 bg-sky-500/10 text-sky-300';
+    if (label === 'added' || label === 'imported') {
+        return 'border-lime-500/20 bg-lime-500/10 text-lime-400';
     }
-    if (type === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
+    if (label === 'updated') return 'border-sky-500/20 bg-sky-500/10 text-sky-400';
+    if (label === 'deleted') return 'border-rose-500/20 bg-rose-500/10 text-rose-400';
     return 'border-rose-500/40 bg-rose-500/20 text-rose-300';
 }
 function getDomainBadgeClass(domain: LogDomain): string {
@@ -547,7 +552,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span
                                             class="rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
-                                            :class="getLogActionBadgeClass(log.type)">
+                                            :class="getLogActionBadgeClass(run, log)">
                                             {{ getLogActionLabel(run, log) }}
                                         </span>
                                         <span
