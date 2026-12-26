@@ -431,7 +431,7 @@ async function submitRecord(): Promise<void> {
 
             <div
                 v-if="isSavingsCategory"
-                class="space-y-2.5 rounded-md border border-mist-800 bg-mist-950/70 p-3">
+                class="space-y-2.5 rounded-md border border-mist-800 bg-zinc-950/70 p-3">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <div class="min-w-0 flex-1">
                         <SelectDropdown
@@ -443,7 +443,7 @@ async function submitRecord(): Promise<void> {
                     <div class="relative z-10 shrink-0">
                         <span class="mb-1 block text-xs font-medium text-mist-400"> Currency </span>
                         <div
-                            class="flex h-8.5 items-center rounded-md border border-mist-800 bg-mist-900 p-0.5 select-none">
+                            class="flex h-8.5 items-center rounded-md border border-mist-800 bg-zinc-900 p-0.5 select-none">
                             <button
                                 v-for="curr in CURRENCY_OPTIONS"
                                 :key="curr"
@@ -451,7 +451,7 @@ async function submitRecord(): Promise<void> {
                                 class="cursor-pointer rounded-xs px-3 py-1 font-mono text-xs font-semibold transition"
                                 :class="
                                     formSavingsCurrency === curr
-                                        ? 'bg-mist-800 text-blue-400 shadow-sm'
+                                        ? 'bg-zinc-800 text-blue-400 shadow-sm'
                                         : 'text-mist-400 hover:text-mist-200'
                                 "
                                 @click="setSavingsCurrency(curr)">

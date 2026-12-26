@@ -235,11 +235,11 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-mist-900 px-1.5 text-xs font-medium text-mist-400">
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400">
                         Nights
                     </span>
                     <div
-                        class="flex h-10 w-full items-center rounded-md border border-mist-800 bg-mist-900 px-2.5 font-mono text-sm text-mist-200 shadow-md">
+                        class="flex h-10 w-full items-center rounded-md border border-mist-800 bg-zinc-900 px-2.5 font-mono text-sm text-mist-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -272,7 +272,7 @@ function handleSubmit(): void {
 
             <div
                 v-if="!isUnavailable"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 px-3 py-2 font-mono text-xs">
+                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/60 px-3 py-2 font-mono text-xs">
                 <span class="flex h-4 items-center gap-1.5 text-mist-400">
                     Owner Payout (15% each)
                     <span

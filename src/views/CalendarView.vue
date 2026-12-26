@@ -83,14 +83,14 @@ function handleBookingClick(booking: Booking, event: Event): void {
 
         <!-- Month Navigation Controls -->
         <div
-            class="flex shrink-0 items-center justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex shrink-0 items-center justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div class="flex items-center gap-2">
                 <button
                     type="button"
-                    class="rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors"
+                    class="rounded-md border border-mist-800 bg-zinc-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors"
                     :class="[
                         isCurrentMonth
-                            ? 'cursor-default bg-mist-900 text-mist-500'
+                            ? 'cursor-default bg-zinc-900 text-mist-500'
                             : 'cursor-pointer hover:border-mist-700',
                     ]"
                     @click="goToToday">
@@ -98,13 +98,13 @@ function handleBookingClick(booking: Booking, event: Event): void {
                 </button>
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
+                    class="cursor-pointer rounded-md border border-mist-800 bg-zinc-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
                     @click="prevMonth">
                     <ChevronLeft />
                 </button>
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md border border-mist-800 bg-mist-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
+                    class="cursor-pointer rounded-md border border-mist-800 bg-zinc-800 px-3 py-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
                     @click="nextMonth">
                     <ChevronRight />
                 </button>
@@ -113,26 +113,26 @@ function handleBookingClick(booking: Booking, event: Event): void {
                 <select
                     name="month-selector"
                     :value="selectedMonth"
-                    class="w-32 cursor-pointer appearance-none bg-mist-900 text-right text-lg text-mist-300 outline-none hover:text-mist-100"
+                    class="w-32 cursor-pointer appearance-none bg-zinc-900 text-right text-lg text-mist-300 outline-none hover:text-mist-100"
                     @change="handleMonthChange">
                     <option
                         v-for="(name, index) in MONTH_NAMES"
                         :key="index"
                         :value="index"
-                        class="bg-mist-900">
+                        class="bg-zinc-900">
                         {{ name }}
                     </option>
                 </select>
                 <select
                     name="year-selector"
                     :value="selectedYear"
-                    class="w-24 cursor-pointer appearance-none bg-mist-900 text-lg text-mist-300 outline-none hover:text-mist-100"
+                    class="w-24 cursor-pointer appearance-none bg-zinc-900 text-lg text-mist-300 outline-none hover:text-mist-100"
                     @change="handleYearChange">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
                         :value="year"
-                        class="bg-mist-900">
+                        class="bg-zinc-900">
                         {{ year }}
                     </option>
                 </select>
@@ -147,10 +147,10 @@ function handleBookingClick(booking: Booking, event: Event): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
             <!-- Weekday Header -->
             <div
-                class="grid shrink-0 grid-cols-7 border-b border-mist-800 bg-mist-950/50 text-center text-xs font-semibold text-mist-400 uppercase">
+                class="grid shrink-0 grid-cols-7 border-b border-mist-800 bg-zinc-950/50 text-center text-xs font-semibold text-mist-400 uppercase">
                 <div class="px-4 py-2.5">Mon</div>
                 <div class="px-4 py-2.5">Tue</div>
                 <div class="px-4 py-2.5">Wed</div>
@@ -162,13 +162,13 @@ function handleBookingClick(booking: Booking, event: Event): void {
 
             <!-- Cells Canvas -->
             <div
-                class="grid min-h-0 flex-1 grid-cols-7 divide-x divide-y divide-mist-800/60 overflow-hidden bg-mist-900">
+                class="grid min-h-0 flex-1 grid-cols-7 divide-x divide-y divide-mist-800/60 overflow-hidden bg-zinc-900">
                 <div
                     v-for="(day, dayIndex) in calendarDays"
                     :key="day.dateStr"
                     :class="[
-                        'flex min-h-28 cursor-pointer flex-col justify-between p-2 transition hover:bg-mist-800/40',
-                        !day.isCurrentMonth ? 'bg-mist-950/40 opacity-40' : '',
+                        'flex min-h-28 cursor-pointer flex-col justify-between p-2 transition hover:bg-zinc-800/40',
+                        !day.isCurrentMonth ? 'bg-zinc-950/40 opacity-40' : '',
                         day.isToday ? 'bg-lime-500/5 ring-1 ring-lime-500/30 ring-inset' : '',
                     ]"
                     @click="handleCellClick(day)">
@@ -236,7 +236,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
                             <div
                                 class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-52 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                 <div
-                                    class="rounded-md border border-mist-800 bg-mist-950/70 p-2.5 text-xs shadow-md backdrop-blur-xs">
+                                    class="rounded-md border border-mist-800 bg-zinc-950/70 p-2.5 text-xs shadow-md backdrop-blur-xs">
                                     <div>
                                         <span class="mb-1 block font-semibold text-mist-200">
                                             {{ b.guestName }}

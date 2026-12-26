@@ -393,7 +393,7 @@ function handleClickOutside(event: MouseEvent): void {
         <button
             ref="triggerButtonRef"
             type="button"
-            class="flex h-10 w-full cursor-pointer items-center rounded-md bg-mist-950/50 px-3 text-left font-mono text-[13px] transition-all outline-none"
+            class="flex h-10 w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 text-left font-mono text-[13px] transition-all outline-none"
             :class="[
                 mode === 'month'
                     ? 'justify-center text-mist-200 hover:text-lime-400 focus:text-lime-300'
@@ -420,7 +420,7 @@ function handleClickOutside(event: MouseEvent): void {
             class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
             :class="[
                 isFloating
-                    ? 'top-0 left-2.5 bg-mist-900 text-xs font-medium'
+                    ? 'top-0 left-2.5 bg-zinc-900 text-xs font-medium'
                     : 'top-1/2 left-2 text-sm font-normal text-mist-500',
                 isOpen ? 'text-lime-300' : isFloating ? 'text-mist-400' : '',
             ]">
@@ -438,7 +438,7 @@ function handleClickOutside(event: MouseEvent): void {
                 <div
                     v-if="isOpen"
                     ref="popoverRef"
-                    class="fixed z-100 max-w-[calc(100vw-24px)] rounded-md border border-mist-800 bg-mist-950/75 p-4 pt-2 shadow-md backdrop-blur-md select-none"
+                    class="fixed z-100 max-w-[calc(100vw-24px)] rounded-md border border-mist-800 bg-zinc-950/75 p-4 pt-2 shadow-md backdrop-blur-md select-none"
                     :style="{
                         top: `${coords.top + 1}px`,
                         left: `${mode === 'month' ? coords.left - 3.5 : coords.left}px`,
@@ -450,7 +450,7 @@ function handleClickOutside(event: MouseEvent): void {
                         <div class="flex items-center justify-between">
                             <button
                                 type="button"
-                                class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
+                                class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100"
                                 @click="prevYear">
                                 <ChevronLeft />
                             </button>
@@ -461,7 +461,7 @@ function handleClickOutside(event: MouseEvent): void {
 
                             <button
                                 type="button"
-                                class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
+                                class="-mt-1 cursor-pointer rounded p-1.5 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100"
                                 @click="nextYear">
                                 <ChevronRight />
                             </button>
@@ -482,8 +482,8 @@ function handleClickOutside(event: MouseEvent): void {
                                           ? 'bg-lime-500 font-bold text-mist-950 shadow-sm'
                                           : viewYear === todayDate.getFullYear() &&
                                               mIdx === todayDate.getMonth()
-                                            ? 'border-lime-600 bg-mist-900 hover:border-lime-400'
-                                            : 'border-mist-800 bg-mist-900/60 text-mist-300 hover:border-mist-700 hover:bg-mist-800 hover:text-mist-100',
+                                            ? 'border-lime-600 bg-zinc-900 hover:border-lime-400'
+                                            : 'border-mist-800 bg-zinc-900/60 text-mist-300 hover:border-mist-700 hover:bg-zinc-800 hover:text-mist-100',
                                 ]"
                                 @click="selectMonth(mIdx)">
                                 {{ name }}
@@ -497,7 +497,7 @@ function handleClickOutside(event: MouseEvent): void {
                         <div class="flex items-center justify-between">
                             <button
                                 type="button"
-                                class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
+                                class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100"
                                 @click="prevMonth">
                                 <ChevronLeft />
                             </button>
@@ -508,7 +508,7 @@ function handleClickOutside(event: MouseEvent): void {
 
                             <button
                                 type="button"
-                                class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-mist-800 hover:text-mist-100"
+                                class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100"
                                 @click="nextMonth">
                                 <ChevronRight />
                             </button>
@@ -561,7 +561,7 @@ function handleClickOutside(event: MouseEvent): void {
                                     !isInRange(cell.dateStr) &&
                                     (mode === 'single' ? singleDate !== cell.dateStr : true) &&
                                     !isDateDisabled(cell.dateStr)
-                                        ? 'rounded-md hover:bg-mist-800'
+                                        ? 'rounded-md hover:bg-zinc-800'
                                         : '',
 
                                     cell.dateStr === todayStr &&

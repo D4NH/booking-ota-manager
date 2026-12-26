@@ -254,9 +254,9 @@ function handleCloseModal(): void {
             <div class="flex items-center gap-2">
                 <button
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 px-3 py-1.5 text-xs text-mist-300 shadow-sm transition hover:bg-mist-800"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 px-3 py-1.5 text-xs text-mist-300 shadow-sm transition hover:bg-zinc-800"
                     :class="[
-                        showRecurring ? 'border-mist-700 bg-mist-800 text-lime-400' : 'bg-mist-900',
+                        showRecurring ? 'border-mist-700 bg-zinc-800 text-lime-400' : 'bg-zinc-900',
                     ]"
                     title="Toggle recurring commitments"
                     @click="showRecurring = !showRecurring">
@@ -279,7 +279,7 @@ function handleCloseModal(): void {
             class="h-full" />
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-zinc-900 shadow-md">
             <PersonalLoanCard
                 v-for="loan in activeLoans"
                 :key="loan.key"
@@ -296,7 +296,7 @@ function handleCloseModal(): void {
                 v-else
                 class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-mist-200">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-mist-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-mist-800 bg-zinc-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
                     <tr class="h-12">
                         <th class="w-28 px-4 py-2.5">Date</th>
                         <th class="w-40 px-4 py-2.5">Category</th>
@@ -309,7 +309,7 @@ function handleCloseModal(): void {
                     <tr
                         v-for="item in currentList"
                         :key="item.id"
-                        class="group hover:bg-mist-800/50">
+                        class="group hover:bg-zinc-800/50">
                         <td class="px-4 py-2.5 font-mono text-xs text-mist-400">
                             {{
                                 formatDate(item.date, {

@@ -59,7 +59,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
     <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Net Worth
                 </h3>
@@ -69,7 +69,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 <p class="text-xs text-mist-500">Savings + SBN + Gold</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Consolidated Cash Flow
                 </h3>
@@ -84,7 +84,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 <p class="text-xs text-mist-500">Villa net margin + Family cash flow</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Owner Draws
                 </h3>
@@ -94,7 +94,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 <p class="text-xs text-mist-500">Transferred to Personal accounts</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Cash Reserves
                 </h3>
@@ -112,7 +112,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Gold, investments and savings</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="flex items-center gap-1.5 text-amber-400">
                             <span class="h-2 w-2 rounded-full bg-amber-400" />
@@ -129,7 +129,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </div>
 
                     <div
-                        class="flex h-3 w-full overflow-hidden rounded-full border border-mist-800 bg-mist-950 p-0.5">
+                        class="flex h-3 w-full overflow-hidden rounded-full border border-mist-800 bg-zinc-950 p-0.5">
                         <div
                             class="h-full rounded-l-full bg-amber-400 transition-all duration-500"
                             :style="{ width: `${goldAllocationPct}%` }" />
@@ -173,7 +173,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1 border-r border-mist-800/80 pr-2">
                             <span
@@ -226,7 +226,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Piyungan, Wonosari and Banguntapan rental ledgers</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="space-y-1">
                             <span class="block text-xs text-mist-500 uppercase">Revenue</span>
@@ -251,7 +251,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <div class="flex justify-end border-t border-mist-800/60 pt-2">
                         <button
                             type="button"
-                            class="cursor-pointer rounded-md bg-mist-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-mist-700 hover:text-mist-100"
+                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-zinc-700 hover:text-mist-100"
                             @click="handleNavigate('finance-property')">
                             Open Property Wallet &rarr;
                         </button>
@@ -265,7 +265,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Danh Nguyen, Citra Ayu Wardani and Shared budgets</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="space-y-1">
                             <span class="block text-xs text-mist-500 uppercase">
@@ -296,7 +296,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <div class="flex justify-end border-t border-mist-800/60 pt-2">
                         <button
                             type="button"
-                            class="cursor-pointer rounded-md bg-mist-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-mist-700 hover:text-mist-100"
+                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-zinc-700 hover:text-mist-100"
                             @click="handleNavigate('finance-personal')">
                             Open Personal Wallet &rarr;
                         </button>

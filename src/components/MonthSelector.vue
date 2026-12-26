@@ -37,8 +37,8 @@ function handleResetToCurrentMonth(): void {
             class="rounded-md border border-mist-800 px-3 py-2 text-xs shadow-md transition-colors"
             :class="[
                 isCurrentCalendarMonth
-                    ? 'cursor-default bg-mist-900 text-mist-500'
-                    : 'cursor-pointer bg-mist-800 text-mist-300 hover:border-mist-700',
+                    ? 'cursor-default bg-zinc-900 text-mist-500'
+                    : 'cursor-pointer bg-zinc-800 text-mist-300 hover:border-mist-700',
             ]"
             :disabled="isCurrentCalendarMonth"
             @click="handleResetToCurrentMonth">

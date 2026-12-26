@@ -125,7 +125,7 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-mist-950/50 px-3 text-left text-sm transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:opacity-50"
+            class="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 text-left text-sm transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:opacity-50"
             :class="[
                 isOpen
                     ? 'border-lime-300 ring-2 ring-lime-300/30 ring-offset-2 ring-offset-mist-950'
@@ -164,7 +164,7 @@ function handleClickOutside(event: MouseEvent): void {
             class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
             :class="[
                 isFloating
-                    ? 'top-0 left-2.5 bg-mist-900 text-xs font-medium'
+                    ? 'top-0 left-2.5 bg-zinc-900 text-xs font-medium'
                     : [
                           'top-1/2 text-sm font-normal text-mist-500',
                           slots.icon ? 'left-8' : 'left-2',
@@ -178,7 +178,7 @@ function handleClickOutside(event: MouseEvent): void {
             <div
                 v-if="isOpen"
                 ref="dropdownMenuRef"
-                class="teleported-dropdown-menu fixed z-999 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-mist-950/50 shadow-lg backdrop-blur-xl"
+                class="teleported-dropdown-menu fixed z-999 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-zinc-950/50 shadow-lg backdrop-blur-xl"
                 :style="{
                     top: `${coords.top + 4}px`,
                     left: `${coords.left}px`,

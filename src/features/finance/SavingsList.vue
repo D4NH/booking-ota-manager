@@ -63,7 +63,7 @@ function handleCloseTransferModal(): void {
 </script>
 
 <template>
-    <div class="flex flex-col rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+    <div class="flex flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
         <div class="mb-4 flex h-7 items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-blue-400" />
@@ -73,10 +73,10 @@ function handleCloseTransferModal(): void {
             </div>
             <button
                 type="button"
-                class="rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                class="rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
                 @click="openTransferModal()">
                 <span
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-mist-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-mist-700">
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-zinc-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-zinc-700">
                     <ArrowRightLeft :size="13" />
                     <span>Transfer Savings</span>
                 </span>
@@ -86,7 +86,7 @@ function handleCloseTransferModal(): void {
         <div class="overflow-x-auto">
             <table class="w-full table-fixed border-collapse text-left text-xs text-mist-200">
                 <thead
-                    class="border-y border-mist-800 bg-mist-950/50 font-semibold text-mist-400 uppercase">
+                    class="border-y border-mist-800 bg-zinc-950/50 font-semibold text-mist-400 uppercase">
                     <tr>
                         <th class="w-28 px-3 py-2.5">Updated</th>
                         <th class="px-3 py-2.5">Account</th>
@@ -143,10 +143,10 @@ function handleCloseTransferModal(): void {
 
             <button
                 type="button"
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
                 @click="openAddGoal">
                 <span
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-blue-400 transition hover:bg-mist-700">
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-zinc-800 py-1 pr-2 pl-1.5 font-semibold text-blue-400 transition hover:bg-zinc-700">
                     <Plus />
                     Add Goal
                 </span>
@@ -157,7 +157,7 @@ function handleCloseTransferModal(): void {
             <div
                 v-for="goal in scopedGoals"
                 :key="goal.id"
-                class="-mx-2 mb-1.5 cursor-pointer rounded-md px-2 pt-1 pb-3 transition hover:bg-mist-800/40"
+                class="-mx-2 mb-1.5 cursor-pointer rounded-md px-2 pt-1 pb-3 transition hover:bg-zinc-800/40"
                 @click="openEditGoal(goal)">
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -181,7 +181,7 @@ function handleCloseTransferModal(): void {
                     </div>
                 </div>
 
-                <div class="mt-2 mb-1.5 h-1.5 w-full overflow-hidden rounded-full bg-mist-950/50">
+                <div class="mt-2 mb-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/50">
                     <div
                         class="h-full bg-blue-400 transition-all duration-500"
                         :style="{ width: `${goal.progressPct}%` }" />

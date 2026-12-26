@@ -41,7 +41,7 @@ const maturity = computed(() =>
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg">
+        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-lg">
         <div>
             <div class="mb-4 flex h-7 items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -51,15 +51,15 @@ const maturity = computed(() =>
                     </h3>
                 </div>
                 <span
-                    class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs">
-                    <span class="rounded-xs bg-mist-800 px-2 py-1 font-semibold text-teal-400">
+                    class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs">
+                    <span class="rounded-xs bg-zinc-800 px-2 py-1 font-semibold text-teal-400">
                         Coupon {{ activeData.couponRate }}% p.a.
                     </span>
                 </span>
             </div>
 
             <div
-                class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
+                class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-zinc-800/50 p-4 font-mono">
                 <div class="flex items-start justify-between text-xs">
                     <div class="space-y-1">
                         <span class="block tracking-wider text-mist-400 uppercase"> Series </span>
@@ -84,7 +84,7 @@ const maturity = computed(() =>
                             {{ maturity.progressPct }}% ({{ maturity.monthsLeft }} months left)
                         </span>
                     </div>
-                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950/50">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/50">
                         <div
                             class="h-full bg-teal-500 transition-all duration-500"
                             :style="{ width: `${maturity.progressPct}%` }" />

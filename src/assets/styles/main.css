@@ -6,7 +6,7 @@
 @import 'tw-animate-css';
 
 @theme {
-    --color-brand-bg: oklch(21.8% 0.008 223.9);
+    --color-brand-bg: oklch(21% 0.006 285.885);
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
 }

@@ -39,7 +39,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div
-            class="flex justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div class="flex flex-col justify-center space-y-1">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Income
@@ -72,7 +72,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Total Expenses
             </h3>
@@ -83,7 +83,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Net Position
             </h3>
@@ -99,7 +99,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                 Total Assets
             </h3>

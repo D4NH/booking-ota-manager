@@ -36,7 +36,7 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
 <template>
     <div class="-mt-4 flex flex-1 flex-col gap-4">
         <div
-            class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-mist-900/25 px-4 py-2.5 backdrop-blur-lg">
+            class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-zinc-900/25 px-4 py-2.5 backdrop-blur-lg">
             <PropertySelector
                 :model-value="selectedProperty"
                 @update:model-value="handlePropertyChange" />

@@ -33,8 +33,8 @@ const propertyRack = computed(() =>
         // Determine Operational State
         let state: 'occupied' | 'turnover' | 'arriving' | 'vacant' = 'vacant';
         let statusLabel = 'Vacant';
-        let statusBadgeClass = 'border-mist-800 bg-mist-800 text-mist-300';
-        let housekeeping = { label: 'Ready', class: 'text-mist-400 bg-mist-950' };
+        let statusBadgeClass = 'border-mist-800 bg-zinc-800 text-mist-300';
+        let housekeeping = { label: 'Ready', class: 'text-mist-400 bg-zinc-950' };
 
         if (arrivingToday && departingToday) {
             state = 'turnover';
@@ -69,11 +69,11 @@ const propertyRack = computed(() =>
 </script>
 
 <template>
-    <div class="rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+    <div class="rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
         <div class="mb-4 flex items-center justify-between border-b border-mist-800 pb-2.5">
             <div class="flex items-center gap-2">
                 <h3 class="text-sm font-semibold tracking-wider uppercase">Live Property Rack</h3>
-                <span class="rounded-full bg-mist-800 px-2 py-0.5 text-[10px] text-mist-400">
+                <span class="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] text-mist-400">
                     Real-time Availability
                 </span>
             </div>
@@ -84,7 +84,7 @@ const propertyRack = computed(() =>
             <div
                 v-for="item in propertyRack"
                 :key="item.property.id"
-                class="flex flex-col justify-between rounded-md border border-mist-800 bg-mist-950/50 p-3.5 transition hover:border-mist-800">
+                class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-950/50 p-3.5 transition hover:border-mist-800">
                 <!-- Unit Name & Status Badge -->
                 <div>
                     <div class="flex items-center justify-between gap-2">
@@ -96,7 +96,7 @@ const propertyRack = computed(() =>
                                         ? 'bg-lime-400'
                                         : item.state === 'turnover' || item.state === 'arriving'
                                           ? 'animate-pulse bg-amber-400'
-                                          : 'bg-mist-600',
+                                          : 'bg-zinc-600',
                                 ]" />
                             <h4 class="truncate text-sm font-semibold">
                                 {{ item.property.name }}

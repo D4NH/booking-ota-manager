@@ -80,9 +80,9 @@ function handleUserTabChange(tabId: UserTabId): void {
 <template>
     <div class="-mt-4 space-y-4">
         <div
-            class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-mist-900/25 px-4 py-2.5 backdrop-blur-lg">
+            class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-zinc-900/25 px-4 py-2.5 backdrop-blur-lg">
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs shadow-md select-none">
+                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs shadow-md select-none">
                 <button
                     v-for="tab in USER_TABS"
                     :key="tab.id"
@@ -90,7 +90,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                     class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
                     :class="[
                         activeUserTab === tab.id
-                            ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
                             : 'border border-transparent text-mist-400 hover:text-mist-200',
                     ]"
                     @click="handleUserTabChange(tab.id)">
@@ -112,15 +112,15 @@ function handleUserTabChange(tabId: UserTabId): void {
                     <template #subtitle>{{ activeOwner }} credentials</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 overflow-hidden rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 overflow-hidden rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="relative mt-4 mr-4 h-48 w-78 self-center select-none">
                         <div
-                            class="absolute -top-3 -right-4 z-0 h-full w-full overflow-hidden rounded-xl border border-mist-700 bg-mist-800 shadow-md">
-                            <div class="mt-4 h-8 w-full bg-mist-950/60 opacity-80" />
+                            class="absolute -top-3 -right-4 z-0 h-full w-full overflow-hidden rounded-xl border border-mist-700 bg-zinc-800 shadow-md">
+                            <div class="mt-4 h-8 w-full bg-zinc-950/60 opacity-80" />
                         </div>
 
                         <div
-                            class="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border border-mist-800 bg-mist-900 p-5 shadow-lg">
+                            class="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border border-mist-800 bg-zinc-900 p-5 shadow-lg">
                             <div
                                 class="flex items-center justify-between text-xs font-medium text-mist-300">
                                 <span>{{ activeCard.bankName }}</span>

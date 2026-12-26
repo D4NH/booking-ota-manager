@@ -139,13 +139,13 @@ function setView(view: 'weekly' | 'monthly'): void {
             </CardTitle>
 
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
+                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1 transition"
                     :class="[
                         activeView === 'weekly'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
                     @click="setView('weekly')">
@@ -156,7 +156,7 @@ function setView(view: 'weekly' | 'monthly'): void {
                     class="cursor-pointer rounded-xs px-3 py-1 transition"
                     :class="[
                         activeView === 'monthly'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
                     @click="setView('monthly')">
@@ -166,7 +166,7 @@ function setView(view: 'weekly' | 'monthly'): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -190,7 +190,7 @@ function setView(view: 'weekly' | 'monthly'): void {
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span
-                            class="h-0.5 w-3 border-t border-dashed border-mist-400 bg-mist-500"></span>
+                            class="h-0.5 w-3 border-t border-dashed border-mist-400 bg-zinc-500"></span>
                         <span>{{ activeView === 'weekly' ? 'Last Week' : 'Last Month' }}</span>
                     </div>
                 </div>
@@ -218,7 +218,7 @@ function setView(view: 'weekly' | 'monthly'): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-800 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-800 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="text-mist-400">
                             {{ activeLabels[hoveredIndex] }}
                         </div>
@@ -233,7 +233,7 @@ function setView(view: 'weekly' | 'monthly'): void {
                         </div>
                         <div class="flex justify-between gap-3">
                             <span class="flex items-center gap-1.5">
-                                <span class="h-1.5 w-1.5 rounded-full bg-mist-400" />
+                                <span class="h-1.5 w-1.5 rounded-full bg-zinc-400" />
                                 Previous:
                             </span>
                             <span class="font-bold">

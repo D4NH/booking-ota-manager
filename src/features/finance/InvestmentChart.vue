@@ -113,7 +113,7 @@ const cashFlowBars = computed(() => {
                     <!-- Donut Legend -->
                     <div class="space-y-2 font-mono text-xs">
                         <div class="flex items-center gap-2">
-                            <span class="h-2.5 w-2.5 rounded-full bg-mist-500"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-zinc-500"></span>
                             <div class="flex gap-2">
                                 <span class="text-mist-300">SBN SR022</span>
                                 <span class="font-bold text-mist-400">{{ sbnSharePct }}%</span>
@@ -155,7 +155,7 @@ const cashFlowBars = computed(() => {
                         class="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end">
                         <!-- Tooltip on Hover -->
                         <div
-                            class="pointer-events-none mb-1 rounded border border-mist-700 bg-mist-950/50 px-1 py-0.5 text-[9px] whitespace-nowrap text-mist-300 opacity-0 transition-opacity group-hover:opacity-100">
+                            class="pointer-events-none mb-1 rounded border border-mist-700 bg-zinc-950/50 px-1 py-0.5 text-[9px] whitespace-nowrap text-mist-300 opacity-0 transition-opacity group-hover:opacity-100">
                             {{ formatIDR(bar.amount) }}
                         </div>
                         <div
@@ -163,7 +163,7 @@ const cashFlowBars = computed(() => {
                             :class="
                                 bar.active
                                     ? 'bg-lime-400 shadow-lg shadow-lime-500/20'
-                                    : 'bg-mist-500/60 group-hover:bg-mist-400'
+                                    : 'bg-zinc-500/60 group-hover:bg-zinc-400'
                             "
                             :style="{ height: `${bar.heightPct}%` }"></div>
                         <span

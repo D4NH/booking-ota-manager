@@ -163,12 +163,12 @@ function clearHighlight(): void {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
                         :value="year"
-                        class="bg-mist-900">
+                        class="bg-zinc-900">
                         {{ year }}
                     </option>
                 </select>
@@ -180,7 +180,7 @@ function clearHighlight(): void {
         </div>
 
         <div
-            class="flex h-full min-h-60 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex h-full min-h-60 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div
                 v-if="channelStats.total === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 text-xs text-mist-400">
@@ -249,8 +249,8 @@ function clearHighlight(): void {
                         class="cursor-pointer rounded-md px-2.5 pt-1 pb-2 text-xs transition"
                         :class="
                             hoveredIndex === index
-                                ? 'bg-mist-800/80 shadow-xs'
-                                : 'hover:bg-mist-800/40'
+                                ? 'bg-zinc-800/80 shadow-xs'
+                                : 'hover:bg-zinc-800/40'
                         "
                         @mouseenter="hoveredIndex = index"
                         @mouseleave="clearHighlight">
@@ -279,7 +279,7 @@ function clearHighlight(): void {
                         </div>
 
                         <div class="mt-1.5">
-                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950/60">
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/60">
                                 <div
                                     class="h-full rounded-full transition-all duration-500"
                                     :style="{

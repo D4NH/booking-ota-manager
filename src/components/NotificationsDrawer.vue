@@ -70,9 +70,9 @@ function handleMarkComplete(b: Booking): void {
 
 <template>
     <div
-        class="overflow-hidden border-t border-mist-800 bg-mist-900 transition-all duration-300 ease-in-out select-none">
+        class="overflow-hidden border-t border-mist-800 bg-zinc-900 transition-all duration-300 ease-in-out select-none">
         <div
-            class="flex items-center justify-between bg-mist-950/50 p-3"
+            class="flex items-center justify-between bg-zinc-950/50 p-3"
             :class="{ 'cursor-pointer': isSidebarOpen }"
             @click="handleToggle">
             <div class="relative flex items-center gap-2">
@@ -110,7 +110,7 @@ function handleMarkComplete(b: Booking): void {
             <div
                 v-for="staged in sortedStagedBookings"
                 :key="'staged-' + (staged.id || staged.bookingId)"
-                class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-purple-500 p-3 transition hover:bg-mist-800/40"
+                class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-purple-500 p-3 transition hover:bg-zinc-800/40"
                 @click.stop="handleOpenStaging(staged)">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
                     <span
@@ -153,7 +153,7 @@ function handleMarkComplete(b: Booking): void {
             <div
                 v-for="b in sortedPendingPayments"
                 :key="'payment-' + (b.id || b.bookingId)"
-                class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-amber-500 p-3 transition hover:bg-mist-800/40"
+                class="group cursor-pointer rounded-xs border-b-0 border-l-2 border-l-amber-500 p-3 transition hover:bg-zinc-800/40"
                 @click.stop="handleEdit(b)">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
                     <span
@@ -191,7 +191,7 @@ function handleMarkComplete(b: Booking): void {
             <div
                 v-for="b in sortedPendingPayouts"
                 :key="'payout-' + (b.id || b.bookingId)"
-                class="group rounded-xs border-b-0 border-l-2 border-l-sky-500 p-3 transition hover:bg-mist-800/40">
+                class="group rounded-xs border-b-0 border-l-2 border-l-sky-500 p-3 transition hover:bg-zinc-800/40">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
                     <span class="flex items-center gap-1.5 text-[11px] font-semibold text-sky-400">
                         Payout Pending
@@ -225,7 +225,7 @@ function handleMarkComplete(b: Booking): void {
                         <div
                             class="pointer-events-none invisible absolute bottom-full left-0 z-50 mb-2 w-52 opacity-0 transition-opacity duration-150 group-hover/payout:pointer-events-auto group-hover/payout:visible group-hover/payout:opacity-100">
                             <div
-                                class="rounded-md border border-mist-800 bg-mist-900 p-2.5 text-xs shadow-md">
+                                class="rounded-md border border-mist-800 bg-zinc-900 p-2.5 text-xs shadow-md">
                                 <div>
                                     <span class="mb-1 block font-semibold text-mist-200">
                                         {{ b.guestName }}

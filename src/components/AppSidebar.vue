@@ -166,7 +166,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
 <template>
     <aside
         :class="[
-            'relative flex shrink-0 flex-col border-r border-mist-800 bg-mist-900 transition-all duration-300 ease-in-out',
+            'relative flex shrink-0 flex-col border-r border-mist-800 bg-zinc-900 transition-all duration-300 ease-in-out',
             isSidebarOpen ? 'w-60' : 'w-16',
         ]">
         <div class="flex h-14 items-center overflow-hidden border-b border-mist-800 px-4">
@@ -191,8 +191,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
                 :class="[
                     isLinkActive(link.path)
-                        ? 'bg-mist-800 font-semibold text-lime-400 shadow-sm'
-                        : 'text-mist-400 hover:bg-mist-800/60 hover:text-mist-200',
+                        ? 'bg-zinc-800 font-semibold text-lime-400 shadow-sm'
+                        : 'text-mist-400 hover:bg-zinc-800/60 hover:text-mist-200',
                 ]">
                 <component
                     :is="link.icon"
@@ -210,8 +210,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     :class="[
                         'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/properties')
-                            ? 'bg-mist-800/80'
-                            : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
+                            ? 'bg-zinc-800/80'
+                            : 'text-mist-400 hover:bg-zinc-800/50 hover:text-mist-200',
                     ]">
                     <RouterLink
                         to="/properties"
@@ -248,7 +248,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         v-for="prop in sortedProperties"
                         :key="prop.id"
                         :to="{ name: 'property-detail', params: { id: prop.id } }"
-                        class="-ml-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
+                        class="-ml-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
                         :class="[
                             route.path === `/properties/${prop.id}`
                                 ? 'font-semibold text-lime-400'
@@ -269,8 +269,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     :class="[
                         'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/finance')
-                            ? 'bg-mist-800/80'
-                            : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
+                            ? 'bg-zinc-800/80'
+                            : 'text-mist-400 hover:bg-zinc-800/50 hover:text-mist-200',
                     ]">
                     <RouterLink
                         to="/finance"
@@ -305,7 +305,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
                     <RouterLink
                         to="/finance/property?property=piyungan"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
+                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
                         :class="[
                             route.path === `/finance/property`
                                 ? 'font-semibold text-lime-400'
@@ -318,7 +318,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     </RouterLink>
                     <RouterLink
                         :to="{ name: 'finance-personal' }"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
+                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
                         :class="[
                             route.path === `/finance/personal`
                                 ? 'font-semibold text-lime-400'
@@ -337,8 +337,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     :class="[
                         'group flex items-center justify-between rounded-md text-sm font-medium transition',
                         isLinkActive('/settings')
-                            ? 'bg-mist-800/80'
-                            : 'text-mist-400 hover:bg-mist-800/50 hover:text-mist-200',
+                            ? 'bg-zinc-800/80'
+                            : 'text-mist-400 hover:bg-zinc-800/50 hover:text-mist-200',
                     ]">
                     <RouterLink
                         to="/settings"
@@ -373,7 +373,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
                     <RouterLink
                         to="/settings/sync-logs"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-mist-800/50 hover:text-mist-200"
+                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
                         :class="[
                             route.path === `/settings/sync-logs`
                                 ? 'font-semibold text-lime-400'
@@ -417,7 +417,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
 
         <button
             type="button"
-            class="absolute -right-3 bottom-3 z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-mist-800 bg-mist-800 text-xs text-mist-300 shadow-md transition hover:bg-mist-700 hover:text-mist-100"
+            class="absolute -right-3 bottom-3 z-30 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-mist-800 bg-zinc-800 text-xs text-mist-300 shadow-md transition hover:bg-zinc-700 hover:text-mist-100"
             :title="isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
             @click="toggleSidebar">
             <ChevronRight

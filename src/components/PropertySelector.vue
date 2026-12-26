@@ -40,14 +40,14 @@ function handleSelect(id: PropertyId | 'all'): void {
 <template>
     <div class="flex items-center gap-2 shadow-md">
         <div
-            class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
+            class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
             <button
                 v-if="showAll"
                 type="button"
                 class="flex cursor-pointer items-center gap-1.5 rounded-xs border border-transparent px-3 py-1.5 font-semibold transition"
                 :class="[
                     modelValue === 'all'
-                        ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
+                        ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
                         : 'text-mist-400 hover:text-mist-200',
                 ]"
                 @click="handleSelect('all')">
@@ -61,7 +61,7 @@ function handleSelect(id: PropertyId | 'all'): void {
                 class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold capitalize transition"
                 :class="[
                     modelValue === prop.id
-                        ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
+                        ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
                         : 'border border-transparent text-mist-400 hover:text-mist-200',
                 ]"
                 @click="handleSelect(prop.id)">

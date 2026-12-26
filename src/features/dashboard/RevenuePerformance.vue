@@ -135,7 +135,7 @@ function getBarHeightPct(amount: number): number {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-mist-900 p-4 pb-8 shadow-md"
+            class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 pb-8 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex flex-col space-y-1">
@@ -176,7 +176,7 @@ function getBarHeightPct(amount: number): number {
                         <!-- Tooltip -->
                         <div
                             v-if="hoveredIndex === idx"
-                            class="pointer-events-none absolute -top-4 z-30 space-y-0.5 rounded-md border border-mist-800 bg-mist-950 px-2.5 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg">
+                            class="pointer-events-none absolute -top-4 z-30 space-y-0.5 rounded-md border border-mist-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg">
                             <div class="text-xs text-mist-400">
                                 {{ item.monthName }} {{ item.year }}
                             </div>
@@ -191,7 +191,7 @@ function getBarHeightPct(amount: number): number {
                                 :class="[
                                     item.isHighlighted
                                         ? 'bg-lime-400 shadow-sm shadow-lime-400/30'
-                                        : 'bg-mist-600 group-hover:bg-mist-500',
+                                        : 'bg-zinc-600 group-hover:bg-zinc-500',
                                 ]"
                                 :style="{ height: `${getBarHeightPct(item.revenue)}%` }" />
                         </div>

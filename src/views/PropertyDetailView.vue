@@ -117,7 +117,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
         <!-- Metric Stats -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Monthly Revenue
                 </h3>
@@ -130,7 +130,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Average Daily Rate
                 </h3>
@@ -138,7 +138,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 <p class="text-xs text-mist-500">Per booked night</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Monthly Occupancy
                 </h3>
@@ -153,7 +153,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Annual Revenue
                 </h3>
@@ -179,7 +179,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
             <div class="grid grid-cols-1 space-y-4 xl:grid-cols-4 xl:gap-4 xl:space-y-0">
                 <!-- Live Operations Sidebar -->
                 <div
-                    class="flex flex-col space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+                    class="flex flex-col space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                     <div class="flex items-center justify-between border-b border-mist-800 pb-3">
                         <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                             Daily Operations
@@ -206,7 +206,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                                 <div
                                     v-for="b in section.items"
                                     :key="b.id || b.bookingId"
-                                    class="-mx-2 -mt-0.5 -mb-1 cursor-pointer rounded-md px-2 pt-0.5 pb-1 transition hover:bg-mist-800/40"
+                                    class="-mx-2 -mt-0.5 -mb-1 cursor-pointer rounded-md px-2 pt-0.5 pb-1 transition hover:bg-zinc-800/40"
                                     @click="handleEditBooking(b)">
                                     <div class="flex justify-between space-y-1">
                                         <div class="flex flex-col items-start space-y-1">
@@ -296,7 +296,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
                 <!-- Photo & Property Specs -->
                 <div
-                    class="col-span-2 overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md">
+                    class="col-span-2 overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
                     <div class="relative flex h-full flex-col justify-between overflow-hidden p-4">
                         <img
                             :src="`/images/${id}.jpg`"

@@ -159,12 +159,12 @@ function getSegmentHeightPct(value: number): number {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
                         :value="year"
-                        class="bg-mist-900">
+                        class="bg-zinc-900">
                         {{ year }}
                     </option>
                 </select>
@@ -176,7 +176,7 @@ function getSegmentHeightPct(value: number): number {
         </div>
 
         <div
-            class="flex h-full flex-col rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md"
+            class="flex h-full flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <!-- Summary & Legend -->
             <div class="flex items-start justify-between">
@@ -226,7 +226,7 @@ function getSegmentHeightPct(value: number): number {
                         <!-- Tooltip -->
                         <div
                             v-if="hoveredIndex === idx"
-                            class="pointer-events-none absolute -top-10 z-30 space-y-1 rounded-md border border-mist-800 bg-mist-950 p-2 font-mono text-xs whitespace-nowrap shadow-lg">
+                            class="pointer-events-none absolute -top-10 z-30 space-y-1 rounded-md border border-mist-800 bg-zinc-950 p-2 font-mono text-xs whitespace-nowrap shadow-lg">
                             <div class="text-mist-400">{{ row.label }} {{ selectedYear }}</div>
                             <div
                                 v-for="config in activeConfigs"

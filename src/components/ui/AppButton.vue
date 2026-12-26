@@ -38,16 +38,16 @@ const COLOR_PALETTES = {
     },
     mist: {
         primary: {
-            bg: 'bg-mist-800',
+            bg: 'bg-zinc-800',
             text: 'text-mist-100',
             border: 'border border-mist-700',
-            hover: 'hover:bg-mist-700',
+            hover: 'hover:bg-zinc-700',
         },
         outline: {
             bg: 'bg-transparent',
             text: 'text-mist-300',
             border: 'border border-mist-700',
-            hover: 'hover:bg-mist-800 hover:text-mist-100',
+            hover: 'hover:bg-zinc-800 hover:text-mist-100',
         },
         text: { text: 'text-mist-400', hover: 'hover:text-mist-200' },
         icon: { text: 'text-mist-400', hover: 'hover:text-mist-200' },

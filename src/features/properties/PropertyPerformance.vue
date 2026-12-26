@@ -107,12 +107,12 @@ watch(yearOptions, (available) => {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-mist-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
                         :value="year"
-                        class="bg-mist-900">
+                        class="bg-zinc-900">
                         {{ year }}
                     </option>
                 </select>
@@ -124,7 +124,7 @@ watch(yearOptions, (available) => {
         </div>
 
         <div
-            class="flex h-full flex-col items-stretch divide-y divide-mist-800 rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="flex h-full flex-col items-stretch divide-y divide-mist-800 rounded-md border border-mist-800 bg-zinc-900 shadow-md">
             <div
                 v-if="propertyStats.length === 0"
                 class="flex flex-1 flex-col items-center justify-center p-4 text-xs text-mist-400">
@@ -134,7 +134,7 @@ watch(yearOptions, (available) => {
             <div
                 v-for="stat in propertyStats"
                 :key="stat.property.id"
-                class="flex grow flex-col justify-center p-4 hover:bg-mist-800/40">
+                class="flex grow flex-col justify-center p-4 hover:bg-zinc-800/40">
                 <!-- Unit Name & Total Revenue -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center justify-between gap-2">
@@ -151,10 +151,10 @@ watch(yearOptions, (available) => {
                 </div>
                 <!-- Progress Bar -->
                 <div class="mt-2.5 space-y-2">
-                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950/50">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/50">
                         <div
                             class="h-full rounded-full transition-all duration-500"
-                            :class="stat.revenue > 0 ? 'bg-lime-400' : 'bg-mist-700'"
+                            :class="stat.revenue > 0 ? 'bg-lime-400' : 'bg-zinc-700'"
                             :style="{
                                 width: `${Math.max(2, stat.propertyStats.revenueShare)}%`,
                             }" />

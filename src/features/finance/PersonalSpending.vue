@@ -342,13 +342,13 @@ function setViewMode(mode: ViewMode): void {
             </CardTitle>
 
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
+                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="
                         activeView === 'trajectory'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200'
                     "
                     @click="setViewMode('trajectory')">
@@ -359,7 +359,7 @@ function setViewMode(mode: ViewMode): void {
                     class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="
                         activeView === 'breakdown'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200'
                     "
                     @click="setViewMode('breakdown')">
@@ -370,7 +370,7 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-if="activeView === 'trajectory'"
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -394,7 +394,7 @@ function setViewMode(mode: ViewMode): void {
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span
-                            class="h-0.5 w-3 border-t border-dashed border-mist-400 bg-mist-500" />
+                            class="h-0.5 w-3 border-t border-dashed border-mist-400 bg-zinc-500" />
                         <span>Last Month</span>
                     </div>
                 </div>
@@ -422,7 +422,7 @@ function setViewMode(mode: ViewMode): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="text-mist-400">Day {{ hoveredIndex + 1 }}</div>
                         <div class="flex justify-between gap-3">
                             <span class="flex items-center gap-1.5 text-mist-400">
@@ -435,7 +435,7 @@ function setViewMode(mode: ViewMode): void {
                         </div>
                         <div class="flex justify-between gap-3">
                             <span class="flex items-center gap-1.5 text-mist-400">
-                                <span class="h-1.5 w-1.5 rounded-full bg-mist-400" />
+                                <span class="h-1.5 w-1.5 rounded-full bg-zinc-400" />
                                 Last month:
                             </span>
                             <span class="font-bold text-mist-300">{{
@@ -574,7 +574,7 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div class="flex flex-col items-baseline gap-1">
                 <span class="font-mono text-base font-semibold">
                     {{ formatIDR(breakdownTotal) }}
@@ -588,7 +588,7 @@ function setViewMode(mode: ViewMode): void {
                 <div
                     v-for="item in categoryBreakdowns"
                     :key="item.category"
-                    class="-mx-2 mb-2 rounded-md px-2 pt-1 pb-2 text-xs transition hover:bg-mist-800/40">
+                    class="-mx-2 mb-2 rounded-md px-2 pt-1 pb-2 text-xs transition hover:bg-zinc-800/40">
                     <div class="flex items-center justify-between">
                         <span class="flex items-center gap-2 py-0.5 font-medium text-mist-200">
                             <span
@@ -604,7 +604,7 @@ function setViewMode(mode: ViewMode): void {
                         </div>
                     </div>
 
-                    <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-mist-950/60">
+                    <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/60">
                         <div
                             class="h-full rounded-full transition-all duration-500"
                             :style="{

@@ -151,7 +151,7 @@ const total90dBookedNights = computed(() =>
         </div>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <!-- 30-Day Window Cards -->
             <div class="grid grid-cols-1 divide-x divide-mist-800 md:grid-cols-3">
                 <div
@@ -184,7 +184,7 @@ const total90dBookedNights = computed(() =>
                             </span>
                         </div>
 
-                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-900">
+                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
                             <div
                                 class="h-full rounded-full transition-all duration-500 ease-out"
                                 :class="win.barColorClass"

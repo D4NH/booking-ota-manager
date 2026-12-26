@@ -439,7 +439,7 @@ async function handleReject(): Promise<void> {
                 <div>
                     <span class="mb-1 block text-xs font-medium text-mist-400"> Nights </span>
                     <div
-                        class="flex h-9.5 items-center rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-xs text-mist-200 select-none">
+                        class="flex h-9.5 items-center rounded-md border border-mist-800 bg-zinc-950/50 px-3 font-mono text-xs text-mist-200 select-none">
                         {{ pluralize(form.nights, 'night') }}
                     </div>
                 </div>
@@ -473,7 +473,7 @@ async function handleReject(): Promise<void> {
                         Owner Payout
                     </label>
                     <div
-                        class="flex h-9.5 items-center justify-between rounded-md border border-mist-800 bg-mist-950/50 px-3 font-mono text-sm font-semibold text-mist-300 select-none">
+                        class="flex h-9.5 items-center justify-between rounded-md border border-mist-800 bg-zinc-950/50 px-3 font-mono text-sm font-semibold text-mist-300 select-none">
                         <span class="text-xs">{{ formatIDR(ownerPayoutDisplay) }}</span>
                         <span class="text-xs font-normal text-mist-400"> 15% share </span>
                     </div>

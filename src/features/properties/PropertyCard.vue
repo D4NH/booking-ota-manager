@@ -59,7 +59,7 @@ function handleImageError(e: Event): void {
             name: 'property-detail',
             params: { id: property.id },
         }"
-        class="group relative flex cursor-pointer overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md transition-all duration-200 hover:border-lime-700">
+        class="group relative flex cursor-pointer overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md transition-all duration-200 hover:border-lime-700">
         <div class="flex min-w-0 flex-1 flex-col justify-between space-y-4 p-4">
             <!-- Property Name & Location -->
             <div>
@@ -225,7 +225,7 @@ function handleImageError(e: Event): void {
         </div>
 
         <!-- Photo -->
-        <div class="relative w-50 shrink-0 self-stretch overflow-hidden bg-mist-950">
+        <div class="relative w-50 shrink-0 self-stretch overflow-hidden bg-zinc-950">
             <img
                 :src="`/images/${property.id}.jpg`"
                 :alt="property.name"

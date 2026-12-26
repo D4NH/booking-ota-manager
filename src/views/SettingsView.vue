@@ -129,7 +129,7 @@ async function handleWipeDatabase(): Promise<void> {
             </template>
         </PageTitle>
 
-        <div class="rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+        <div class="rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <span
@@ -174,7 +174,7 @@ async function handleWipeDatabase(): Promise<void> {
                 </AppButton>
             </div>
 
-            <div class="overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            <div class="overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
                 <div
                     v-if="sortedProperties.length === 0"
                     class="flex flex-col items-center justify-center p-8 text-xs text-mist-400">
@@ -187,7 +187,7 @@ async function handleWipeDatabase(): Promise<void> {
                     v-else
                     class="w-full table-fixed text-left text-sm text-mist-300">
                     <thead
-                        class="border-b border-mist-800 bg-mist-950/50 text-xs font-semibold text-mist-400 uppercase">
+                        class="border-b border-mist-800 bg-zinc-950/50 text-xs font-semibold text-mist-400 uppercase">
                         <tr>
                             <th class="w-32 px-4 py-2.5">ID</th>
                             <th class="px-4 py-2.5">Name</th>
@@ -201,7 +201,7 @@ async function handleWipeDatabase(): Promise<void> {
                         <tr
                             v-for="p in sortedProperties"
                             :key="p.id"
-                            class="transition hover:bg-mist-800/30">
+                            class="transition hover:bg-zinc-800/30">
                             <td class="truncate px-4 py-3 font-mono text-xs text-lime-400">
                                 {{ p.id }}
                             </td>
@@ -232,7 +232,7 @@ async function handleWipeDatabase(): Promise<void> {
                                     :class="
                                         p.available
                                             ? 'border border-lime-500/20 bg-lime-500/10 text-lime-400'
-                                            : 'bg-mist-800 text-mist-400'
+                                            : 'bg-zinc-800 text-mist-400'
                                     ">
                                     {{ p.available ? 'Active' : 'Draft' }}
                                 </span>
@@ -270,7 +270,7 @@ async function handleWipeDatabase(): Promise<void> {
                 <template #title>Database Storage &amp; Cache</template>
                 <template #subtitle>Manage client-side IndexedDB records</template>
             </CardTitle>
-            <div class="space-y-4 rounded-md border border-rose-500/20 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-4 rounded-md border border-rose-500/20 bg-zinc-900 p-4 shadow-md">
                 <div class="flex items-center justify-between">
                     <div>
                         <h4 class="text-xs font-semibold text-mist-200">Local Bookings Cache</h4>

@@ -54,7 +54,7 @@ const upcomingEvents = computed(() => {
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-mist-900 p-5 shadow-md">
+        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-5 shadow-md">
         <div class="flex items-center justify-between border-b border-mist-800 pb-3">
             <div>
                 <h3 class="text-base font-semibold">Upcoming Activity</h3>
@@ -79,7 +79,7 @@ const upcomingEvents = computed(() => {
             <div
                 v-for="(event, idx) in upcomingEvents"
                 :key="idx"
-                class="flex cursor-pointer items-center justify-between rounded-md border border-mist-800/60 bg-mist-950/40 p-3 transition hover:bg-mist-800/40"
+                class="flex cursor-pointer items-center justify-between rounded-md border border-mist-800/60 bg-zinc-950/40 p-3 transition hover:bg-zinc-800/40"
                 @click="emit('select-booking', event.booking)">
                 <!-- Left: Badge & Guest Info -->
                 <div class="flex min-w-0 items-center gap-3">
@@ -123,7 +123,7 @@ const upcomingEvents = computed(() => {
 
                 <!-- Channel Pill -->
                 <span
-                    class="shrink-0 rounded bg-mist-800/80 px-2 py-1 text-xs font-medium text-mist-300">
+                    class="shrink-0 rounded bg-zinc-800/80 px-2 py-1 text-xs font-medium text-mist-300">
                     {{ event.booking.listing }}
                 </span>
             </div>

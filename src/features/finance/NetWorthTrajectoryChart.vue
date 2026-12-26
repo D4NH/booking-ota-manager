@@ -288,13 +288,13 @@ function setActiveView(view: '6M' | 'YTD'): void {
             </CardTitle>
 
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs select-none">
+                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="[
                         activeView === '6M'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
                     @click="setActiveView('6M')">
@@ -305,7 +305,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                     class="cursor-pointer rounded-md px-3 py-1.5 transition"
                     :class="[
                         activeView === 'YTD'
-                            ? 'bg-mist-800 text-lime-400 shadow-sm'
+                            ? 'bg-zinc-800 text-lime-400 shadow-sm'
                             : 'text-mist-400 hover:text-mist-200',
                     ]"
                     @click="setActiveView('YTD')">
@@ -315,7 +315,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -355,7 +355,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-mist-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="text-mist-400">
                             {{ coordinates[hoveredIndex]!.point.tooltipLabel }}
                         </div>

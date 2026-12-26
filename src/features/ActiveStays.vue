@@ -53,13 +53,13 @@ const departedGuests = computed(() =>
 </script>
 
 <template>
-    <div class="space-y-4 rounded-md border border-mist-800 bg-mist-900 p-5 shadow-md">
+    <div class="space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-5 shadow-md">
         <div class="flex items-center justify-between border-b border-mist-800 pb-3">
             <div>
                 <h3 class="text-base font-semibold">Active Stays</h3>
                 <p class="text-xs text-mist-400">Current in-house guests & today's departures</p>
             </div>
-            <span class="rounded bg-mist-800 px-2 py-0.5 font-mono text-xs text-mist-300">
+            <span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-mist-300">
                 {{ inHouseGuests.length }} In-House
             </span>
         </div>
@@ -80,7 +80,7 @@ const departedGuests = computed(() =>
             <div
                 v-for="b in inHouseGuests"
                 :key="b.id || b.bookingId"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/60 p-3 transition hover:border-mist-800">
+                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/60 p-3 transition hover:border-mist-800">
                 <!-- Guest Info -->
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -138,7 +138,7 @@ const departedGuests = computed(() =>
             <div
                 v-for="b in departedGuests"
                 :key="'departed-' + (b.id || b.bookingId)"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-mist-950/30 p-2.5 opacity-75">
+                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/30 p-2.5 opacity-75">
                 <div class="text-xs">
                     <span class="mr-2 font-semibold text-mist-300 line-through">
                         {{ b.guestName }}

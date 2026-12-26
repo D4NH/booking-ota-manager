@@ -156,7 +156,7 @@ async function handleScanEmails(): Promise<void> {
 
 <template>
     <div
-        class="border-t border-mist-800/80 bg-mist-950/40 p-3 text-nowrap text-mist-200 select-none">
+        class="border-t border-mist-800/80 bg-zinc-950/40 p-3 text-nowrap text-mist-200 select-none">
         <div
             class="flex items-center justify-between font-mono text-xs text-mist-400 transition-all duration-300 ease-in-out"
             :class="{ 'mb-2': isSidebarOpen }">
@@ -193,7 +193,7 @@ async function handleScanEmails(): Promise<void> {
             <button
                 type="button"
                 :disabled="isMasterSyncing"
-                class="bg-mist-850 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border border-mist-700 px-3 py-1.5 text-xs font-semibold hover:border-lime-500/40 hover:bg-mist-800 disabled:opacity-50"
+                class="bg-zinc-850 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border border-mist-700 px-3 py-1.5 text-xs font-semibold hover:border-lime-500/40 hover:bg-zinc-800 disabled:opacity-50"
                 @click="handleMasterSync">
                 <RefreshCw
                     class="shrink-0 text-xs text-lime-400"
@@ -204,7 +204,7 @@ async function handleScanEmails(): Promise<void> {
             </button>
             <button
                 type="button"
-                class="bg-mist-850 cursor-pointer rounded border border-mist-700 px-2 py-1.5 text-xs text-mist-400 hover:bg-mist-800 hover:text-mist-100"
+                class="bg-zinc-850 cursor-pointer rounded border border-mist-700 px-2 py-1.5 text-xs text-mist-400 hover:bg-zinc-800 hover:text-mist-100"
                 @click="isMenuOpen = !isMenuOpen">
                 <ChevronDown
                     class="transition-transform duration-200"
@@ -219,7 +219,7 @@ async function handleScanEmails(): Promise<void> {
             <button
                 type="button"
                 :disabled="isSyncingBookings"
-                class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
+                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
                 @click="handleSyncBookings">
                 <span class="flex items-center gap-1.5">
                     <CalendarCheck class="text-mist-400" />
@@ -228,7 +228,7 @@ async function handleScanEmails(): Promise<void> {
             </button>
             <button
                 type="button"
-                class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300"
+                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300"
                 @click="handleSyncFinancials">
                 <span class="flex items-center gap-1.5">
                     <ReceiptText class="text-mist-400" />
@@ -238,7 +238,7 @@ async function handleScanEmails(): Promise<void> {
             <button
                 type="button"
                 :disabled="isSyncingEmails"
-                class="hover:bg-mist-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
+                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
                 @click="handleScanEmails">
                 <span class="flex items-center gap-1.5">
                     <Inbox class="text-mist-400" />

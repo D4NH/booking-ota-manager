@@ -122,7 +122,7 @@ async function handleSync(): Promise<void> {
             :class="[
                 isEligibleToAutoSync
                     ? 'border-lime-500/30 bg-lime-500/5 text-lime-400'
-                    : 'border-mist-800 bg-mist-900 text-mist-400',
+                    : 'border-mist-800 bg-zinc-900 text-mist-400',
             ]"
             :title="
                 isEligibleToAutoSync
@@ -131,7 +131,7 @@ async function handleSync(): Promise<void> {
             ">
             <span
                 class="h-1.5 w-1.5 rounded-full"
-                :class="isEligibleToAutoSync ? 'animate-ping bg-lime-400' : 'bg-mist-600'" />
+                :class="isEligibleToAutoSync ? 'animate-ping bg-lime-400' : 'bg-zinc-600'" />
             <span class="text-[10px] font-medium text-mist-400">Auto:</span>
             <span class="font-bold">
                 {{ isEligibleToAutoSync ? 'READY' : formattedCountdown }}
@@ -145,7 +145,7 @@ async function handleSync(): Promise<void> {
             :class="
                 latestSyncFailed
                     ? 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
-                    : 'border-mist-800 bg-mist-800 text-mist-300 hover:bg-mist-700'
+                    : 'border-mist-800 bg-zinc-800 text-mist-300 hover:bg-zinc-700'
             "
             title="Open sync audit logs">
             <ListCheck />

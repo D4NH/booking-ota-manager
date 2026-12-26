@@ -103,21 +103,21 @@ async function handleConfirmSettle(): Promise<void> {
                 @click="showSettled = !showSettled">
                 <span
                     class="h-2 w-2 rounded-full"
-                    :class="showSettled ? 'bg-lime-400' : 'bg-mist-700'" />
+                    :class="showSettled ? 'bg-lime-400' : 'bg-zinc-700'" />
                 {{ showSettled ? 'Hide Completed' : `Show ${totalSettledCount} Completed` }}
             </button>
         </div>
 
         <div
-            class="flex h-full flex-1 flex-col rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="flex h-full flex-1 flex-col rounded-md border border-mist-800 bg-zinc-900 shadow-md">
             <div class="flex flex-col divide-y divide-mist-800/60">
                 <div
                     v-for="item in visibleList"
                     :key="item.id"
-                    class="group flex grow items-center justify-between px-3 py-3 transition hover:bg-mist-800/40">
+                    class="group flex grow items-center justify-between px-3 py-3 transition hover:bg-zinc-800/40">
                     <div class="flex min-w-0 items-center gap-3">
                         <div
-                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist-800 text-xs font-semibold">
+                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs font-semibold">
                             <component
                                 :is="
                                     item.category.toLowerCase() === 'savings'
@@ -155,7 +155,7 @@ async function handleConfirmSettle(): Promise<void> {
                             <div
                                 class="mt-1 flex items-center gap-1 font-mono text-[11px] text-mist-400">
                                 <span
-                                    class="rounded border border-mist-800 bg-mist-800 px-1.5 py-0.5 text-mist-300">
+                                    class="rounded border border-mist-800 bg-zinc-800 px-1.5 py-0.5 text-mist-300">
                                     {{ item.targetLedger }}
                                 </span>
                                 <span v-if="item.owner">
@@ -232,7 +232,7 @@ async function handleConfirmSettle(): Promise<void> {
             <div
                 v-if="itemToSettle"
                 class="space-y-6 pt-6">
-                <div class="rounded-md border border-mist-800 bg-mist-950/60 p-3">
+                <div class="rounded-md border border-mist-800 bg-zinc-950/60 p-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-mist-400">Amount</span>
                         <span

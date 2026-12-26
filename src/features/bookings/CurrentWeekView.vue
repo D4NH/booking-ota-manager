@@ -66,10 +66,10 @@ function handleBookingClick(booking: Booking, event: Event) {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-md border border-mist-800 bg-mist-900 shadow-md">
+    <div class="overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
         <div
             v-if="showHeader"
-            class="flex items-center justify-between border-b border-mist-800 bg-mist-950/40 px-4 py-2.5">
+            class="flex items-center justify-between border-b border-mist-800 bg-zinc-950/40 px-4 py-2.5">
             <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold tracking-wider text-mist-300 uppercase">
                     Current Week
@@ -82,7 +82,7 @@ function handleBookingClick(booking: Booking, event: Event) {
 
         <!-- 7-Day Column Headers -->
         <div
-            class="grid shrink-0 grid-cols-7 border-b border-mist-800 bg-mist-950/50 text-center text-xs font-semibold text-mist-400 uppercase">
+            class="grid shrink-0 grid-cols-7 border-b border-mist-800 bg-zinc-950/50 text-center text-xs font-semibold text-mist-400 uppercase">
             <div
                 v-for="day in weekDays"
                 :key="day.dateStr"
@@ -93,11 +93,11 @@ function handleBookingClick(booking: Booking, event: Event) {
         </div>
 
         <!-- 7-Day Grid Cells -->
-        <div class="grid grid-cols-7 divide-x divide-mist-800/60 bg-mist-900">
+        <div class="grid grid-cols-7 divide-x divide-mist-800/60 bg-zinc-900">
             <div
                 v-for="(day, dayIndex) in weekDays"
                 :key="day.dateStr"
-                class="flex min-h-32 cursor-pointer flex-col justify-between p-2 transition hover:bg-mist-800/40"
+                class="flex min-h-32 cursor-pointer flex-col justify-between p-2 transition hover:bg-zinc-800/40"
                 :class="{ 'bg-lime-500/5 ring-1 ring-lime-500/30 ring-inset': day.isToday }"
                 @click="handleCellClick(day.dateStr)">
                 <!-- Cell Header -->

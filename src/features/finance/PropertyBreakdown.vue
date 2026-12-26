@@ -112,7 +112,7 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
                 <div
                     v-for="item in categoryExpenses"
                     :key="item.category"
-                    class="-mx-2 mb-1.5 rounded-md px-2 pt-0.5 pb-2 text-xs transition hover:bg-mist-800/40">
+                    class="-mx-2 mb-1.5 rounded-md px-2 pt-0.5 pb-2 text-xs transition hover:bg-zinc-800/40">
                     <div class="flex items-center justify-between">
                         <span
                             class="flex items-center gap-2 py-0.5 font-medium text-mist-200 capitalize">
@@ -130,7 +130,7 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
                     </div>
 
                     <div
-                        class="mt-2 h-1.5 w-full space-y-2 overflow-hidden rounded-full bg-mist-950/50">
+                        class="mt-2 h-1.5 w-full space-y-2 overflow-hidden rounded-full bg-zinc-950/50">
                         <div
                             class="h-full rounded-full transition-all duration-500"
                             :style="{

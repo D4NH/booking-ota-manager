@@ -64,7 +64,7 @@ const displaySections = computed<MonthSection[]>(() => {
         </CardTitle>
 
         <div
-            class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <div
                 v-if="displaySections.length === 0"
                 class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
@@ -87,16 +87,16 @@ const displaySections = computed<MonthSection[]>(() => {
                         class="flex gap-3">
                         <div class="flex w-7 shrink-0 flex-col items-center">
                             <div
-                                class="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-mist-800">
+                                class="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-800">
                                 <CalendarCheck class="text-mist-300" />
                             </div>
                             <div
                                 v-if="idx < section.items.length - 1"
-                                class="mt-1 w-px flex-1 bg-mist-700" />
+                                class="mt-1 w-px flex-1 bg-zinc-700" />
                         </div>
 
                         <div
-                            class="group -mx-1 mb-2 flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md p-1 transition hover:bg-mist-800/40"
+                            class="group -mx-1 mb-2 flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md p-1 transition hover:bg-zinc-800/40"
                             :class="{ 'mb-1': idx === section.items.length - 1 }"
                             @click="emit('edit-booking', b)">
                             <div class="min-w-0">

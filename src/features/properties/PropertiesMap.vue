@@ -36,7 +36,7 @@ function createPropertyPin(prop: Property) {
         className: 'bg-transparent border-0',
         html: `
             <div class="relative flex items-center justify-center -translate-x-1/2 -translate-y-1/2 cursor-pointer group">
-                <div class="relative flex items-center gap-1.5 rounded-md border border-mist-800 bg-mist-900 pr-2.5 py-1 text-xs shadow-md transition-transform duration-200 group-hover:scale-110">
+                <div class="relative flex items-center gap-1.5 rounded-md border border-mist-800 bg-zinc-900 pr-2.5 py-1 text-xs shadow-md transition-transform duration-200 group-hover:scale-110">
                     <span class="h-2 w-2 rounded-md shrink-0 ${theme || 'bg-lime-400'}"></span>
                     <span class="font-semibold text-nowrap capitalize">${prop.id}</span>
                     <span class="font-mono font-semibold text-lime-400 text-[11px] text-nowrap">${propPrice}</span>
@@ -151,7 +151,7 @@ function renderMarkers(): void {
             <p class="mt-1 text-xs text-mist-400">Across Indonsia</p>
         </div>
         <div
-            class="relative h-full min-h-64 w-full overflow-hidden rounded-md border border-mist-800 bg-mist-950/50 shadow-md">
+            class="relative h-full min-h-64 w-full overflow-hidden rounded-md border border-mist-800 bg-zinc-950/50 shadow-md">
             <!-- Map Canvas -->
             <div
                 ref="mapContainer"
@@ -159,7 +159,7 @@ function renderMarkers(): void {
 
             <!-- Top Left: Map Legend / Info Badge -->
             <div
-                class="absolute top-4 right-4 z-20 flex items-center gap-2 rounded-md border border-mist-800 bg-mist-900/90 px-3 py-1.5 text-xs text-mist-200 shadow-lg backdrop-blur-sm">
+                class="absolute top-4 right-4 z-20 flex items-center gap-2 rounded-md border border-mist-800 bg-zinc-900/90 px-3 py-1.5 text-xs text-mist-200 shadow-lg backdrop-blur-sm">
                 <span class="h-2 w-2 animate-pulse rounded-full bg-lime-400" />
                 <span class="font-semibold">
                     {{ properties.length }} Locations Across Indonesia

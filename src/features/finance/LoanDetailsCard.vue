@@ -57,9 +57,9 @@ watch(
 </script>
 
 <template>
-    <div class="space-y-4 rounded-lg border border-mist-800 bg-mist-950/60 p-4">
+    <div class="space-y-4 rounded-lg border border-mist-800 bg-zinc-950/60 p-4">
         <div
-            class="-mx-4 -mt-4 grid gap-1 rounded-md bg-mist-900 p-1"
+            class="-mx-4 -mt-4 grid gap-1 rounded-md bg-zinc-900 p-1"
             :class="`grid-cols-${loanTabs.length}`">
             <button
                 v-for="tab in loanTabs"
@@ -68,7 +68,7 @@ watch(
                 class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-semibold"
                 :class="
                     mode === tab.id
-                        ? 'border border-mist-700/80 bg-mist-800 text-lime-400 shadow-sm'
+                        ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
                         : 'text-mist-400 hover:text-mist-200'
                 "
                 @click="mode = tab.id">

@@ -61,7 +61,7 @@ const projectedRevenue = computed(() => {
         </CardTitle>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
             <!-- Metric Highlight & Pacing Badge -->
             <div class="flex items-center justify-between">
                 <div class="flex flex-col space-y-1">
@@ -97,7 +97,7 @@ const projectedRevenue = computed(() => {
 
             <!-- Progress Bar with Clamped "Today" Marker -->
             <div class="space-y-1.5 pt-1">
-                <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-mist-950/50">
+                <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/50">
                     <!-- Actual Revenue Fill -->
                     <div
                         class="h-full rounded-full bg-lime-500 transition-all duration-500 ease-out"

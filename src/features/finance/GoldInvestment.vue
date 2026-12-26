@@ -77,7 +77,7 @@ function handleCloseModal(): void {
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-mist-900 p-4 shadow-lg">
+        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-lg">
         <div>
             <div class="mb-4 flex h-7 items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -89,13 +89,13 @@ function handleCloseModal(): void {
 
                 <div class="flex items-center gap-2">
                     <div
-                        class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs">
+                        class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs">
                         <button
                             type="button"
                             class="cursor-pointer rounded-xs px-3 py-1 transition"
                             :class="[
                                 activeView === 'info'
-                                    ? 'bg-mist-800 text-amber-300 shadow-sm'
+                                    ? 'bg-zinc-800 text-amber-300 shadow-sm'
                                     : 'text-mist-400 hover:text-mist-200',
                             ]"
                             @click="activeView = 'info'">
@@ -106,7 +106,7 @@ function handleCloseModal(): void {
                             class="cursor-pointer rounded-md px-3 py-1 transition"
                             :class="[
                                 activeView === 'cert'
-                                    ? 'bg-mist-800 text-amber-300 shadow-sm'
+                                    ? 'bg-zinc-800 text-amber-300 shadow-sm'
                                     : 'text-mist-400 hover:text-mist-200',
                             ]"
                             @click="activeView = 'cert'">
@@ -116,10 +116,10 @@ function handleCloseModal(): void {
 
                     <button
                         type="button"
-                        class="flex items-center rounded-md border border-mist-800 bg-mist-950/50 p-0.5 text-xs"
+                        class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
                         @click="openAddGoldModal">
                         <span
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-mist-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-mist-700">
+                            class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-zinc-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-zinc-700">
                             <Plus />
                             Add Gold
                         </span>
@@ -129,7 +129,7 @@ function handleCloseModal(): void {
 
             <div v-if="activeView === 'info'">
                 <div
-                    class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-mist-800/50 p-4 font-mono">
+                    class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-zinc-800/50 p-4 font-mono">
                     <div class="flex items-start justify-between">
                         <div class="space-y-1 text-xs">
                             <span class="block tracking-wider text-mist-400 uppercase">
@@ -176,7 +176,7 @@ function handleCloseModal(): void {
                                 </span>
                             </div>
                         </div>
-                        <div class="flex h-1.5 w-full overflow-hidden rounded-full bg-mist-950">
+                        <div class="flex h-1.5 w-full overflow-hidden rounded-full bg-zinc-950">
                             <div
                                 v-for="b in activeData.brands"
                                 :key="b.brand"
@@ -231,7 +231,7 @@ function handleCloseModal(): void {
                 class="overflow-x-auto">
                 <table class="w-full table-fixed border-collapse text-left text-xs text-mist-200">
                     <thead
-                        class="border-y border-mist-800 bg-mist-950/50 font-semibold text-mist-400 uppercase">
+                        class="border-y border-mist-800 bg-zinc-950/50 font-semibold text-mist-400 uppercase">
                         <tr>
                             <th class="w-28 px-3 py-2.5">Date</th>
                             <th class="w-28 px-3 py-2.5">Type</th>
@@ -242,7 +242,7 @@ function handleCloseModal(): void {
                         <tr
                             v-for="g in scopedGoldAssets"
                             :key="g.id"
-                            class="cursor-pointer hover:bg-mist-800/50"
+                            class="cursor-pointer hover:bg-zinc-800/50"
                             @click="openEditGoldModal(g)">
                             <td class="px-3 py-2.5 font-mono text-mist-400">
                                 {{ g.purchaseDate }}

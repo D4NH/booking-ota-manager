@@ -221,7 +221,7 @@ function handlePaste(event: ClipboardEvent): void {
             :max="max"
             :value="displayValue"
             placeholder=" "
-            class="peer flex h-10 w-full items-center rounded-md border border-mist-800 bg-mist-950/50 text-sm text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:bg-mist-900"
+            class="peer flex h-10 w-full items-center rounded-md border border-mist-800 bg-zinc-950/50 text-sm text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:bg-zinc-900"
             :class="[
                 slots.icon ? 'pr-3 pl-9' : 'px-3',
                 {
@@ -239,7 +239,7 @@ function handlePaste(event: ClipboardEvent): void {
         <label
             v-if="inputLabel.length"
             :for="id"
-            class="pointer-events-none absolute top-0 origin-left -translate-y-1/2 bg-mist-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-1/2 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:bg-mist-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-1/2 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:bg-zinc-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 slots.icon
                     ? 'left-2.5 peer-placeholder-shown:left-8'

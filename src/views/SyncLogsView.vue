@@ -272,7 +272,7 @@ function getDomainBadgeClass(domain: LogDomain): string {
     if (domain === 'finance') return 'border-purple-500/30 bg-purple-500/10 text-purple-300';
     if (domain === 'booking') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
     if (domain === 'staging') return 'border-amber-500/30 bg-amber-500/10 text-amber-300';
-    return 'border-mist-600/50 bg-mist-800/70 text-mist-300';
+    return 'border-mist-600/50 bg-zinc-800/70 text-mist-300';
 }
 function getRunSummaryMessage(run: SyncRunRecord): string {
     if (!run.success) return run.errorMessage || 'Sync failed';
@@ -324,7 +324,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
         </div>
 
         <div class="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4">
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Saved Runs
                 </h3>
@@ -332,7 +332,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                     {{ visibleRuns.length }}
                 </p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Last Status
                 </h3>
@@ -348,7 +348,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                     {{ !latestRun ? '—' : latestRun.success ? 'OK' : 'Error' }}
                 </p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
                     Total Changes
                 </h3>
@@ -356,7 +356,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                     {{ totalChanges }}
                 </p>
             </div>
-            <div class="space-y-1 rounded-md border border-mist-800 bg-mist-900 p-4 shadow-md">
+            <div class="space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">Errors</h3>
                 <p
                     class="font-mono text-lg font-extrabold"
@@ -376,7 +376,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                     :class="
                         activeFilter === opt.value
                             ? 'border-lime-500/40 bg-lime-500/10 text-lime-300'
-                            : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
+                            : 'border-mist-800 bg-zinc-900 text-mist-400 hover:text-mist-200'
                     "
                     @click="activeFilter = opt.value">
                     {{ opt.label }}
@@ -392,7 +392,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                     :class="
                         activeScope === opt.value
                             ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
-                            : 'border-mist-800 bg-mist-900 text-mist-400 hover:text-mist-200'
+                            : 'border-mist-800 bg-zinc-900 text-mist-400 hover:text-mist-200'
                     "
                     @click="activeScope = opt.value">
                     {{ opt.label }}
@@ -401,9 +401,9 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
         </div>
 
         <div
-            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-mist-900 shadow-md">
+            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-zinc-900 shadow-md">
             <div
-                class="sticky top-0 z-10 grid min-w-180 grid-cols-12 items-center border-b border-mist-800 bg-mist-950/60 px-4 py-2.5 text-xs font-medium text-mist-400 uppercase backdrop-blur-md">
+                class="sticky top-0 z-10 grid min-w-180 grid-cols-12 items-center border-b border-mist-800 bg-zinc-950/60 px-4 py-2.5 text-xs font-medium text-mist-400 uppercase backdrop-blur-md">
                 <span class="col-span-3 pl-5">Time</span>
                 <span class="col-span-2">Level</span>
                 <span class="col-span-2">Type</span>
@@ -442,8 +442,8 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                             !run.success
                                 ? 'bg-rose-500/10 hover:bg-rose-500/15'
                                 : isExpanded(run.id)
-                                  ? 'bg-mist-800/50'
-                                  : 'hover:bg-mist-800/35',
+                                  ? 'bg-zinc-800/50'
+                                  : 'hover:bg-zinc-800/35',
                         ]"
                         @click="toggleRun(run.id)">
                         <div class="col-span-3 flex items-center gap-2 font-mono text-mist-300">
@@ -488,7 +488,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 
                     <div
                         v-if="isExpanded(run.id)"
-                        class="min-w-180 space-y-3 border-t border-mist-800/80 bg-mist-950/50 p-4 text-xs">
+                        class="min-w-180 space-y-3 border-t border-mist-800/80 bg-zinc-950/50 p-4 text-xs">
                         <dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 font-mono text-[11px]">
                             <div class="flex">
                                 <dt class="w-28 shrink-0 font-sans text-mist-500">Timestamp</dt>
@@ -542,7 +542,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
                             <div
                                 v-for="(log, idx) in run.logs"
                                 :key="`${run.id}-${idx}`"
-                                class="space-y-1.5 rounded border border-mist-800/80 bg-mist-900/70 px-3 py-2 text-xs">
+                                class="space-y-1.5 rounded border border-mist-800/80 bg-zinc-900/70 px-3 py-2 text-xs">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span
@@ -569,7 +569,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 
                                 <div
                                     v-if="log.diffs && log.diffs.length > 0"
-                                    class="space-y-1 rounded bg-mist-950/60 p-2 font-mono text-[11px]">
+                                    class="space-y-1 rounded bg-zinc-950/60 p-2 font-mono text-[11px]">
                                     <div
                                         v-for="d in log.diffs"
                                         :key="d.field"

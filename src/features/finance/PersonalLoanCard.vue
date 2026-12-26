@@ -40,7 +40,7 @@ function formatAccountName(account: LoanAccount): string {
         </div>
 
         <div class="flex w-full max-w-md flex-1 items-center gap-3">
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-mist-950">
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950">
                 <div
                     class="h-full rounded-full transition-all duration-500"
                     :class="indicatorClass"
