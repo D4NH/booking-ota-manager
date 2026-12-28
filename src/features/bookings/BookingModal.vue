@@ -235,7 +235,7 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1.5 text-sm font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
@@ -256,34 +256,37 @@ function handleSubmit(): void {
                     input-label="Status"
                     placeholder="Select status"
                     :options="STATUS_OPTIONS" />
-                <TextInput
-                    id="payout"
-                    v-model.number="form.payout"
-                    input-label="Payout"
-                    type="number"
-                    :min="isUnavailable ? 0 : 1"
-                    placeholder="1000000"
-                    :required="!isUnavailable">
-                    <template #icon>
-                        <Coins />
-                    </template>
-                </TextInput>
-            </div>
-
-            <div
-                v-if="!isUnavailable"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/60 px-3 py-2 font-mono text-xs">
-                <span class="flex h-4 items-center gap-1.5 text-mist-400">
-                    Owner Payout (15% each)
-                    <span
-                        v-if="hasExistingPayout"
-                        class="rounded-xs bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-                        PAID
-                    </span>
-                </span>
-                <span class="font-semibold text-mist-200">
-                    {{ formatIDR(ownerPayoutDisplay) }}
-                </span>
+                <div v-if="!isUnavailable">
+                    <TextInput
+                        id="payout"
+                        v-model.number="form.payout"
+                        input-label="Payout"
+                        type="number"
+                        :min="isUnavailable ? 0 : 1"
+                        placeholder="1000000"
+                        :disabled="hasExistingPayout"
+                        :required="!isUnavailable">
+                        <template #icon>
+                            <Coins />
+                        </template>
+                        <template #extra>
+                            <span
+                                v-if="hasExistingPayout"
+                                class="rounded-xs bg-emerald-400/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                                PAID
+                            </span>
+                        </template>
+                    </TextInput>
+                    <div
+                        class="mx-1.5 mt-1 -mb-3 flex items-center justify-between font-mono text-[10px]">
+                        <p>Owner payout:</p>
+                        <p
+                            v-if="form.payout !== 0"
+                            class="font-semibold text-lime-400">
+                            {{ formatIDR(ownerPayoutDisplay) }}
+                        </p>
+                    </div>
+                </div>
             </div>
 
             <TextInput

@@ -553,53 +553,65 @@ async function handleSave(): Promise<void> {
                             :input-label="`Stay Dates &bull; ${pluralize(editForm.nights, 'night')}`"
                             placeholder="Select check-in & check-out dates" />
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <TextInput
-                                id="detailPayout"
-                                v-model.number="editForm.payout"
-                                input-label="Payout"
-                                type="number"
-                                min="0"
-                                placeholder="0">
-                                <template #icon>
-                                    <Coins />
-                                </template>
-                            </TextInput>
-
-                            <div
-                                v-if="!isSelectedUnavailable"
-                                class="min-w-0">
-                                <TextInput
-                                    id="detailDoorCode"
-                                    v-model.trim="editForm.doorCode"
-                                    input-label="Door Code"
-                                    type="text"
-                                    placeholder="0000">
-                                    <template #icon>
-                                        <KeyRound />
-                                    </template>
-                                </TextInput>
-                            </div>
-                        </div>
-
                         <div
-                            class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/60 px-3 py-2 font-mono text-xs">
-                            <span class="flex h-4 items-center gap-1.5 text-mist-400">
-                                Owner Payout (15%)
-                                <span
-                                    v-if="
+                            v-if="!isSelectedUnavailable"
+                            class="grid grid-cols-2 gap-3">
+                            <div class="min-w-0">
+                                <div class="relative">
+                                    <span
+                                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400">
+                                        Door Code
+                                    </span>
+                                    <div
+                                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
+                                        <span
+                                            class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center">
+                                            <KeyRound class="text-zinc-500" />
+                                        </span>
+                                        <span class="pl-6">{{ editForm.doorCode }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="relative">
+                                <TextInput
+                                    id="detailPayout"
+                                    v-model.number="editForm.payout"
+                                    input-label="Payout"
+                                    type="number"
+                                    min="0"
+                                    placeholder="0"
+                                    :disabled="
                                         hasOwnerPayoutForBooking(
                                             financeStore.sheetPropertyFinances,
                                             selectedBooking.bookingId
                                         )
-                                    "
-                                    class="rounded-xs bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-                                    PAID
-                                </span>
-                            </span>
-                            <span class="font-semibold text-mist-200">
-                                {{ formatIDR(ownerPayoutDisplay) }}
-                            </span>
+                                    ">
+                                    <template #icon>
+                                        <Coins />
+                                    </template>
+                                    <template #suffix>
+                                        <span
+                                            v-if="
+                                                hasOwnerPayoutForBooking(
+                                                    financeStore.sheetPropertyFinances,
+                                                    selectedBooking.bookingId
+                                                )
+                                            "
+                                            class="rounded-xs bg-emerald-400/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                                            PAID
+                                        </span>
+                                    </template>
+                                </TextInput>
+                                <div
+                                    v-if="ownerPayoutDisplay !== 0"
+                                    class="mx-1.5 mt-1 -mb-3 flex items-center justify-between font-mono text-[10px]">
+                                    <p>Owner payout:</p>
+                                    <p class="font-semibold text-lime-400">
+                                        {{ formatIDR(ownerPayoutDisplay) }}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="group relative">
