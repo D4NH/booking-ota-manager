@@ -166,7 +166,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
 <template>
     <aside
         :class="[
-            'relative flex shrink-0 flex-col border-r border-mist-800 bg-zinc-900 transition-all duration-300 ease-in-out',
+            'relative flex shrink-0 flex-col border-r border-white/10 bg-zinc-900 transition-[width] duration-200 ease-in-out',
             isSidebarOpen ? 'w-60' : 'w-16',
         ]">
         <div class="flex h-14 items-center overflow-hidden border-b border-white/10 px-4">
@@ -176,8 +176,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     src="/images/maihouse_logo.jpg"
                     alt="Mai House" />
                 <span
-                    class="overflow-hidden font-semibold text-nowrap transition-all duration-300 ease-in-out"
-                    :class="isSidebarOpen ? 'max-w-32 opacity-100' : 'max-w-0 opacity-0'">
+                    class="overflow-hidden font-semibold text-nowrap transition-opacity duration-200 ease-in-out"
+                    :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                     Mai House
                 </span>
             </div>
@@ -188,7 +188,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                 v-for="link in navLinks"
                 :key="link.name"
                 :to="link.path"
-                class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
+                class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-zinc-800/50 hover:text-zinc-200"
                 :class="[
                     isLinkActive(link.path)
                         ? 'bg-zinc-800 font-semibold text-lime-400'
@@ -199,8 +199,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     class="shrink-0 text-center"
                     :size="20" />
                 <span
-                    class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                    :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                    class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
+                    :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                     {{ link.name }}
                 </span>
             </RouterLink>
@@ -224,14 +224,14 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             class="shrink-0 text-center"
                             :size="20" />
                         <span
-                            class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                            :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                            class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
+                            :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                             Properties
                         </span>
                     </RouterLink>
                     <button
                         type="button"
-                        class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
+                        class="cursor-pointer overflow-hidden p-1 text-zinc-500 transition-[max-width,opacity,colors] duration-200 ease-in-out hover:text-zinc-200"
                         :class="
                             isSidebarOpen
                                 ? 'max-w-6 opacity-100'
@@ -239,31 +239,39 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         "
                         @click.stop.prevent="isPropertiesOpen = !isPropertiesOpen">
                         <ChevronDown
-                            class="transition-transform duration-200"
+                            class="transition-transform duration-200 ease-in-out"
                             :size="16"
                             :class="{ 'rotate-180': isPropertiesOpen }" />
                     </button>
                 </div>
                 <div
-                    v-show="isSidebarOpen && isPropertiesOpen"
-                    class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
-                    <RouterLink
-                        v-for="prop in sortedProperties"
-                        :key="prop.id"
-                        :to="{ name: 'property-detail', params: { id: prop.id } }"
-                        class="-ml-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
-                        :class="[
-                            route.path === `/properties/${prop.id}`
-                                ? 'font-semibold text-lime-400'
-                                : 'text-mist-400',
-                        ]">
-                        <span
-                            class="h-1.5 w-1.5 shrink-0 rounded-full"
-                            :class="getPropertyStyle(prop.id, true)" />
-                        <span class="truncate capitalize">
-                            {{ prop.id }}
-                        </span>
-                    </RouterLink>
+                    class="grid transition-[grid-template-rows,opacity] duration-200 ease-in-out"
+                    :class="
+                        isSidebarOpen && isPropertiesOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                    ">
+                    <div class="overflow-hidden">
+                        <div class="my-1 ml-4 space-y-1 border-l border-white/10 pl-3.5">
+                            <RouterLink
+                                v-for="prop in sortedProperties"
+                                :key="prop.id"
+                                :to="{ name: 'property-detail', params: { id: prop.id } }"
+                                class="-ml-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition-colors duration-150 hover:bg-zinc-800/50 hover:text-zinc-200"
+                                :class="[
+                                    route.path === `/properties/${prop.id}`
+                                        ? 'font-semibold text-lime-400'
+                                        : 'text-zinc-400',
+                                ]">
+                                <span
+                                    class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                    :class="getPropertyStyle(prop.id, true)" />
+                                <span class="truncate capitalize">
+                                    {{ prop.id }}
+                                </span>
+                            </RouterLink>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -286,14 +294,14 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             class="shrink-0 text-center"
                             :size="20" />
                         <span
-                            class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                            :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                            class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
+                            :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                             Finance
                         </span>
                     </RouterLink>
                     <button
                         type="button"
-                        class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
+                        class="cursor-pointer overflow-hidden p-1 text-zinc-500 transition-[max-width,opacity,colors] duration-200 ease-in-out hover:text-zinc-200"
                         :class="
                             isSidebarOpen
                                 ? 'max-w-6 opacity-100'
@@ -301,40 +309,48 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         "
                         @click.stop.prevent="isFinanceOpen = !isFinanceOpen">
                         <ChevronDown
-                            class="transition-transform duration-200"
+                            class="transition-transform duration-200 ease-in-out"
                             :size="16"
                             :class="{ 'rotate-180': isFinanceOpen }" />
                     </button>
                 </div>
                 <div
-                    v-show="isSidebarOpen && isFinanceOpen"
-                    class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
-                    <RouterLink
-                        to="/finance/property?property=piyungan"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
-                        :class="[
-                            route.path === `/finance/property`
-                                ? 'font-semibold text-lime-400'
-                                : 'text-mist-400',
-                        ]">
-                        <Landmark
-                            class="shrink-0 text-center"
-                            :size="20" />
-                        <span class="truncate capitalize">Properties</span>
-                    </RouterLink>
-                    <RouterLink
-                        :to="{ name: 'finance-personal' }"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
-                        :class="[
-                            route.path === `/finance/personal`
-                                ? 'font-semibold text-lime-400'
-                                : 'text-mist-400',
-                        ]">
-                        <Users
-                            class="shrink-0 text-center"
-                            :size="20" />
-                        <span class="truncate capitalize">Personal</span>
-                    </RouterLink>
+                    class="grid transition-[grid-template-rows,opacity] duration-200 ease-in-out"
+                    :class="
+                        isSidebarOpen && isFinanceOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                    ">
+                    <div class="overflow-hidden">
+                        <div class="my-1 ml-4 space-y-1 border-l border-white/10 pl-3.5">
+                            <RouterLink
+                                to="/finance/property?property=piyungan"
+                                class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition-colors duration-150 hover:bg-zinc-800/50 hover:text-zinc-200"
+                                :class="[
+                                    route.path === `/finance/property`
+                                        ? 'font-semibold text-lime-400'
+                                        : 'text-zinc-400',
+                                ]">
+                                <Landmark
+                                    class="shrink-0 text-center"
+                                    :size="20" />
+                                <span class="truncate capitalize">Properties</span>
+                            </RouterLink>
+                            <RouterLink
+                                :to="{ name: 'finance-personal' }"
+                                class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition-colors duration-150 hover:bg-zinc-800/50 hover:text-zinc-200"
+                                :class="[
+                                    route.path === `/finance/personal`
+                                        ? 'font-semibold text-lime-400'
+                                        : 'text-zinc-400',
+                                ]">
+                                <Users
+                                    class="shrink-0 text-center"
+                                    :size="20" />
+                                <span class="truncate capitalize">Personal</span>
+                            </RouterLink>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -355,14 +371,14 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                             class="shrink-0 text-center"
                             :size="20" />
                         <span
-                            class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                            :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                            class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
+                            :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                             Settings
                         </span>
                     </RouterLink>
                     <button
                         type="button"
-                        class="cursor-pointer overflow-hidden p-1 text-mist-500 transition-all duration-300 ease-in-out hover:text-mist-200"
+                        class="cursor-pointer overflow-hidden p-1 text-zinc-500 transition-[max-width,opacity,colors] duration-200 ease-in-out hover:text-zinc-200"
                         :class="
                             isSidebarOpen
                                 ? 'max-w-6 opacity-100'
@@ -370,27 +386,35 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         "
                         @click.stop.prevent="isSettingsOpen = !isSettingsOpen">
                         <ChevronDown
-                            class="transition-transform duration-200"
+                            class="transition-transform duration-200 ease-in-out"
                             :size="16"
                             :class="{ 'rotate-180': isSettingsOpen }" />
                     </button>
                 </div>
                 <div
-                    v-show="isSidebarOpen && isSettingsOpen"
-                    class="my-1 ml-4 animate-in space-y-1 border-l border-mist-800 pl-3.5 duration-150 fade-in">
-                    <RouterLink
-                        to="/settings/sync-logs"
-                        class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-800/50 hover:text-mist-200"
-                        :class="[
-                            route.path === `/settings/sync-logs`
-                                ? 'font-semibold text-lime-400'
-                                : 'text-mist-400',
-                        ]">
-                        <ListCheck
-                            class="shrink-0 text-center"
-                            :size="20" />
-                        <span class="truncate capitalize">Sync Logs</span>
-                    </RouterLink>
+                    class="grid transition-[grid-template-rows,opacity] duration-200 ease-in-out"
+                    :class="
+                        isSidebarOpen && isSettingsOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                    ">
+                    <div class="overflow-hidden">
+                        <div class="my-1 ml-4 space-y-1 border-l border-white/10 pl-3.5">
+                            <RouterLink
+                                to="/settings/sync-logs"
+                                class="-ml-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition-colors duration-150 hover:bg-zinc-800/50 hover:text-zinc-200"
+                                :class="[
+                                    route.path === `/settings/sync-logs`
+                                        ? 'font-semibold text-lime-400'
+                                        : 'text-zinc-400',
+                                ]">
+                                <ListCheck
+                                    class="shrink-0 text-center"
+                                    :size="20" />
+                                <span class="truncate capitalize">Sync Logs</span>
+                            </RouterLink>
+                        </div>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -414,8 +438,8 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                     class="shrink-0"
                     :size="14" />
                 <span
-                    class="overflow-hidden text-nowrap transition-all duration-300 ease-in-out"
-                    :class="isSidebarOpen ? 'max-w-40 opacity-100' : 'max-w-0 opacity-0'">
+                    class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
+                    :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                     {{ currentYear }} - Danh Nguyen
                 </span>
             </div>
@@ -427,7 +451,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
             :title="isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
             @click="toggleSidebar">
             <ChevronRight
-                class="transition-transform duration-300"
+                class="transition-transform duration-200 ease-in-out"
                 :class="{ 'rotate-180': isSidebarOpen }"
                 :size="12" />
         </button>

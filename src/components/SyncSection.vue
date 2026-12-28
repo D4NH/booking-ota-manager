@@ -158,93 +158,109 @@ async function handleScanEmails(): Promise<void> {
     <div
         class="overflow-hidden border-t border-white/10 bg-zinc-950/40 p-3 text-nowrap text-zinc-200 select-none">
         <div
-            class="flex items-center justify-between font-mono text-xs text-mist-400 transition-all duration-300 ease-in-out"
-            :class="{ 'mb-2': isSidebarOpen }">
+            class="flex items-center justify-between font-mono text-xs text-zinc-400 transition-[padding-inline] duration-200 ease-in-out"
+            :class="isSidebarOpen ? 'px-0' : 'px-3'">
             <button
                 type="button"
-                class="flex cursor-pointer items-center gap-1.5 hover:text-mist-200"
+                class="flex cursor-pointer items-center gap-1 hover:text-zinc-200"
                 :title="
                     isAuthenticated ? 'Connected to Google API' : 'Click to authorize Google API'
                 "
                 @click="handleAuthToggle">
+                <span class="flex w-5 shrink-0 items-center justify-center">
+                    <span
+                        class="h-2 w-2 rounded-full"
+                        :class="isAuthenticated ? 'bg-lime-400' : 'bg-rose-400'" />
+                </span>
                 <span
-                    class="h-2 w-2 shrink-0 rounded-full"
-                    :class="[
-                        isAuthenticated ? 'bg-lime-400' : 'bg-rose-400',
-                        { 'ml-3.5': !isSidebarOpen },
-                    ]" />
-                <span
-                    class="overflow-hidden text-nowrap"
-                    :class="isSidebarOpen ? 'max-w-28 opacity-100' : 'max-w-0 opacity-0'">
+                    class="overflow-hidden transition-opacity duration-200 ease-in-out"
+                    :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                     {{ isAuthenticated ? 'Google API' : 'Connect API' }}
                 </span>
             </button>
             <span
                 v-if="isAuthenticated"
-                class="overflow-hidden text-xs text-mist-500"
-                :class="isSidebarOpen ? 'max-w-24 opacity-100' : 'max-w-0 opacity-0'">
+                class="overflow-hidden text-xs text-zinc-500 transition-opacity duration-200 ease-in-out"
+                :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
                 SWR: {{ formattedCountdown }}
             </span>
         </div>
 
         <div
-            v-show="isSidebarOpen"
-            class="flex items-center gap-1">
-            <button
-                type="button"
-                :disabled="isMasterSyncing"
-                class="bg-zinc-850 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border border-mist-700 px-3 py-1.5 text-xs font-semibold hover:border-lime-500/40 hover:bg-zinc-800 disabled:opacity-50"
-                @click="handleMasterSync">
-                <RefreshCw
-                    class="shrink-0 text-xs text-lime-400"
-                    :class="{ 'animate-spin': isMasterSyncing }" />
-                <span class="text-nowrap">
-                    {{ isMasterSyncing ? 'Syncing...' : 'Sync All' }}
-                </span>
-            </button>
-            <button
-                type="button"
-                class="bg-zinc-850 cursor-pointer rounded border border-mist-700 px-2 py-1.5 text-xs text-mist-400 hover:bg-zinc-800 hover:text-mist-100"
-                @click="isMenuOpen = !isMenuOpen">
-                <ChevronDown
-                    class="transition-transform duration-200"
-                    :class="{ 'rotate-180': !isMenuOpen }" />
-            </button>
-        </div>
+            class="grid transition-[grid-template-rows,opacity,margin] duration-200 ease-in-out"
+            :class="
+                isSidebarOpen
+                    ? 'mt-2 grid-rows-[1fr] opacity-100'
+                    : 'mt-0 grid-rows-[0fr] opacity-0'
+            ">
+            <div class="overflow-hidden">
+                <div class="flex items-center gap-1">
+                    <button
+                        type="button"
+                        :disabled="isMasterSyncing"
+                        class="bg-zinc-850 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border border-zinc-700 px-3 py-1.5 text-xs font-semibold transition-colors duration-150 hover:border-lime-500/40 hover:bg-zinc-800 disabled:opacity-50"
+                        @click="handleMasterSync">
+                        <RefreshCw
+                            class="shrink-0 text-xs text-lime-400"
+                            :class="{ 'animate-spin': isMasterSyncing }" />
+                        <span class="text-nowrap">
+                            {{ isMasterSyncing ? 'Syncing...' : 'Sync All' }}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        class="bg-zinc-850 cursor-pointer rounded border border-zinc-700 px-2 py-1.5 text-xs text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-100"
+                        @click="isMenuOpen = !isMenuOpen">
+                        <ChevronDown
+                            class="transition-transform duration-200 ease-in-out"
+                            :class="{ 'rotate-180': !isMenuOpen }" />
+                    </button>
+                </div>
 
-        <div
-            v-if="isMenuOpen && isSidebarOpen"
-            class="mt-2 space-y-1 font-mono text-xs transition-all duration-300 ease-in-out"
-            :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">
-            <button
-                type="button"
-                :disabled="isSyncingBookings"
-                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
-                @click="handleSyncBookings">
-                <span class="flex items-center gap-1.5">
-                    <CalendarCheck class="text-mist-400" />
-                    <span>{{ isSyncingBookings ? 'Syncing Bookings...' : 'Bookings' }}</span>
-                </span>
-            </button>
-            <button
-                type="button"
-                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300"
-                @click="handleSyncFinancials">
-                <span class="flex items-center gap-1.5">
-                    <ReceiptText class="text-mist-400" />
-                    <span>Financials</span>
-                </span>
-            </button>
-            <button
-                type="button"
-                :disabled="isSyncingEmails"
-                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-mist-300 hover:text-lime-300 disabled:opacity-50"
-                @click="handleScanEmails">
-                <span class="flex items-center gap-1.5">
-                    <Inbox class="text-mist-400" />
-                    <span>{{ isSyncingEmails ? 'Scanning...' : 'Scan Gmail (OTAs)' }}</span>
-                </span>
-            </button>
+                <div
+                    class="grid transition-[grid-template-rows,opacity] duration-200 ease-in-out"
+                    :class="
+                        isMenuOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    ">
+                    <div class="overflow-hidden">
+                        <div class="mt-2 space-y-1 font-mono text-xs">
+                            <button
+                                type="button"
+                                :disabled="isSyncingBookings"
+                                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-zinc-300 transition-colors duration-150 hover:text-lime-300 disabled:opacity-50"
+                                @click="handleSyncBookings">
+                                <span class="flex items-center gap-1.5">
+                                    <CalendarCheck class="text-zinc-400" />
+                                    <span>{{
+                                        isSyncingBookings ? 'Syncing Bookings...' : 'Bookings'
+                                    }}</span>
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-zinc-300 transition-colors duration-150 hover:text-lime-300"
+                                @click="handleSyncFinancials">
+                                <span class="flex items-center gap-1.5">
+                                    <ReceiptText class="text-zinc-400" />
+                                    <span>Financials</span>
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="isSyncingEmails"
+                                class="hover:bg-zinc-850 flex w-full cursor-pointer items-center justify-between rounded py-1.5 text-zinc-300 transition-colors duration-150 hover:text-lime-300 disabled:opacity-50"
+                                @click="handleScanEmails">
+                                <span class="flex items-center gap-1.5">
+                                    <Inbox class="text-zinc-400" />
+                                    <span>{{
+                                        isSyncingEmails ? 'Scanning...' : 'Scan Gmail (OTAs)'
+                                    }}</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </template>
