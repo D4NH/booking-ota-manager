@@ -374,6 +374,8 @@ function processOtaEmails() {
         return 0;
     }
 
+    processStagingDecisions({ skipSort: true });
+
     const stagingSs = SpreadsheetApp.openById(CONFIG.STAGING_SHEET_ID);
     const sheet = stagingSs.getSheets()[0];
     const existingIds = getExistingBookingIds(sheet);
@@ -1108,6 +1110,296 @@ function syncManualSheetBookingsToCalendar() {
     });
 }
 
+function processStagingDecisions(options) {
+    if (!CONFIG.STAGING_SHEET_ID) return 0;
+    const skipSort = Boolean(options && options.skipSort);
+
+    let stagingSs;
+    try {
+        stagingSs = SpreadsheetApp.openById(CONFIG.STAGING_SHEET_ID);
+    } catch (err) {
+        console.error('Could not open staging sheet:', err);
+        return 0;
+    }
+
+    const stagingSheet = stagingSs.getSheets()[0];
+    if (!stagingSheet) return 0;
+
+    const lastRow = stagingSheet.getLastRow();
+    if (lastRow < 2) return 0;
+
+    const values = stagingSheet.getRange(2, 1, lastRow - 1, 12).getValues();
+    const modifiedSheets = new Map();
+    const existingIdsBySheet = new Map();
+    let processedCount = 0;
+
+    function getSheetExistingIds(sheetId, targetSheet) {
+        if (existingIdsBySheet.has(sheetId)) {
+            return existingIdsBySheet.get(sheetId);
+        }
+        const ids = new Set();
+        const tLastRow = targetSheet.getLastRow();
+        if (tLastRow > 1) {
+            const colA = targetSheet.getRange(2, 1, tLastRow - 1, 1).getValues();
+            for (let k = 0; k < colA.length; k++) {
+                const existingId = String(colA[k][0] || '')
+                    .trim()
+                    .replace(/^'+/, '');
+                if (existingId) ids.add(existingId);
+            }
+        }
+        existingIdsBySheet.set(sheetId, ids);
+        return ids;
+    }
+
+    for (let i = values.length - 1; i >= 0; i--) {
+        const row = values[i];
+        const rowNumber = i + 2;
+
+        const propertyId = String(row[1] || 'piyungan')
+            .trim()
+            .toLowerCase();
+        const bookingId = String(row[2] || '')
+            .trim()
+            .replace(/^'+/, '');
+        const listing = String(row[3] || 'Direct').trim();
+        const guestName = String(row[4] || 'Guest').trim();
+        const checkInRaw = row[5];
+        const checkOutRaw = row[6];
+        let payout = Number(row[8]) || 0;
+        const statusRaw = String(row[9] || '')
+            .trim()
+            .toLowerCase();
+        let notes = String(row[10] || '').trim();
+        let calEventId = String(row[11] || '').trim();
+
+        const isApproved = statusRaw === 'approved' || statusRaw === 'approve';
+        const isRejected =
+            statusRaw === 'rejected' ||
+            statusRaw === 'reject' ||
+            statusRaw === 'delete' ||
+            statusRaw === 'cancelled' ||
+            statusRaw === 'cancel';
+
+        if (!isApproved && !isRejected) continue;
+
+        const prop = CONFIG.PROPERTIES[propertyId];
+
+        if (isRejected) {
+            if (calEventId && prop && prop.calendarId) {
+                try {
+                    const calendar = CalendarApp.getCalendarById(prop.calendarId);
+                    if (calendar) {
+                        const cleanCalId = calEventId.split('@')[0];
+                        const existingEvent =
+                            calendar.getEventById(cleanCalId) || calendar.getEventById(calEventId);
+                        if (existingEvent) existingEvent.deleteEvent();
+                    }
+                } catch (err) {
+                    console.warn(
+                        `Could not delete calendar event for rejected staging row ${rowNumber}:`,
+                        err
+                    );
+                }
+            }
+
+            if (bookingId) {
+                archiveEmailByBookingId(bookingId, 'Reservation');
+            }
+            stagingSheet.deleteRow(rowNumber);
+            processedCount++;
+            console.log(`Staging REJECTED row ${rowNumber}: ${bookingId} (${guestName})`);
+            continue;
+        }
+
+        if (!prop || !prop.sheets || !prop.sheets.length) {
+            console.warn(`Staging row ${rowNumber}: unknown property "${propertyId}", skipped.`);
+            continue;
+        }
+
+        const startDate = parseSheetDate(checkInRaw);
+        let endDate = parseSheetDate(checkOutRaw);
+        if (!startDate || !endDate) {
+            console.warn(`Staging row ${rowNumber}: invalid dates for ${bookingId}, skipped.`);
+            continue;
+        }
+
+        if (startDate.getTime() === endDate.getTime()) {
+            endDate = new Date(
+                startDate.getFullYear(),
+                startDate.getMonth(),
+                startDate.getDate() + 1
+            );
+        }
+
+        const checkInStr = Utilities.formatDate(startDate, 'GMT+0700', 'yyyy-MM-dd');
+        const checkOutStr = Utilities.formatDate(endDate, 'GMT+0700', 'yyyy-MM-dd');
+        const checkInYear = startDate.getFullYear();
+
+        const targetSheetObj =
+            prop.sheets.find(function (s) {
+                return s.year === checkInYear && s.id && !s.id.includes('YOUR_');
+            }) ||
+            prop.sheets.find(function (s) {
+                return s.id && !s.id.includes('YOUR_');
+            });
+
+        if (!targetSheetObj) {
+            console.warn(
+                `Staging row ${rowNumber}: no configured sheet for "${propertyId}" (${checkInYear}).`
+            );
+            continue;
+        }
+
+        try {
+            const targetSs = SpreadsheetApp.openById(targetSheetObj.id);
+            const targetSheet = targetSheetObj.sheetName
+                ? targetSs.getSheetByName(targetSheetObj.sheetName)
+                : targetSs.getSheets()[0];
+
+            if (!targetSheet) {
+                console.warn(`Staging row ${rowNumber}: target sheet tab not found.`);
+                continue;
+            }
+
+            const isBlocked = listing.toLowerCase() === 'unavailable';
+            const finalBookingId =
+                bookingId ||
+                (isBlocked
+                    ? 'UNAVAILABLE-' + checkInStr + '_' + checkOutStr
+                    : 'DIRECT-' + checkInStr + '_' + checkOutStr);
+            const existingIds = getSheetExistingIds(targetSheetObj.id, targetSheet);
+
+            if (existingIds.has(finalBookingId)) {
+                console.log(
+                    `Staging row ${rowNumber}: ${finalBookingId} already exists in "${targetSheet.getName()}", cleaning staging row.`
+                );
+                archiveEmailByBookingId(finalBookingId, 'Reservation');
+                stagingSheet.deleteRow(rowNumber);
+                processedCount++;
+                continue;
+            }
+
+            const isAlreadyDeducted =
+                /\[Gross:.*?BDC\]/i.test(notes) || notes.includes('-19.2% BDC');
+            if (listing.toLowerCase() === 'booking.com' && payout > 0 && !isAlreadyDeducted) {
+                const commissionPct = CONFIG.BOOKING_COM_COMMISSION_PCT || 19.2;
+                const netAmount = Math.round(payout * (1 - commissionPct / 100));
+                const formattedGross = 'Rp ' + Math.round(payout).toLocaleString('id-ID');
+                notes = `[Gross: ${formattedGross} | -${commissionPct}% BDC] ${notes}`.trim();
+                payout = netAmount;
+            }
+
+            const ownerPct = CONFIG.OWNER_PAYOUT_PCT || 15;
+            const ownerPayout =
+                !isBlocked && payout > 0 ? Math.round(payout * (ownerPct / 100)) : '';
+            const nights = Math.max(
+                1,
+                Math.round((endDate.getTime() - startDate.getTime()) / 86400000)
+            );
+
+            let doorCode = '';
+            if (!isBlocked) {
+                const digits = String(finalBookingId).replace(/\D/g, '');
+                const isWhatsappOrPrefixed =
+                    listing.toLowerCase() === 'whatsapp' ||
+                    /^(?:MH[A-Z]-|DIRECT-)/i.test(finalBookingId) ||
+                    digits.indexOf('00') === 0;
+                doorCode =
+                    !isWhatsappOrPrefixed && digits.length >= 4
+                        ? digits.slice(-4)
+                        : String(Math.floor(1000 + Math.random() * 9000));
+            }
+
+            if (prop.calendarId) {
+                try {
+                    const calendar = CalendarApp.getCalendarById(prop.calendarId);
+                    if (calendar) {
+                        const summary = isBlocked
+                            ? notes || 'Unavailable'
+                            : listing + ' - ' + guestName;
+                        const desc = isBlocked
+                            ? 'Unit blocked for maintenance / private use.\nRef: ' + finalBookingId
+                            : 'Reservation for ' +
+                              guestName +
+                              ' via ' +
+                              listing +
+                              '.\nRef: ' +
+                              finalBookingId;
+
+                        let event = null;
+                        if (calEventId) {
+                            const cleanCalId = calEventId.split('@')[0];
+                            event =
+                                calendar.getEventById(cleanCalId) ||
+                                calendar.getEventById(calEventId);
+                        }
+
+                        if (event) {
+                            event.setAllDayDates(startDate, endDate);
+                            event.setTitle(summary);
+                            event.setDescription(desc);
+                            calEventId = event.getId().split('@')[0];
+                        } else if (!calEventId) {
+                            const created = calendar.createAllDayEvent(
+                                summary,
+                                startDate,
+                                endDate,
+                                { description: desc }
+                            );
+                            calEventId = created.getId().split('@')[0];
+                        }
+                    }
+                } catch (err) {
+                    console.warn(
+                        `Could not confirm calendar event for staging row ${rowNumber}:`,
+                        err
+                    );
+                }
+            }
+
+            const safeBookingId = "'" + finalBookingId.replace(/^'+/, '');
+            const safeDoorCode = doorCode ? "'" + doorCode : '';
+
+            targetSheet.appendRow([
+                safeBookingId,
+                listing,
+                guestName,
+                checkInStr,
+                checkOutStr,
+                nights,
+                payout,
+                ownerPayout,
+                isBlocked ? 'Unavailable' : 'Booked',
+                notes,
+                calEventId || '',
+                safeDoorCode,
+            ]);
+
+            existingIds.add(finalBookingId);
+            modifiedSheets.set(targetSheetObj.id, targetSheet);
+            archiveEmailByBookingId(finalBookingId, 'Reservation');
+            stagingSheet.deleteRow(rowNumber);
+            processedCount++;
+
+            console.log(
+                `Staging APPROVED row ${rowNumber}: ${finalBookingId} (${guestName}) -> "${targetSheet.getName()}"`
+            );
+        } catch (err) {
+            console.error(`Failed approving staging row ${rowNumber} (${bookingId}):`, err);
+        }
+    }
+
+    if (!skipSort) {
+        modifiedSheets.forEach(function (sheet) {
+            sortPropertySheet(sheet);
+        });
+    }
+    if (processedCount > 0) {
+        console.log(`Processed ${processedCount} staging decision(s).`);
+    }
+    return processedCount;
+}
 // ============================================================================
 // 7. UTILITIES
 // ============================================================================
