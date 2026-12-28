@@ -393,15 +393,15 @@ function handleClickOutside(event: MouseEvent): void {
         <button
             ref="triggerButtonRef"
             type="button"
-            class="flex h-10 w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 text-left font-mono text-[13px] transition-all outline-none"
+            class="peer flex w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 text-left font-mono text-[13px] transition-colors duration-150 outline-none"
             :class="[
                 mode === 'month'
-                    ? 'justify-center text-zinc-200 hover:text-lime-400 focus:text-lime-300'
+                    ? 'h-10 justify-center text-zinc-200 hover:text-lime-400 focus:text-lime-300'
                     : [
-                          'justify-between border hover:border-white/20 focus:border-lime-300 focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 focus:ring-offset-zinc-900',
+                          'h-10 justify-between border shadow-md',
                           isOpen
-                              ? 'border-lime-300 ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-900'
-                              : 'border-white/10',
+                              ? 'border-lime-300 hover:border-lime-300'
+                              : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
                           hasValue ? 'text-zinc-200' : 'text-zinc-500',
                       ],
             ]"
@@ -411,17 +411,19 @@ function handleClickOutside(event: MouseEvent): void {
             </span>
             <CalendarDays
                 v-if="mode !== 'month'"
-                class="-mr-1 shrink-0 transition-colors"
-                :class="[isOpen ? 'text-lime-300' : 'text-zinc-500']" />
+                class="-mr-1 shrink-0 transition-colors duration-150"
+                :class="[
+                    isOpen ? 'text-lime-300' : 'text-zinc-500 group-focus-within:text-lime-300',
+                ]" />
         </button>
 
         <label
             v-if="inputLabel.length && mode !== 'month'"
-            class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-sm font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
-                    ? 'top-0 left-2.5 bg-zinc-900 text-xs font-medium'
-                    : 'top-1/2 left-2 text-sm font-normal text-zinc-500',
+                    ? '-translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
+                    : 'translate-y-[calc(20px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
                 isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
             ]">
             {{ inputLabel }}
@@ -429,12 +431,12 @@ function handleClickOutside(event: MouseEvent): void {
 
         <Teleport to="body">
             <transition
-                enter-active-class="transition ease-out duration-100"
-                enter-from-class="transform opacity-0 scale-95"
-                enter-to-class="transform opacity-100 scale-100"
-                leave-active-class="transition ease-in duration-75"
-                leave-from-class="transform opacity-100 scale-100"
-                leave-to-class="transform opacity-0 scale-95">
+                enter-active-class="transition-[opacity,scale] ease-out duration-100"
+                enter-from-class="opacity-0 scale-95"
+                enter-to-class="opacity-100 scale-100"
+                leave-active-class="transition-[opacity,scale] ease-in duration-75"
+                leave-from-class="opacity-100 scale-100"
+                leave-to-class="opacity-0 scale-95">
                 <div
                     v-if="isOpen"
                     ref="popoverRef"
@@ -450,7 +452,7 @@ function handleClickOutside(event: MouseEvent): void {
                         <div class="flex items-center justify-between">
                             <button
                                 type="button"
-                                class="-mt-1 cursor-pointer rounded p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                                class="-mt-1 cursor-pointer rounded p-1.5 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-100"
                                 @click="prevYear">
                                 <ChevronLeft />
                             </button>
@@ -461,7 +463,7 @@ function handleClickOutside(event: MouseEvent): void {
 
                             <button
                                 type="button"
-                                class="-mt-1 cursor-pointer rounded p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                                class="-mt-1 cursor-pointer rounded p-1.5 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-100"
                                 @click="nextYear">
                                 <ChevronRight />
                             </button>
@@ -473,7 +475,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 :key="name"
                                 type="button"
                                 :disabled="isMonthDisabled(mIdx)"
-                                class="rounded-sm border py-2.5 text-center font-mono text-xs font-medium transition"
+                                class="rounded-sm border py-2.5 text-center font-mono text-xs font-medium transition-colors duration-150"
                                 :class="[
                                     isMonthDisabled(mIdx)
                                         ? 'cursor-not-allowed border-transparent text-zinc-700 opacity-40'
@@ -497,7 +499,7 @@ function handleClickOutside(event: MouseEvent): void {
                         <div class="flex items-center justify-between">
                             <button
                                 type="button"
-                                class="cursor-pointer rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                                class="cursor-pointer rounded p-1 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-100"
                                 @click="prevMonth">
                                 <ChevronLeft />
                             </button>
@@ -508,7 +510,7 @@ function handleClickOutside(event: MouseEvent): void {
 
                             <button
                                 type="button"
-                                class="cursor-pointer rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                                class="cursor-pointer rounded p-1 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-100"
                                 @click="nextMonth">
                                 <ChevronRight />
                             </button>
@@ -530,7 +532,7 @@ function handleClickOutside(event: MouseEvent): void {
                                 :key="cell.dateStr"
                                 type="button"
                                 :disabled="isDateDisabled(cell.dateStr)"
-                                class="relative flex h-8 cursor-pointer items-center justify-center transition-colors focus:outline-hidden disabled:cursor-not-allowed"
+                                class="relative flex h-8 cursor-pointer items-center justify-center transition-colors duration-150 focus:outline-hidden disabled:cursor-not-allowed"
                                 :class="[
                                     isDateDisabled(cell.dateStr)
                                         ? 'text-zinc-700 line-through opacity-40 hover:bg-transparent'
@@ -586,7 +588,7 @@ function handleClickOutside(event: MouseEvent): void {
                             <button
                                 v-if="rangeStart"
                                 type="button"
-                                class="cursor-pointer text-xs font-medium text-zinc-400 underline hover:text-rose-400"
+                                class="cursor-pointer text-xs font-medium text-zinc-400 underline transition-colors duration-150 hover:text-rose-400"
                                 @click="
                                     rangeStart = '';
                                     rangeEnd = '';

@@ -116,8 +116,8 @@ function handleClickOutside(event: MouseEvent): void {
     <div class="group relative min-w-0">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500 transition-colors"
-            :class="{ 'text-lime-300': isOpen }">
+            class="pointer-events-none absolute inset-y-0 left-3.5 z-10 flex items-center text-zinc-500 transition-colors duration-150"
+            :class="[isOpen ? 'text-lime-300' : 'group-focus-within:text-lime-300']">
             <slot name="icon" />
         </div>
 
@@ -125,11 +125,11 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 text-left text-sm transition-all outline-none hover:border-white/20 focus:border-lime-300 focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 focus:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
+            class="peer flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 text-left text-sm shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:opacity-50"
             :class="[
                 isOpen
-                    ? 'border-lime-300 ring-2 ring-lime-300/30 ring-offset-2 ring-offset-zinc-950'
-                    : 'border-white/10',
+                    ? 'border-lime-300 hover:border-lime-300'
+                    : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
                 hasValue ? 'text-zinc-200' : 'text-zinc-500',
                 { 'h-8 pt-2.5 pb-3': !inputLabel.length },
                 $attrs.class,
@@ -155,19 +155,19 @@ function handleClickOutside(event: MouseEvent): void {
                 </span>
             </span>
             <ChevronDown
-                class="-mr-1 shrink-0 transition-transform duration-150"
+                class="-mr-1 shrink-0 transition-[transform,color] duration-150 ease-out"
                 :class="[isOpen ? 'rotate-180 text-lime-300' : 'text-zinc-400']" />
         </button>
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute -translate-y-1/2 px-1.5 transition-all duration-150"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-sm font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
-                    ? 'top-0 left-2.5 bg-zinc-900 text-xs font-medium'
+                    ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
                     : [
-                          'top-1/2 text-sm font-normal text-zinc-500',
-                          slots.icon ? 'left-8' : 'left-2',
+                          'translate-y-[calc(20px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
+                          slots.icon ? 'translate-x-5.5' : 'translate-x-0',
                       ],
                 isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
             ]">
@@ -188,7 +188,7 @@ function handleClickOutside(event: MouseEvent): void {
                     <li
                         v-for="option in normalizedOptions"
                         :key="String(option.value)"
-                        class="cursor-pointer px-3 py-2 text-sm whitespace-nowrap transition-colors hover:bg-lime-400/10 hover:text-lime-400"
+                        class="cursor-pointer px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150 hover:bg-lime-400/10 hover:text-lime-400"
                         :class="{
                             'font-semibold text-lime-400': modelValue === option.value,
                         }"

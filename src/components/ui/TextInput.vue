@@ -209,8 +209,8 @@ function handlePaste(event: ClipboardEvent): void {
     <div class="group relative">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-mist-500 transition-colors group-focus-within:text-lime-300">
-            <slot name="icon"></slot>
+            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-zinc-500 transition-colors duration-150 group-focus-within:text-lime-300">
+            <slot name="icon" />
         </div>
 
         <input
@@ -221,9 +221,10 @@ function handlePaste(event: ClipboardEvent): void {
             :max="max"
             :value="displayValue"
             placeholder=" "
-            class="peer flex h-10 w-full items-center rounded-md border border-mist-800 bg-zinc-950/50 text-sm text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900 disabled:cursor-not-allowed disabled:bg-zinc-900"
+            class="peer flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 text-sm text-zinc-200 shadow-md transition-colors duration-150 outline-none hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300 disabled:cursor-not-allowed disabled:bg-zinc-900"
             :class="[
-                slots.icon ? 'pr-3 pl-9' : 'px-3',
+                slots.icon ? 'pl-8.5' : 'pl-3',
+                slots.suffix ? 'pr-10' : 'pr-3',
                 {
                     'font-mono text-[13px]':
                         type === 'number' || id === 'bookingId' || id === 'goldCert',
@@ -239,19 +240,19 @@ function handlePaste(event: ClipboardEvent): void {
         <label
             v-if="inputLabel.length"
             :for="id"
-            class="pointer-events-none absolute top-0 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-1/2 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:bg-zinc-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-sm font-medium text-zinc-400 transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(20px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-placeholder-shown:text-zinc-500 peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 slots.icon
-                    ? 'left-2.5 peer-placeholder-shown:left-8'
-                    : 'left-2.5 peer-placeholder-shown:left-2',
+                    ? 'peer-placeholder-shown:translate-x-5.5'
+                    : 'peer-placeholder-shown:translate-x-0',
             ]">
             {{ inputLabel }}
         </label>
 
         <div
-            v-if="slots.extra"
-            class="absolute -top-5 right-0 text-xs text-mist-400">
-            <slot name="extra"></slot>
+            v-if="slots.suffix"
+            class="pointer-events-none absolute inset-y-0 right-3.5 z-10 flex items-center">
+            <slot name="suffix" />
         </div>
     </div>
 </template>
