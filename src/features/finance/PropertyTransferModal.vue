@@ -9,6 +9,7 @@ import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Booking } from '@/types/booking';
 import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
+import { calculateOwnerPayout, calculateTotalOwnerPayout } from '@/utils/finance';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -27,11 +28,15 @@ interface Props {
 }
 
 const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
-    { label: 'Shared Household', value: 'Shared' },
+    // { label: 'Shared Household', value: 'Shared' },
     { label: 'Citra / Danh', value: 'Split' },
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
 ];
+const SINGLE_OWNERS: ReadonlySet<TransferTargetAccount> = new Set([
+    'Danh Nguyen',
+    'Citra Ayu Wardani',
+]);
 
 const { initialTransfer = null, bookingToComplete = null } = defineProps<Props>();
 const emit = defineEmits<{
@@ -71,6 +76,20 @@ const isBusy = computed<boolean>(() => isLoading.value || isSubmitting.value);
 const isValid = computed<boolean>(
     () => Boolean(sourcePropertyId.value) && Number(amount.value) > 0 && Boolean(date.value)
 );
+const isSingleOwner = computed<boolean>(() => SINGLE_OWNERS.has(targetAccount.value));
+const baseGrossPayout = computed<number | null>(() => {
+    const gross = Number(bookingToComplete?.payout) || 0;
+    return gross > 0 ? gross : null;
+});
+const amountInputLabel = computed<string>(() => {
+    if (isBothMode.value) {
+        return baseGrossPayout.value !== null ? 'Payout Amount (15% Each)' : 'Payout Amount (Each)';
+    }
+    if (isSingleOwner.value && baseGrossPayout.value !== null) {
+        return 'Payout Amount (30% Total)';
+    }
+    return 'Amount';
+});
 
 watch(
     () => [isOpen.value, initialTransfer] as const,
@@ -85,7 +104,23 @@ watch(
     },
     { immediate: true }
 );
+watch(targetAccount, (nextTarget, prevTarget) => {
+    const gross = baseGrossPayout.value;
+    if (!isOpen.value || gross === null) return;
 
+    const prevExpected = getSuggestedPayout(gross, prevTarget);
+    const nextExpected = getSuggestedPayout(gross, nextTarget);
+
+    if (prevExpected !== null && nextExpected !== null && Number(amount.value) === prevExpected) {
+        amount.value = nextExpected;
+    }
+});
+
+function getSuggestedPayout(gross: number, target: TransferTargetAccount): number | null {
+    if (target === 'Split') return calculateOwnerPayout(gross);
+    if (SINGLE_OWNERS.has(target)) return calculateTotalOwnerPayout(gross);
+    return null;
+}
 function handleClosed(): void {
     emit('closed');
 }
@@ -124,7 +159,7 @@ async function handleTransfer(): Promise<void> {
     <AppModal
         v-model="isOpen"
         title="Transfer Funds"
-        subtitle="Creates an outflow under Property Ledger, an inflow under the target ledger, and a permanent Transfers audit entry."
+        subtitle="Creates an outflow / inflow under transactions and a permanent Transfers entry"
         :busy="isBusy"
         @closed="handleClosed">
         <form
@@ -159,7 +194,7 @@ async function handleTransfer(): Promise<void> {
                 <TextInput
                     id="payout"
                     v-model.number="amount"
-                    :input-label="isBothMode ? 'Payout Amount (Each)' : 'Amount'"
+                    :input-label="amountInputLabel"
                     type="number"
                     min="1"
                     placeholder="100000"
