@@ -17,7 +17,6 @@ import { calculateNights } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import { sanitizeDoorCode } from '@/utils/lockbox';
 import { formatIDR } from '@/utils/money';
-import { pluralize } from '@/utils/pluralize';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -448,39 +447,26 @@ async function handleReject(): Promise<void> {
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                    <TextInput
-                        id="reviewPayout"
-                        v-model.number="form.payout"
-                        :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
-                        type="number"
-                        min="0"
-                        placeholder="1000000"
-                        required>
-                        <template #icon>
-                            <Coins />
-                        </template>
-                    </TextInput>
+            <div>
+                <TextInput
+                    id="reviewPayout"
+                    v-model.number="form.payout"
+                    :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
+                    type="number"
+                    min="0"
+                    placeholder="1000000"
+                    required>
+                    <template #icon>
+                        <Coins />
+                    </template>
+                </TextInput>
 
-                    <p
-                        v-if="isBookingDotCom && form.payout"
-                        class="mt-1 font-mono text-[11px] font-semibold text-lime-400">
-                        Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%):
-                        {{ formatIDR(effectivePayout) }}
-                    </p>
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-mist-400">
-                        Owner Payout
-                    </label>
-                    <div
-                        class="flex h-9.5 items-center justify-between rounded-md border border-mist-800 bg-zinc-950/50 px-3 font-mono text-sm font-semibold text-mist-300 select-none">
-                        <span class="text-xs">{{ formatIDR(ownerPayoutDisplay) }}</span>
-                        <span class="text-xs font-normal text-mist-400"> 15% share </span>
-                    </div>
-                </div>
+                <p
+                    v-if="isBookingDotCom && form.payout"
+                    class="mt-1 ml-1 font-mono text-[11px] font-semibold text-lime-400">
+                    Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%):
+                    {{ formatIDR(effectivePayout) }}
+                </p>
             </div>
 
             <TextInput
