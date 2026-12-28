@@ -61,7 +61,7 @@ const projectedRevenue = computed(() => {
         </CardTitle>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <!-- Metric Highlight & Pacing Badge -->
             <div class="flex items-center justify-between">
                 <div class="flex flex-col space-y-1">
@@ -69,7 +69,7 @@ const projectedRevenue = computed(() => {
                         <span class="text-md font-mono font-bold">
                             {{ formatIDR(currentRevenue) }}
                         </span>
-                        <p class="ml-1 flex gap-1.5 text-xs text-mist-400">
+                        <p class="ml-1 flex gap-1.5 text-xs text-zinc-400">
                             <span>/</span>
                             <span class="font-mono">{{ formatIDR(effectiveTarget) }} </span>
                             <span>goal</span>
@@ -77,7 +77,7 @@ const projectedRevenue = computed(() => {
                     </div>
                     <p class="flex items-center gap-1 text-xs">
                         <GrowthBadge :value="pacingDiff" />
-                        <span class="text-mist-500">
+                        <span class="text-zinc-500">
                             {{ isAheadOfPace ? 'ahead of pace' : 'behind pace' }}
                         </span>
                     </p>
@@ -86,7 +86,7 @@ const projectedRevenue = computed(() => {
                     <p class="text-md flex justify-end gap-1 text-right font-mono font-bold">
                         {{ targetPercentage }}%
                     </p>
-                    <p class="text-xs text-mist-500">
+                    <p class="text-xs text-zinc-500">
                         <span>Proj: </span>
                         <span class="font-mono">
                             {{ formatIDR(projectedRevenue) }}
@@ -95,7 +95,7 @@ const projectedRevenue = computed(() => {
                 </div>
             </div>
 
-            <!-- Progress Bar with Clamped "Today" Marker -->
+            <!-- Progress Bar -->
             <div class="space-y-1.5 pt-1">
                 <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/50">
                     <!-- Actual Revenue Fill -->
@@ -111,9 +111,9 @@ const projectedRevenue = computed(() => {
                 </div>
 
                 <!-- Scale Labels -->
-                <div class="flex justify-between text-xs font-medium text-mist-500">
+                <div class="flex justify-between text-xs font-medium text-zinc-500">
                     <span>Day 1</span>
-                    <span class="text-mist-300">
+                    <span class="text-zinc-300">
                         Day {{ dayNumber }} ({{ monthTimeElapsed }}% time elapsed)
                     </span>
                     <span>Day {{ totalDaysInMonth }}</span>
@@ -122,26 +122,26 @@ const projectedRevenue = computed(() => {
 
             <!-- Financial Run-Rate Grid -->
             <div
-                class="grid grid-cols-2 gap-2 divide-x divide-mist-800 border-t border-mist-800 pt-3 text-center text-xs">
+                class="grid grid-cols-2 gap-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center text-xs">
                 <div class="flex flex-col items-center justify-center space-y-0.5 p-2.5">
-                    <span class="font-semibold tracking-wider text-mist-500 uppercase">
+                    <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Gap to Target
                     </span>
-                    <span class="font-mono text-sm font-semibold text-mist-200">
+                    <span class="font-mono text-sm font-semibold text-zinc-200">
                         {{ formatIDR(remainingRevenue) }}
                     </span>
                 </div>
 
                 <div class="flex flex-col items-center justify-center space-y-0.5 p-2.5">
-                    <span class="font-semibold tracking-wider text-mist-500 uppercase">
+                    <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Needed Rate ({{ daysRemaining }}d left)
                     </span>
                     <p class="flex items-end gap-1">
                         <span class="font-mono text-sm font-semibold text-lime-400">
                             {{ formatIDR(dailyRunRateNeeded) }}
                         </span>
-                        <span class="text-mist-500">/</span>
-                        <span class="text-mist-500">day</span>
+                        <span class="text-zinc-500">/</span>
+                        <span class="text-zinc-500">day</span>
                     </p>
                 </div>
             </div>

@@ -178,18 +178,18 @@ function handleCloseModal(): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <div
                 v-if="displayedTransactions.length === 0"
-                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No records for this unit and month</p>
             </div>
             <table
                 v-else
-                class="w-full min-w-190 table-fixed border-collapse text-left text-sm text-mist-300">
+                class="w-full min-w-190 table-fixed border-collapse text-left text-sm text-zinc-300">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-zinc-950/60 text-xs font-bold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/60 text-xs font-bold text-zinc-400 uppercase backdrop-blur-sm">
                     <tr class="h-12">
                         <th class="w-30 px-4 py-2.5">Date</th>
                         <th class="w-30 px-4 py-2.5">Property</th>
@@ -199,12 +199,12 @@ function handleCloseModal(): void {
                         <th class="w-28 px-4 py-2.5 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-mist-800/60">
+                <tbody class="divide-y divide-zinc-800">
                     <tr
                         v-for="item in paginatedTransactions"
                         :key="item.id"
                         class="h-12 hover:bg-zinc-800/40">
-                        <td class="px-4 py-2.5 font-mono text-xs text-mist-400">
+                        <td class="px-4 py-2.5 font-mono text-xs text-zinc-400">
                             {{
                                 formatDate(item.date, {
                                     relativeDay: true,
@@ -229,7 +229,7 @@ function handleCloseModal(): void {
                         <td class="truncate px-4 py-2.5 font-medium">
                             {{ item.category }}
                         </td>
-                        <td class="truncate px-4 py-2.5 text-mist-400">
+                        <td class="truncate px-4 py-2.5 text-zinc-400">
                             <div class="flex items-center gap-1.5">
                                 <span
                                     v-if="item.id.startsWith('dexie-')"
@@ -258,12 +258,12 @@ function handleCloseModal(): void {
                                     v-if="item.category === 'Property Payout'"
                                     class="pointer-events-none absolute top-1/2 right-full z-30 mr-2 w-48 -translate-y-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                     <div
-                                        class="rounded-md border border-mist-800 bg-zinc-900 p-2.5 text-xs shadow-md">
+                                        class="rounded-md border border-white/10 bg-zinc-900 p-2.5 text-xs shadow-md">
                                         <div class="flex items-center justify-between font-mono">
-                                            <span class="font-medium text-mist-400">
+                                            <span class="font-medium text-zinc-400">
                                                 Payout 15%
                                             </span>
-                                            <span class="font-semibold text-mist-200">
+                                            <span class="font-semibold text-zinc-200">
                                                 {{ formatIDR(calculateOwnerPayout(item.amount)) }}
                                             </span>
                                         </div>
@@ -282,7 +282,7 @@ function handleCloseModal(): void {
                                         <PenSquare />
                                     </template>
                                 </AppButton>
-                                <span class="text-mist-700">|</span>
+                                <span class="text-zinc-700">|</span>
                                 <AppButton
                                     variant="icon"
                                     color="rose"
@@ -325,15 +325,15 @@ function handleCloseModal(): void {
 
         <div
             v-if="totalItems > 0"
-            class="mt-4 flex shrink-0 flex-col items-center justify-between gap-3 text-xs text-mist-400 sm:flex-row">
+            class="mt-4 flex shrink-0 flex-col items-center justify-between gap-3 text-xs text-zinc-400 sm:flex-row">
             <div class="flex items-center gap-3">
                 <span>
                     Showing
-                    <strong class="font-mono text-mist-200">{{ startItemIndex }}</strong>
+                    <strong class="font-mono text-zinc-200">{{ startItemIndex }}</strong>
                     to
-                    <strong class="font-mono text-mist-200">{{ endItemIndex }}</strong>
+                    <strong class="font-mono text-zinc-200">{{ endItemIndex }}</strong>
                     of
-                    <strong class="font-mono text-mist-200">{{ totalItems }}</strong>
+                    <strong class="font-mono text-zinc-200">{{ totalItems }}</strong>
                     records
                 </span>
 
@@ -342,7 +342,7 @@ function handleCloseModal(): void {
                     <select
                         id="page-size"
                         v-model="pageSize"
-                        class="rounded-md border border-mist-800 bg-zinc-950/50 py-0.5 pr-1.5 pl-1 font-mono text-xs text-mist-200 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-hidden"
+                        class="rounded-md border border-white/10 bg-zinc-950/50 py-0.5 pr-1.5 pl-1 font-mono text-xs text-zinc-200 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-hidden"
                         @change="handlePageSizeChange">
                         <option
                             v-for="opt in PAGE_SIZE_OPTIONS"
@@ -358,13 +358,13 @@ function handleCloseModal(): void {
                 <button
                     type="button"
                     :disabled="currentPage <= 1"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-mist-800 bg-zinc-800 py-1 pr-3 pl-2 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-zinc-800 py-1 pr-3 pl-2 text-xs text-zinc-300 shadow-sm transition-colors hover:border-white/20 disabled:cursor-default disabled:border-0 disabled:opacity-40"
                     @click="goToPage(currentPage - 1)">
                     <ChevronLeft />
                     Prev
                 </button>
 
-                <span class="px-3 py-1 text-mist-300">
+                <span class="px-3 py-1 text-zinc-300">
                     Page <strong class="font-mono text-lime-400">{{ currentPage }}</strong> of
                     <strong class="font-mono">{{ totalPages }}</strong>
                 </span>
@@ -372,7 +372,7 @@ function handleCloseModal(): void {
                 <button
                     type="button"
                     :disabled="currentPage >= totalPages"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-mist-800 bg-zinc-800 py-1 pr-2 pl-3 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 disabled:cursor-default disabled:border-0 disabled:opacity-40"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-zinc-800 py-1 pr-2 pl-3 text-xs text-zinc-300 shadow-sm transition-colors hover:border-white/20 disabled:cursor-default disabled:border-0 disabled:opacity-40"
                     @click="goToPage(currentPage + 1)">
                     Next
                     <ChevronRight />

@@ -151,9 +151,9 @@ const total90dBookedNights = computed(() =>
         </div>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <!-- 30-Day Window Cards -->
-            <div class="grid grid-cols-1 divide-x divide-mist-800 md:grid-cols-3">
+            <div class="grid grid-cols-1 divide-x divide-zinc-800 md:grid-cols-3">
                 <div
                     v-for="win in horizonWindows"
                     :key="win.label"
@@ -164,7 +164,7 @@ const total90dBookedNights = computed(() =>
                             <span class="block text-xs font-semibold">
                                 {{ win.label }}
                             </span>
-                            <span class="text-xs font-medium text-mist-500">
+                            <span class="text-xs font-medium text-zinc-500">
                                 {{ win.rangeText }}
                             </span>
                         </div>
@@ -179,7 +179,7 @@ const total90dBookedNights = computed(() =>
                     <div class="space-y-1">
                         <div class="flex items-baseline justify-between font-mono">
                             <span class="text-lg font-semibold"> {{ win.occupancyPace }}% </span>
-                            <span class="text-xs text-mist-400">
+                            <span class="text-xs text-zinc-400">
                                 {{ win.bookedNights }} / {{ win.capacityNights }} nights
                             </span>
                         </div>
@@ -194,9 +194,9 @@ const total90dBookedNights = computed(() =>
 
                     <!-- Revenue Secured -->
                     <div
-                        class="flex items-center justify-between border-t border-mist-800 pt-2 text-xs">
-                        <span class="text-[11px] text-mist-500">Confirmed:</span>
-                        <span class="font-mono font-semibold text-mist-200">
+                        class="flex items-center justify-between border-t border-zinc-800 pt-2 text-xs">
+                        <span class="text-[11px] text-zinc-500">Confirmed:</span>
+                        <span class="font-mono font-semibold text-zinc-200">
                             {{ formatIDR(win.confirmedRevenue) }}
                         </span>
                     </div>
@@ -204,16 +204,16 @@ const total90dBookedNights = computed(() =>
             </div>
 
             <!-- 90-Day Summary Footer -->
-            <div class="flex items-center justify-between border-t border-mist-800 pt-3 text-xs">
+            <div class="flex items-center justify-between border-t border-zinc-800 pt-3 text-xs">
                 <div class="flex items-center gap-2">
-                    <span class="text-mist-400">Total 90-Day Pipeline:</span>
+                    <span class="text-zinc-400">Total 90-Day Pipeline:</span>
                     <span class="font-mono font-semibold text-lime-400">
                         {{ total90dBookedNights }} nights booked
                     </span>
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-mist-500">Secured OTB Revenue:</span>
+                    <span class="text-zinc-500">Secured OTB Revenue:</span>
                     <span class="font-mono text-sm font-semibold">
                         {{ formatIDR(totalConfirmed90dRevenue) }}
                     </span>

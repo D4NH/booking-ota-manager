@@ -235,11 +235,11 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400">
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
-                        class="flex h-10 w-full items-center rounded-md border border-mist-800 bg-zinc-900 px-2.5 font-mono text-sm text-mist-200 shadow-md">
+                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>

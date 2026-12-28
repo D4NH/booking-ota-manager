@@ -92,12 +92,12 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
         </CardTitle>
 
         <div
-            class="flex min-h-0 flex-1 flex-col overflow-x-auto rounded-md border border-mist-800 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-x-auto rounded-md border border-white/10 p-4 shadow-md">
             <div class="mb-4 flex flex-none flex-col items-baseline gap-1">
                 <span class="text-md font-mono font-semibold">
                     {{ formatIDR(Math.abs(scopedExpenses)) }}
                 </span>
-                <div class="flex items-center gap-1 text-xs text-mist-500">
+                <div class="flex items-center gap-1 text-xs text-zinc-500">
                     <span v-if="Array.isArray(categoryExpenses) && categoryExpenses.length === 0">
                         No operational expense entries recorded for this cycle.
                     </span>
@@ -115,15 +115,15 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
                     class="-mx-2 mb-1.5 rounded-md px-2 pt-0.5 pb-2 text-xs transition hover:bg-zinc-800/40">
                     <div class="flex items-center justify-between">
                         <span
-                            class="flex items-center gap-2 py-0.5 font-medium text-mist-200 capitalize">
+                            class="flex items-center gap-2 py-0.5 font-medium text-zinc-200 capitalize">
                             <span
                                 class="h-2 w-2 rounded-full"
                                 :style="{ backgroundColor: item.color }" />
                             {{ item.category }}
                         </span>
                         <div class="flex items-center gap-2 font-mono">
-                            <span class="text-mist-400">{{ formatIDR(item.amount) }}</span>
-                            <span class="min-w-8 text-right font-semibold text-mist-200">
+                            <span class="text-zinc-400">{{ formatIDR(item.amount) }}</span>
+                            <span class="min-w-8 text-right font-semibold text-zinc-200">
                                 {{ item.pct }}%
                             </span>
                         </div>

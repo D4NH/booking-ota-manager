@@ -129,7 +129,7 @@ async function handleWipeDatabase(): Promise<void> {
             </template>
         </PageTitle>
 
-        <div class="rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+        <div class="rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <span
@@ -143,7 +143,7 @@ async function handleWipeDatabase(): Promise<void> {
                                     : 'Not Connected / Token Expired'
                             }}
                         </h4>
-                        <p class="text-[11px] text-mist-500">
+                        <p class="text-[11px] text-zinc-500">
                             {{
                                 isAuthenticated
                                     ? 'Valid Google Sheets API session stored locally.'
@@ -174,20 +174,20 @@ async function handleWipeDatabase(): Promise<void> {
                 </AppButton>
             </div>
 
-            <div class="overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+            <div class="overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md">
                 <div
                     v-if="sortedProperties.length === 0"
-                    class="flex flex-col items-center justify-center p-8 text-xs text-mist-400">
+                    class="flex flex-col items-center justify-center p-8 text-xs text-zinc-400">
                     <House
                         :size="24"
-                        class="mb-1 text-mist-600" />
+                        class="mb-1 text-zinc-600" />
                     <p>No properties registered yet. Click "Add Property" to begin.</p>
                 </div>
                 <table
                     v-else
-                    class="w-full table-fixed text-left text-sm text-mist-300">
+                    class="w-full table-fixed text-left text-sm text-zinc-300">
                     <thead
-                        class="border-b border-mist-800 bg-zinc-950/50 text-xs font-semibold text-mist-400 uppercase">
+                        class="border-b border-white/10 bg-zinc-950/50 text-xs font-semibold text-zinc-400 uppercase">
                         <tr>
                             <th class="w-32 px-4 py-2.5">ID</th>
                             <th class="px-4 py-2.5">Name</th>
@@ -197,7 +197,7 @@ async function handleWipeDatabase(): Promise<void> {
                             <th class="w-24 px-4 py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-mist-800/60">
+                    <tbody class="divide-y divide-zinc-800">
                         <tr
                             v-for="p in sortedProperties"
                             :key="p.id"
@@ -207,22 +207,22 @@ async function handleWipeDatabase(): Promise<void> {
                             </td>
                             <td class="truncate px-4 py-3 font-medium">
                                 <div>{{ p.name }}</div>
-                                <div class="truncate text-[11px] text-mist-500">
+                                <div class="truncate text-[11px] text-zinc-500">
                                     {{ p.address }}
                                 </div>
                             </td>
                             <td class="px-4 py-3 text-right font-mono text-xs">
                                 {{ formatIDR(p.price) }}
                             </td>
-                            <td class="px-4 py-3 text-center text-xs text-mist-400">
+                            <td class="px-4 py-3 text-center text-xs text-zinc-400">
                                 <div class="inline-flex items-center justify-center gap-1">
-                                    <Bed class="text-mist-500" />
+                                    <Bed class="text-zinc-500" />
                                     {{ p.bedrooms }} &bull;
                                     <ShowerHead
                                         :size="16"
-                                        class="text-mist-500" />
+                                        class="text-zinc-500" />
                                     {{ p.bathrooms }} &bull;
-                                    <RulerDimensionLine class="text-mist-500" />
+                                    <RulerDimensionLine class="text-zinc-500" />
                                     {{ p.plotSize }}m²
                                 </div>
                             </td>
@@ -232,7 +232,7 @@ async function handleWipeDatabase(): Promise<void> {
                                     :class="
                                         p.available
                                             ? 'border border-lime-500/20 bg-lime-500/10 text-lime-400'
-                                            : 'bg-zinc-800 text-mist-400'
+                                            : 'bg-zinc-800 text-zinc-400'
                                     ">
                                     {{ p.available ? 'Active' : 'Draft' }}
                                 </span>
@@ -246,7 +246,7 @@ async function handleWipeDatabase(): Promise<void> {
                                             <PenSquare />
                                         </template>
                                     </AppButton>
-                                    <span class="text-mist-700">|</span>
+                                    <span class="text-zinc-700">|</span>
                                     <AppButton
                                         variant="icon"
                                         color="rose"
@@ -273,8 +273,8 @@ async function handleWipeDatabase(): Promise<void> {
             <div class="space-y-4 rounded-md border border-rose-500/20 bg-zinc-900 p-4 shadow-md">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h4 class="text-xs font-semibold text-mist-200">Local Bookings Cache</h4>
-                        <p class="text-[11px] text-mist-500">
+                        <h4 class="text-xs font-semibold text-zinc-200">Local Bookings Cache</h4>
+                        <p class="text-[11px] text-zinc-500">
                             Currently storing
                             <span class="text-white">{{ bookings.length }}</span> reservations in
                             local Dexie database.
@@ -289,8 +289,8 @@ async function handleWipeDatabase(): Promise<void> {
                 </div>
                 <div class="flex items-center justify-between">
                     <div>
-                        <h4 class="text-xs font-semibold text-mist-200">Local Finance Cache</h4>
-                        <p class="text-[11px] text-mist-500">
+                        <h4 class="text-xs font-semibold text-zinc-200">Local Finance Cache</h4>
+                        <p class="text-[11px] text-zinc-500">
                             Permanently purges finances from IndexedDB storage.
                         </p>
                     </div>
@@ -302,10 +302,10 @@ async function handleWipeDatabase(): Promise<void> {
                     </button>
                 </div>
 
-                <div class="flex items-center justify-between border-t border-mist-800/60 pt-3">
+                <div class="flex items-center justify-between border-t border-white/10 pt-3">
                     <div>
                         <h4 class="text-xs font-semibold text-rose-400">Hard Reset Database</h4>
-                        <p class="text-[11px] text-mist-500">
+                        <p class="text-[11px] text-zinc-500">
                             Permanently purges all local properties, bookings, finances, and sync
                             caches.
                         </p>

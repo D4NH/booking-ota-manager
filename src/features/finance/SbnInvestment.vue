@@ -41,17 +41,17 @@ const maturity = computed(() =>
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-lg">
+        class="flex flex-col justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-lg">
         <div>
             <div class="mb-4 flex h-7 items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="h-2.5 w-2.5 rounded-full bg-teal-400" />
-                    <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         SBN Investment
                     </h3>
                 </div>
                 <span
-                    class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs">
+                    class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs">
                     <span class="rounded-xs bg-zinc-800 px-2 py-1 font-semibold text-teal-400">
                         Coupon {{ activeData.couponRate }}% p.a.
                     </span>
@@ -62,25 +62,25 @@ const maturity = computed(() =>
                 class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-zinc-800/50 p-4 font-mono">
                 <div class="flex items-start justify-between text-xs">
                     <div class="space-y-1">
-                        <span class="block tracking-wider text-mist-400 uppercase"> Series </span>
+                        <span class="block tracking-wider text-zinc-400 uppercase"> Series </span>
                         <span class="font-semibold tracking-wider text-teal-400">
                             {{ activeData.series }}
                         </span>
                     </div>
                     <div class="space-y-1 text-right">
-                        <span class="block tracking-wider text-mist-400 uppercase">
+                        <span class="block tracking-wider text-zinc-400 uppercase">
                             Coupon Payout
                         </span>
-                        <span class="font-semibold text-mist-200">
+                        <span class="font-semibold text-zinc-200">
                             Day {{ activeData.payoutDay }} of month
                         </span>
                     </div>
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="flex justify-between font-mono text-xs text-mist-400">
+                    <div class="flex justify-between font-mono text-xs text-zinc-400">
                         <span>Maturity Progress</span>
-                        <span class="text-mist-200">
+                        <span class="text-zinc-200">
                             {{ maturity.progressPct }}% ({{ maturity.monthsLeft }} months left)
                         </span>
                     </div>
@@ -93,7 +93,7 @@ const maturity = computed(() =>
 
                 <div class="flex items-center justify-between font-mono">
                     <div>
-                        <span class="block text-xs tracking-wider text-mist-400 uppercase">
+                        <span class="block text-xs tracking-wider text-zinc-400 uppercase">
                             Principal
                         </span>
                         <div class="mt-0.5 text-lg font-black tracking-tight">
@@ -104,20 +104,20 @@ const maturity = computed(() =>
                         <span class="block text-sm font-semibold text-teal-400">
                             {{ formatIDR(activeData.monthlyNet) }}/mo
                         </span>
-                        <span class="text-xs text-mist-400">Net after 10% tax</span>
+                        <span class="text-xs text-zinc-400">Net after 10% tax</span>
                     </div>
                 </div>
 
                 <div
-                    class="flex justify-between gap-2 border-t border-mist-700/50 pt-4 font-mono text-xs">
+                    class="flex justify-between gap-2 border-t border-white/10 pt-4 font-mono text-xs">
                     <div class="space-y-1">
-                        <span class="block text-mist-400">Monthly Gross:</span>
-                        <span class="font-semibold text-mist-300">
+                        <span class="block text-zinc-400">Monthly Gross:</span>
+                        <span class="font-semibold text-zinc-300">
                             {{ formatIDR(activeData.monthlyGross) }}
                         </span>
                     </div>
                     <div class="space-y-1 text-right">
-                        <span class="block text-mist-400">Collected Yield:</span>
+                        <span class="block text-zinc-400">Collected Yield:</span>
                         <span class="font-semibold text-teal-400">
                             {{ formatIDR(activeData.collected) }}
                         </span>
@@ -127,11 +127,11 @@ const maturity = computed(() =>
         </div>
 
         <div
-            class="mt-3 flex items-center justify-between border-t border-mist-800 pt-3 font-mono text-xs">
-            <span class="text-mist-400">
-                Scope: <span class="font-bold text-mist-200">{{ activeData.label }}</span>
+            class="mt-3 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-xs">
+            <span class="text-zinc-400">
+                Scope: <span class="font-bold text-zinc-200">{{ activeData.label }}</span>
             </span>
-            <span class="text-mist-400">
+            <span class="text-zinc-400">
                 Status: <span class="font-bold text-teal-400">Active</span>
             </span>
         </div>

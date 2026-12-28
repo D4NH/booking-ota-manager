@@ -436,11 +436,14 @@ async function handleReject(): Promise<void> {
                         placeholder="Select check-in & check-out dates" />
                 </div>
 
-                <div>
-                    <span class="mb-1 block text-xs font-medium text-mist-400"> Nights </span>
+                <div class="relative">
+                    <span
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400">
+                        Nights
+                    </span>
                     <div
-                        class="flex h-9.5 items-center rounded-md border border-mist-800 bg-zinc-950/50 px-3 font-mono text-xs text-mist-200 select-none">
-                        {{ pluralize(form.nights, 'night') }}
+                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
+                        {{ form.nights }}
                     </div>
                 </div>
             </div>
@@ -524,7 +527,7 @@ async function handleReject(): Promise<void> {
                             v-if="isProcessing"
                             #icon>
                             <span
-                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent" />
                         </template>
                     </AppButton>
                 </div>

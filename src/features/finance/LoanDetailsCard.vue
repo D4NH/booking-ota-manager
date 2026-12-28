@@ -57,7 +57,7 @@ watch(
 </script>
 
 <template>
-    <div class="space-y-4 rounded-lg border border-mist-800 bg-zinc-950/60 p-4">
+    <div class="space-y-4 rounded-lg border border-white/10 bg-zinc-950/60 p-4">
         <div
             class="-mx-4 -mt-4 grid gap-1 rounded-md bg-zinc-900 p-1"
             :class="`grid-cols-${loanTabs.length}`">
@@ -68,8 +68,8 @@ watch(
                 class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-semibold"
                 :class="
                     mode === tab.id
-                        ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
-                        : 'text-mist-400 hover:text-mist-200'
+                        ? 'border border-zinc-700/80 bg-zinc-800 text-lime-400 shadow-sm'
+                        : 'text-zinc-400 hover:text-zinc-200'
                 "
                 @click="mode = tab.id">
                 {{ tab.label }}
@@ -82,14 +82,14 @@ watch(
             <div
                 v-if="selectedLoan"
                 class="flex items-center gap-2">
-                <label class="block text-xs font-medium text-mist-400">Select Active Loan</label>
-                <span class="text-mist-500">→</span>
+                <label class="block text-xs font-medium text-zinc-400">Select Active Loan</label>
+                <span class="text-zinc-500">→</span>
                 <SelectDropdown
                     v-model="selectedLoanId"
                     input-label=""
                     :options="activeLoanOptions" />
-                <span class="text-mist-500">→</span>
-                <span class="font-mono font-semibold text-mist-200 tabular-nums">
+                <span class="text-zinc-500">→</span>
+                <span class="font-mono font-semibold text-zinc-200 tabular-nums">
                     {{ formatIDR(selectedLoan.remainingBalance) }}
                 </span>
             </div>
@@ -102,10 +102,10 @@ watch(
         <div
             v-else
             class="flex items-center justify-center gap-2 text-xs font-medium">
-            <label class="block text-xs font-medium text-mist-400">
+            <label class="block text-xs font-medium text-zinc-400">
                 {{ mode === 'lend' ? 'Lend To' : 'Borrow From' }}
             </label>
-            <span class="text-mist-500">→</span>
+            <span class="text-zinc-500">→</span>
             <SelectDropdown
                 v-model="counterpartyId"
                 input-label=""

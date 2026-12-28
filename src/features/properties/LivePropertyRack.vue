@@ -33,8 +33,8 @@ const propertyRack = computed(() =>
         // Determine Operational State
         let state: 'occupied' | 'turnover' | 'arriving' | 'vacant' = 'vacant';
         let statusLabel = 'Vacant';
-        let statusBadgeClass = 'border-mist-800 bg-zinc-800 text-mist-300';
-        let housekeeping = { label: 'Ready', class: 'text-mist-400 bg-zinc-950' };
+        let statusBadgeClass = 'border-white/10 bg-zinc-800 text-zinc-300';
+        let housekeeping = { label: 'Ready', class: 'text-zinc-400 bg-zinc-950' };
 
         if (arrivingToday && departingToday) {
             state = 'turnover';
@@ -69,22 +69,22 @@ const propertyRack = computed(() =>
 </script>
 
 <template>
-    <div class="rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-        <div class="mb-4 flex items-center justify-between border-b border-mist-800 pb-2.5">
+    <div class="rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+        <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-2.5">
             <div class="flex items-center gap-2">
                 <h3 class="text-sm font-semibold tracking-wider uppercase">Live Property Rack</h3>
-                <span class="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] text-mist-400">
+                <span class="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">
                     Real-time Availability
                 </span>
             </div>
-            <span class="text-xs text-mist-500">Live for {{ today }}</span>
+            <span class="text-xs text-zinc-500">Live for {{ today }}</span>
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div
                 v-for="item in propertyRack"
                 :key="item.property.id"
-                class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-950/50 p-3.5 transition hover:border-mist-800">
+                class="hover:border-white/20/50 flex flex-col justify-between rounded-md border border-white/10 bg-zinc-950/50 p-3.5 transition">
                 <!-- Unit Name & Status Badge -->
                 <div>
                     <div class="flex items-center justify-between gap-2">
@@ -118,10 +118,10 @@ const propertyRack = computed(() =>
                         <div
                             v-if="item.currentStay"
                             class="text-xs">
-                            <p class="truncate font-semibold text-mist-200">
+                            <p class="truncate font-semibold text-zinc-200">
                                 {{ item.currentStay.guestName }}
                             </p>
-                            <p class="mt-1 text-[11px] text-mist-400">
+                            <p class="mt-1 text-[11px] text-zinc-400">
                                 Departs {{ item.currentStay.checkOut }} &bull; via
                                 {{ item.currentStay.listing }}
                             </p>
@@ -134,7 +134,7 @@ const propertyRack = computed(() =>
                             <p class="truncate font-semibold text-cyan-300">
                                 {{ item.arrivingToday.guestName }}
                             </p>
-                            <p class="mt-1 text-[11px] text-mist-400">
+                            <p class="mt-1 text-[11px] text-zinc-400">
                                 Arriving today &bull;
                                 {{ pluralize(item.arrivingToday.nights, 'night') }}
                             </p>
@@ -143,9 +143,9 @@ const propertyRack = computed(() =>
                         <!-- Vacant but has next guest -->
                         <div
                             v-else-if="item.nextUpcoming"
-                            class="text-xs text-mist-400">
-                            <p class="text-[11px] text-mist-500 italic">Vacant now</p>
-                            <p class="mt-1 truncate text-[11px] text-mist-300">
+                            class="text-xs text-zinc-400">
+                            <p class="text-[11px] text-zinc-500 italic">Vacant now</p>
+                            <p class="mt-1 truncate text-[11px] text-zinc-300">
                                 Next: {{ item.nextUpcoming.checkIn }} ({{
                                     item.nextUpcoming.guestName
                                 }})
@@ -155,7 +155,7 @@ const propertyRack = computed(() =>
                         <!-- Fully vacant -->
                         <div
                             v-else
-                            class="py-1 text-xs text-mist-500 italic">
+                            class="py-1 text-xs text-zinc-500 italic">
                             No active or upcoming reservations
                         </div>
                     </div>
@@ -163,8 +163,8 @@ const propertyRack = computed(() =>
 
                 <!-- Housekeeping -->
                 <div
-                    class="mt-3 flex items-center justify-between border-t border-mist-800 pt-2 text-[11px]">
-                    <span class="text-mist-500">Status:</span>
+                    class="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px]">
+                    <span class="text-zinc-500">Status:</span>
                     <span :class="['rounded px-1.5 py-0.5 font-medium', item.housekeeping.class]">
                         {{ item.housekeeping.label }}
                     </span>

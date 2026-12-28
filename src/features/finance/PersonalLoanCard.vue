@@ -29,12 +29,12 @@ function formatAccountName(account: LoanAccount): string {
 
 <template>
     <div
-        class="flex min-h-12.75 shrink-0 flex-col justify-between gap-2 border-b border-mist-800 px-4 py-2.5 sm:flex-row sm:items-center">
+        class="flex min-h-12.75 shrink-0 flex-col justify-between gap-2 border-b border-white/10 px-4 py-2.5 sm:flex-row sm:items-center">
         <div class="flex items-center gap-2.5">
             <span
                 class="h-2 w-2 shrink-0 rounded-full"
                 :class="indicatorClass" />
-            <span class="text-xs font-medium text-mist-200">
+            <span class="text-xs font-medium text-zinc-200">
                 {{ summaryLabel }}
             </span>
         </div>
@@ -46,9 +46,9 @@ function formatAccountName(account: LoanAccount): string {
                     :class="indicatorClass"
                     :style="{ width: `${loan.progressPct}%` }" />
             </div>
-            <p class="font-mono text-xs whitespace-nowrap text-mist-400">
+            <p class="font-mono text-xs whitespace-nowrap text-zinc-400">
                 Paid
-                <span class="font-medium text-mist-300">
+                <span class="font-medium text-zinc-300">
                     {{ formatIDR(loan.totalRepaid) }}
                 </span>
                 of

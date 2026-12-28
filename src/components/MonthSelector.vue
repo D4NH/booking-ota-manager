@@ -34,21 +34,21 @@ function handleResetToCurrentMonth(): void {
     <div class="flex gap-2">
         <button
             type="button"
-            class="rounded-md border border-mist-800 px-3 py-2 text-xs shadow-md transition-colors"
+            class="rounded-md border border-white/10 px-3 py-2 text-xs shadow-md transition-colors"
             :class="[
                 isCurrentCalendarMonth
-                    ? 'cursor-default bg-zinc-900 text-mist-500'
-                    : 'cursor-pointer bg-zinc-800 text-mist-300 hover:border-mist-700',
+                    ? 'cursor-default bg-zinc-900 text-zinc-500'
+                    : 'cursor-pointer bg-zinc-800 text-zinc-300 hover:border-white/20',
             ]"
             :disabled="isCurrentCalendarMonth"
             @click="handleResetToCurrentMonth">
             Today
         </button>
         <div
-            class="flex w-50 items-center justify-center rounded-md border border-mist-800 shadow-md">
+            class="flex w-50 items-center justify-center rounded-md border border-white/10 shadow-md">
             <button
                 type="button"
-                class="cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
+                class="cursor-pointer p-1.5 text-zinc-400 transition hover:text-zinc-100"
                 title="Previous Month"
                 @click="shiftMonth(-1)">
                 <ChevronLeft :size="16" />
@@ -61,7 +61,7 @@ function handleResetToCurrentMonth(): void {
                 :select-today-by-default="true" />
             <button
                 type="button"
-                class="cursor-pointer p-1.5 text-mist-400 transition hover:text-mist-100"
+                class="cursor-pointer p-1.5 text-zinc-400 transition hover:text-zinc-100"
                 title="Next Month"
                 @click="shiftMonth(1)">
                 <ChevronRight :size="16" />

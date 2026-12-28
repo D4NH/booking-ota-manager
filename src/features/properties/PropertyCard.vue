@@ -59,7 +59,7 @@ function handleImageError(e: Event): void {
             name: 'property-detail',
             params: { id: property.id },
         }"
-        class="group relative flex cursor-pointer overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md transition-all duration-200 hover:border-lime-700">
+        class="group relative flex cursor-pointer overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md transition-colors hover:border-white/20">
         <div class="flex min-w-0 flex-1 flex-col justify-between space-y-4 p-4">
             <!-- Property Name & Location -->
             <div>
@@ -67,9 +67,9 @@ function handleImageError(e: Event): void {
                     {{ property.name }}
                 </h3>
                 <p
-                    class="flex items-center gap-1 truncate text-xs leading-relaxed text-mist-500"
+                    class="flex items-center gap-1 truncate text-xs leading-relaxed text-zinc-500"
                     :title="property.address">
-                    <MapPinHouse class="shrink-0 text-mist-500" />
+                    <MapPinHouse class="shrink-0 text-zinc-500" />
                     <span class="truncate">{{ property.address }}</span>
                 </p>
             </div>
@@ -77,9 +77,9 @@ function handleImageError(e: Event): void {
             <!-- Daily Operations -->
             <div
                 v-if="!property.available"
-                class="my-6 flex flex-col items-center justify-center gap-1.5 text-xs text-mist-500">
+                class="my-6 flex flex-col items-center justify-center gap-1.5 text-xs text-zinc-500">
                 <Construction :size="24" />
-                <p class="text-mist-400">Under Construction</p>
+                <p class="text-zinc-400">Under Construction</p>
             </div>
             <div
                 v-else-if="useDailyOps"
@@ -107,7 +107,7 @@ function handleImageError(e: Event): void {
                                 <span class="w-full truncate text-sm font-semibold">
                                     {{ b.guestName }}
                                 </span>
-                                <span class="text-xs text-mist-400">
+                                <span class="text-xs text-zinc-400">
                                     {{
                                         formatDate(b.checkIn, {
                                             shortWeekday: true,
@@ -123,7 +123,7 @@ function handleImageError(e: Event): void {
                                     }}
                                     &bull; {{ pluralize(b.nights, 'night') }}
                                 </span>
-                                <span class="text-xs font-medium text-mist-500">
+                                <span class="text-xs font-medium text-zinc-500">
                                     via {{ b.listing }}
                                 </span>
                             </div>
@@ -140,9 +140,9 @@ function handleImageError(e: Event): void {
                 </div>
                 <div
                     v-else
-                    class="my-6 flex flex-col items-center justify-center space-y-1 text-xs text-mist-500">
+                    class="my-6 flex flex-col items-center justify-center space-y-1 text-xs text-zinc-500">
                     <HouseArrowLeft :size="24" />
-                    <p class="text-mist-400">No active in-house guest</p>
+                    <p class="text-zinc-400">No active in-house guest</p>
                     <p
                         v-if="nextUpcoming"
                         class="">
@@ -162,9 +162,9 @@ function handleImageError(e: Event): void {
 
             <div
                 v-else
-                class="mt-2 mb-4 grid grid-cols-3 divide-x divide-mist-800/80 text-center">
+                class="mt-2 mb-4 grid grid-cols-3 divide-x divide-zinc-800 text-center">
                 <div class="px-1">
-                    <span class="block text-[10px] font-semibold text-mist-500 uppercase">
+                    <span class="block text-[10px] font-semibold text-zinc-500 uppercase">
                         Occupancy
                     </span>
                     <span class="font-mono text-xs font-semibold text-lime-400">
@@ -172,7 +172,7 @@ function handleImageError(e: Event): void {
                     </span>
                 </div>
                 <div class="px-1">
-                    <span class="block text-[10px] font-semibold text-mist-500 uppercase">
+                    <span class="block text-[10px] font-semibold text-zinc-500 uppercase">
                         Revenue
                     </span>
                     <span class="font-mono text-xs font-semibold">
@@ -180,45 +180,45 @@ function handleImageError(e: Event): void {
                     </span>
                 </div>
                 <div class="px-1">
-                    <span class="block text-[10px] font-semibold text-mist-500 uppercase">
+                    <span class="block text-[10px] font-semibold text-zinc-500 uppercase">
                         Bookings
                     </span>
-                    <span class="font-mono text-xs font-semibold text-mist-200">
+                    <span class="font-mono text-xs font-semibold text-zinc-200">
                         {{ totalBookingsCount }}
                     </span>
                 </div>
             </div>
 
             <!-- House Specs & Price Footer -->
-            <div class="mt-2 border-t border-mist-800 pt-3">
+            <div class="mt-2 border-t border-zinc-800 pt-3">
                 <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2 text-xs font-medium text-mist-400">
+                    <div class="flex items-center gap-2 text-xs font-medium text-zinc-400">
                         <span class="flex items-center gap-1.5">
                             <Bed
-                                class="text-mist-300"
+                                class="text-zinc-300"
                                 :size="16" />
                             {{ property.bedrooms }} Bedrooms
                         </span>
-                        <span class="text-mist-700">&bull;</span>
+                        <span class="text-zinc-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
                             <ShowerHead
-                                class="text-mist-300"
+                                class="text-zinc-300"
                                 :size="16" />
                             {{ pluralize(property.bathrooms, 'Bathroom') }}
                         </span>
-                        <span class="text-mist-700">&bull;</span>
+                        <span class="text-zinc-700">&bull;</span>
                         <span class="flex items-center gap-1.5">
                             <RulerDimensionLine
-                                class="text-mist-300"
+                                class="text-zinc-300"
                                 :size="16" />
                             {{ property.plotSize }} m²
                         </span>
                     </div>
                     <div class="flex items-end gap-1">
-                        <span class="font-mono text-sm font-semibold text-mist-300">
+                        <span class="font-mono text-sm font-semibold text-zinc-300">
                             {{ formatIDR(property.price) }}
                         </span>
-                        <span class="text-xs text-mist-500"> / night</span>
+                        <span class="text-xs text-zinc-500"> / night</span>
                     </div>
                 </div>
             </div>

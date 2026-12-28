@@ -29,7 +29,7 @@ export function useGrowthIndicator(
         if (pct === null || pct === undefined || pct === 0) {
             return {
                 icon: LineDotLeftHorizontal,
-                className: 'text-mist-400',
+                className: 'text-zinc-400',
                 formattedPct: '0%',
             };
         }

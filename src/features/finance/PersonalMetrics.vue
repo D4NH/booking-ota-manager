@@ -39,32 +39,32 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div
-            class="flex justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div class="flex flex-col justify-center space-y-1">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Total Income
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(animatedInflow) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="metrics.revenueGrowthPct" />
-                    <span class="text-mist-500">vs last month</span>
+                    <span class="text-zinc-500">vs last month</span>
                 </p>
             </div>
 
             <div
                 v-if="owner !== 'Shared'"
-                class="flex flex-col divide-y divide-mist-800">
+                class="flex flex-col divide-y divide-zinc-800">
                 <div class="py-2 text-right first:pt-0 last:pb-0">
-                    <p class="text-[10px] text-mist-400">Property Payout</p>
-                    <p class="font-mono text-xs font-bold text-mist-200">
+                    <p class="text-[10px] text-zinc-400">Property Payout</p>
+                    <p class="font-mono text-xs font-bold text-zinc-200">
                         {{ formatIDR(metrics.propertyShare15Pct) }}
                     </p>
                 </div>
                 <div class="py-1 text-right first:pt-0 last:pb-0">
-                    <p class="text-[10px] text-mist-400">Remaining Payout</p>
-                    <p class="font-mono text-xs font-bold text-mist-200">
+                    <p class="text-[10px] text-zinc-400">Remaining Payout</p>
+                    <p class="font-mono text-xs font-bold text-zinc-200">
                         {{ formatIDR(metrics.potentialPropertyIncome) }}
                     </p>
                 </div>
@@ -72,19 +72,19 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Total Expenses
             </h3>
-            <p class="font-mono text-lg font-extrabold text-mist-200">
+            <p class="font-mono text-lg font-extrabold text-zinc-200">
                 {{ formatIDR(metrics.outflow + metrics.savings) }}
             </p>
-            <p class="text-xs text-mist-500">Fixed costs &amp; variable spending</p>
+            <p class="text-xs text-zinc-500">Fixed costs &amp; variable spending</p>
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Net Position
             </h3>
             <div class="flex gap-1 font-mono text-lg font-extrabold">
@@ -93,20 +93,20 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
                     class="text-rose-400">
                     -
                 </span>
-                <span class="text-mist-200">{{ formatIDR(Math.abs(metrics.net)) }}</span>
+                <span class="text-zinc-200">{{ formatIDR(Math.abs(metrics.net)) }}</span>
             </div>
-            <p class="text-xs text-mist-500">Current cycle cash retention</p>
+            <p class="text-xs text-zinc-500">Current cycle cash retention</p>
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Total Assets
             </h3>
-            <p class="font-mono text-lg font-extrabold text-mist-200">
+            <p class="font-mono text-lg font-extrabold text-zinc-200">
                 {{ formatIDR(totalAssets) }}
             </p>
-            <p class="text-xs text-mist-500">Reserve deposits</p>
+            <p class="text-xs text-zinc-500">Reserve deposits</p>
         </div>
     </div>
 </template>

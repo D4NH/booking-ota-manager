@@ -256,7 +256,7 @@ function handleSubmit(): void {
                 </div>
                 <label
                     class="flex cursor-pointer items-center gap-2 sm:flex-col sm:items-center sm:gap-1">
-                    <span class="text-xs font-semibold text-mist-400">Available</span>
+                    <span class="text-xs font-semibold text-zinc-400">Available</span>
                     <input
                         v-model="form.available"
                         class="accent-lime-500"
@@ -278,7 +278,7 @@ function handleSubmit(): void {
                 </TextInput>
                 <div class="group relative w-full">
                     <div
-                        class="flex h-10 w-full items-center gap-2 rounded-md border border-mist-800 bg-zinc-950/50 px-1.5 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-mist-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-mist-900 hover:border-mist-700 group-focus-within:hover:border-lime-300">
+                        class="flex h-10 w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-950/50 px-1.5 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-zinc-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-zinc-900 hover:border-white/20 group-focus-within:hover:border-lime-300">
                         <input
                             v-model="form.color"
                             type="color"
@@ -289,12 +289,12 @@ function handleSubmit(): void {
                             v-model="form.color"
                             name="color"
                             placeholder="#000000"
-                            class="w-full bg-transparent pr-1 font-mono text-sm text-mist-200 outline-none placeholder:text-mist-600" />
+                            class="w-full bg-transparent pr-1 font-mono text-sm text-zinc-200 outline-none placeholder:text-zinc-600" />
                     </div>
 
                     <label
                         for="color"
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400 transition-colors duration-150 group-focus-within:text-lime-300">
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400 transition-colors duration-150 group-focus-within:text-lime-300">
                         Color
                     </label>
                 </div>
@@ -324,9 +324,9 @@ function handleSubmit(): void {
                 </template>
             </TextInput>
 
-            <div class="space-y-4 rounded-md border border-mist-800 bg-zinc-950/40 p-3">
+            <div class="space-y-4 rounded-md border border-white/10 bg-zinc-950/40 p-3">
                 <span
-                    class="block text-[11px] font-semibold tracking-wider text-mist-400 uppercase">
+                    class="block text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                     Calendar &amp; Booking Sync
                 </span>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -354,10 +354,10 @@ function handleSubmit(): void {
 
                 <div>
                     <div class="mb-1 flex items-center justify-between">
-                        <span class="text-xs font-medium text-mist-400">Booking Spreadsheets</span>
+                        <span class="text-xs font-medium text-zinc-400">Booking Spreadsheets</span>
                         <button
                             type="button"
-                            class="inline-flex cursor-pointer items-center gap-1 rounded border border-mist-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-lime-400 transition hover:bg-zinc-800"
+                            class="inline-flex cursor-pointer items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-lime-400 transition hover:bg-zinc-800"
                             @click="addSpreadsheetRow">
                             <Plus :size="12" />
                             Add Year
@@ -366,7 +366,7 @@ function handleSubmit(): void {
 
                     <div
                         v-if="form.spreadsheets.length === 0"
-                        class="rounded border border-dashed border-mist-800 p-2 text-center text-[11px] text-mist-500">
+                        class="rounded border border-dashed border-white/10 p-2 text-center text-[11px] text-zinc-500">
                         No booking spreadsheets configured.
                     </div>
 
@@ -383,14 +383,14 @@ function handleSubmit(): void {
                                 min="2020"
                                 max="2100"
                                 placeholder="2026"
-                                class="col-span-3 rounded-md border border-mist-800 bg-zinc-950/50 px-2.5 py-1.5 font-mono text-xs text-mist-200 focus:border-lime-500 focus:outline-none sm:col-span-2" />
+                                class="col-span-3 rounded-md border border-white/10 bg-zinc-950/50 px-2.5 py-1.5 font-mono text-xs text-zinc-200 focus:border-lime-500 focus:outline-none sm:col-span-2" />
                             <input
                                 v-model.trim="sheet.spreadsheetId"
                                 type="text"
                                 placeholder="Spreadsheet ID"
-                                class="col-span-9 rounded-md border border-mist-800 bg-zinc-950/50 px-2.5 py-1.5 font-mono text-xs text-mist-200 focus:border-lime-500 focus:outline-none sm:col-span-7" />
+                                class="col-span-9 rounded-md border border-white/10 bg-zinc-950/50 px-2.5 py-1.5 font-mono text-xs text-zinc-200 focus:border-lime-500 focus:outline-none sm:col-span-7" />
                             <label
-                                class="col-span-9 flex cursor-pointer items-center gap-1.5 text-[11px] text-mist-300 sm:col-span-2 sm:justify-center">
+                                class="col-span-9 flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300 sm:col-span-2 sm:justify-center">
                                 <input
                                     v-model="sheet.active"
                                     type="checkbox"
@@ -412,9 +412,9 @@ function handleSubmit(): void {
                 </div>
             </div>
 
-            <div class="space-y-4 rounded-md border border-mist-800 bg-zinc-950/40 p-3">
+            <div class="space-y-4 rounded-md border border-white/10 bg-zinc-950/40 p-3">
                 <span
-                    class="block text-[11px] font-semibold tracking-wider text-mist-400 uppercase">
+                    class="block text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                     GPS Coordinates
                 </span>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -474,9 +474,9 @@ function handleSubmit(): void {
                 </TextInput>
             </div>
 
-            <div class="space-y-4 rounded-md border border-mist-800 bg-zinc-950/40 p-3">
+            <div class="space-y-4 rounded-md border border-white/10 bg-zinc-950/40 p-3">
                 <span
-                    class="block text-[11px] font-semibold tracking-wider text-mist-400 uppercase">
+                    class="block text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                     Guest Wi-Fi Details
                 </span>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

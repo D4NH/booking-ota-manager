@@ -69,8 +69,7 @@ function handleMarkComplete(b: Booking): void {
 </script>
 
 <template>
-    <div
-        class="overflow-hidden border-t border-mist-800 bg-zinc-900 transition-all duration-300 ease-in-out select-none">
+    <div class="overflow-hidden border-t border-white/10 bg-zinc-900 select-none">
         <div
             class="flex items-center justify-between bg-zinc-950/50 p-3"
             :class="{ 'cursor-pointer': isSidebarOpen }"

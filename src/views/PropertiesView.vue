@@ -71,7 +71,7 @@ function handleAddProperty(): void {
                     <button
                         v-if="sortedProperties.length > 2"
                         type="button"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 bg-zinc-950/50 py-2 pr-1.5 pl-3 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700 hover:text-mist-100"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-zinc-950/50 py-2 pr-1.5 pl-3 text-xs text-zinc-300 shadow-sm transition-colors hover:border-white/20 hover:text-zinc-100"
                         @click="isPropertiesExpanded = !isPropertiesExpanded">
                         <span>
                             {{
@@ -98,7 +98,7 @@ function handleAddProperty(): void {
             <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <div
                     v-if="sortedProperties.length === 0"
-                    class="col-span-full flex flex-1 flex-col items-center justify-center rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
+                    class="col-span-full flex flex-1 flex-col items-center justify-center rounded-md border border-white/10 p-8 text-xs text-zinc-400 shadow-md">
                     <House :size="24" />
                     <p class="mt-2">No properties registered</p>
                 </div>

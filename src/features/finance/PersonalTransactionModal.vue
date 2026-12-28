@@ -431,7 +431,7 @@ async function submitRecord(): Promise<void> {
 
             <div
                 v-if="isSavingsCategory"
-                class="space-y-2.5 rounded-md border border-mist-800 bg-zinc-950/70 p-3">
+                class="space-y-2.5 rounded-md border border-white/10 bg-zinc-950/70 p-3">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <div class="min-w-0 flex-1">
                         <SelectDropdown
@@ -441,9 +441,9 @@ async function submitRecord(): Promise<void> {
                     </div>
 
                     <div class="relative z-10 shrink-0">
-                        <span class="mb-1 block text-xs font-medium text-mist-400"> Currency </span>
+                        <span class="mb-1 block text-xs font-medium text-zinc-400"> Currency </span>
                         <div
-                            class="flex h-8.5 items-center rounded-md border border-mist-800 bg-zinc-900 p-0.5 select-none">
+                            class="flex h-8.5 items-center rounded-md border border-white/10 bg-zinc-900 p-0.5 select-none">
                             <button
                                 v-for="curr in CURRENCY_OPTIONS"
                                 :key="curr"
@@ -452,7 +452,7 @@ async function submitRecord(): Promise<void> {
                                 :class="
                                     formSavingsCurrency === curr
                                         ? 'bg-zinc-800 text-blue-400 shadow-sm'
-                                        : 'text-mist-400 hover:text-mist-200'
+                                        : 'text-zinc-400 hover:text-zinc-200'
                                 "
                                 @click="setSavingsCurrency(curr)">
                                 {{ curr }}
@@ -461,9 +461,9 @@ async function submitRecord(): Promise<void> {
                     </div>
                 </div>
 
-                <p class="font-mono text-[11px] text-mist-400">
+                <p class="font-mono text-[11px] text-zinc-400">
                     Inflows automatically update your Savings breakdown in
-                    <span class="font-semibold text-mist-200">
+                    <span class="font-semibold text-zinc-200">
                         {{ formSavingsCurrency }}
                     </span>
                 </p>
@@ -501,7 +501,7 @@ async function submitRecord(): Promise<void> {
                         v-if="isEurSavings && eurPreviewIdr > 0"
                         class="mt-1 font-mono text-[11px] text-blue-400">
                         ≈ {{ formatIDR(eurPreviewIdr) }}
-                        <span class="text-mist-500"> ({{ formatIDR(eurToIdrRate) }}/EUR) </span>
+                        <span class="text-zinc-500"> ({{ formatIDR(eurToIdrRate) }}/EUR) </span>
                     </p>
                 </div>
             </div>
@@ -546,7 +546,7 @@ async function submitRecord(): Promise<void> {
                             v-if="isSubmitting"
                             #icon>
                             <span
-                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent" />
                         </template>
                     </AppButton>
                 </div>

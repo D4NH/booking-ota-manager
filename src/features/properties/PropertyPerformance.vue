@@ -107,7 +107,7 @@ watch(yearOptions, (available) => {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
@@ -117,17 +117,17 @@ watch(yearOptions, (available) => {
                     </option>
                 </select>
                 <div
-                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
+                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-zinc-400">
                     <ChevronDown />
                 </div>
             </div>
         </div>
 
         <div
-            class="flex h-full flex-col items-stretch divide-y divide-mist-800 rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+            class="flex h-full flex-col items-stretch divide-y divide-zinc-800 rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <div
                 v-if="propertyStats.length === 0"
-                class="flex flex-1 flex-col items-center justify-center p-4 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center p-4 text-xs text-zinc-400">
                 <House />
                 <p class="mt-2">No properties found</p>
             </div>
@@ -141,11 +141,11 @@ watch(yearOptions, (available) => {
                         <span :class="getPropertyStyle(stat.property.id)">
                             {{ stat.property.id }}
                         </span>
-                        <span class="text-xs text-mist-400">
+                        <span class="text-xs text-zinc-400">
                             {{ formatIDR(stat.property.price) }} / night
                         </span>
                     </div>
-                    <span class="block font-mono text-sm font-semibold text-mist-300">
+                    <span class="block font-mono text-sm font-semibold text-zinc-300">
                         {{ formatIDR(stat.revenue) }}
                     </span>
                 </div>
@@ -159,26 +159,26 @@ watch(yearOptions, (available) => {
                                 width: `${Math.max(2, stat.propertyStats.revenueShare)}%`,
                             }" />
                     </div>
-                    <div class="flex justify-between pt-0.5 text-[11px] text-mist-500">
+                    <div class="flex justify-between pt-0.5 text-[11px] text-zinc-500">
                         <div class="flex gap-2">
-                            <span class="text-xs text-mist-400">
+                            <span class="text-xs text-zinc-400">
                                 Occupancy:
                                 <strong
                                     :class="
                                         stat.propertyStats.occupancy > 0
                                             ? 'text-lime-400'
-                                            : 'text-mist-400'
+                                            : 'text-zinc-400'
                                     ">
                                     {{ stat.propertyStats.occupancy }}%
                                 </strong>
                             </span>
-                            <span class="text-xs text-mist-400">&bull;</span>
-                            <span class="text-xs text-mist-400">
+                            <span class="text-xs text-zinc-400">&bull;</span>
+                            <span class="text-xs text-zinc-400">
                                 {{ stat.propertyStats.bookingsCount }} stays /
                                 {{ stat.nights }} nights
                             </span>
                         </div>
-                        <span class="block text-xs text-mist-500">
+                        <span class="block text-xs text-zinc-500">
                             {{ stat.propertyStats.revenueShare }}% of portfolio
                         </span>
                     </div>

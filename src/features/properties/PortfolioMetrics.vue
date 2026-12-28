@@ -67,46 +67,46 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <!-- Revenue -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Portfolio Revenue
             </h3>
-            <p class="font-mono text-lg font-extrabold text-mist-200">
+            <p class="font-mono text-lg font-extrabold text-zinc-200">
                 {{ formatIDR(animatedRevenue) }}
             </p>
-            <p class="text-xs text-mist-500">Total earnings in {{ year }}</p>
+            <p class="text-xs text-zinc-500">Total earnings in {{ year }}</p>
         </div>
 
         <!-- Active Listings -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Active Listings
             </h3>
-            <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-mist-200">
+            <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-zinc-200">
                 <span class="text-lime-400">{{ metrics.activeUnits }}</span>
                 <span class="text-sm">/</span>
                 <span class="text-lg">{{ properties.length }} Units</span>
             </p>
-            <p class="text-xs text-mist-500">Generating revenue</p>
+            <p class="text-xs text-zinc-500">Generating revenue</p>
         </div>
 
         <!-- ADR -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Average Daily Rate
             </h3>
-            <p class="font-mono text-lg font-extrabold text-mist-200">
+            <p class="font-mono text-lg font-extrabold text-zinc-200">
                 {{ formatIDR(metrics.adr) }}
             </p>
-            <p class="text-xs text-mist-500">Across {{ metrics.nights }} booked nights</p>
+            <p class="text-xs text-zinc-500">Across {{ metrics.nights }} booked nights</p>
         </div>
 
         <!-- Annual Occupancy -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Annual Occupancy
             </h3>
             <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
@@ -115,7 +115,7 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
                 </span>
                 <span> %</span>
             </p>
-            <p class="text-xs text-mist-500">
+            <p class="text-xs text-zinc-500">
                 {{ metrics.nights }} / {{ metrics.totalCapacity }} room nights
             </p>
         </div>

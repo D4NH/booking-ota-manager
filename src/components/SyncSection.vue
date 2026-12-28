@@ -156,7 +156,7 @@ async function handleScanEmails(): Promise<void> {
 
 <template>
     <div
-        class="border-t border-mist-800/80 bg-zinc-950/40 p-3 text-nowrap text-mist-200 select-none">
+        class="overflow-hidden border-t border-white/10 bg-zinc-950/40 p-3 text-nowrap text-zinc-200 select-none">
         <div
             class="flex items-center justify-between font-mono text-xs text-mist-400 transition-all duration-300 ease-in-out"
             :class="{ 'mb-2': isSidebarOpen }">

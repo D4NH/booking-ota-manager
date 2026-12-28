@@ -261,7 +261,7 @@ async function executeSavingsTransfer(): Promise<void> {
                         v-if="isSubmitting"
                         #icon>
                         <span
-                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                            class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent" />
                     </template>
                 </AppButton>
             </div>

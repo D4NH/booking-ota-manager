@@ -71,21 +71,21 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
         <!-- Monthly Summary -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Revenue
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(animatedTotalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="revenueGrowthPercent" />
-                    <span class="text-mist-500">vs last month</span>
+                    <span class="text-zinc-500">vs last month</span>
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Occupancy Rate
                 </h3>
                 <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
@@ -94,23 +94,23 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                     </span>
                     <span>%</span>
                 </p>
-                <p class="text-xs text-mist-500">
+                <p class="text-xs text-zinc-500">
                     {{ occupiedNights }} / {{ totalCapacityNights }} nights booked
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Bookings
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ totalBookingsCount }}
                 </p>
-                <p class="text-xs text-mist-500">Active bookings</p>
+                <p class="text-xs text-zinc-500">Active bookings</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Today's Turnover
                 </h3>
                 <p class="flex gap-3 text-lg font-extrabold">
@@ -125,7 +125,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                         Out
                     </span>
                 </p>
-                <p class="text-xs text-mist-500">Scheduled for today</p>
+                <p class="text-xs text-zinc-500">Scheduled for today</p>
             </div>
         </div>
 
@@ -151,7 +151,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                 <button
                     v-if="sortedProperties.length > 2"
                     type="button"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 bg-zinc-950/50 py-2 pr-1.5 pl-3 text-xs text-mist-200 shadow-sm transition-colors hover:border-mist-700"
+                    class="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-zinc-950/50 py-2 pr-1.5 pl-3 text-xs text-zinc-200 shadow-sm transition-colors hover:border-white/20"
                     @click="isPropertiesExpanded = !isPropertiesExpanded">
                     <span>
                         {{
@@ -168,7 +168,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
             <div
                 v-if="sortedProperties.length === 0"
-                class="flex min-h-48 flex-1 flex-col items-center justify-center space-y-1 rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
+                class="flex min-h-48 flex-1 flex-col items-center justify-center space-y-1 rounded-md border border-white/10 p-8 text-xs text-zinc-400 shadow-md">
                 <Houses :size="24" />
                 <p>No properties registered</p>
             </div>

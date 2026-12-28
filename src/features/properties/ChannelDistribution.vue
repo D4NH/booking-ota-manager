@@ -163,7 +163,7 @@ function clearHighlight(): void {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
@@ -173,17 +173,17 @@ function clearHighlight(): void {
                     </option>
                 </select>
                 <div
-                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
+                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-zinc-400">
                     <ChevronDown />
                 </div>
             </div>
         </div>
 
         <div
-            class="flex h-full min-h-60 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex h-full min-h-60 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div
                 v-if="channelStats.total === 0"
-                class="flex flex-1 flex-col items-center justify-center space-y-1 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No data recorded for {{ selectedYear }}</p>
             </div>
@@ -232,7 +232,7 @@ function clearHighlight(): void {
                             }}
                         </span>
                         <span
-                            class="mt-0.5 text-[10px] font-semibold tracking-wider text-mist-400 uppercase">
+                            class="mt-0.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                             {{
                                 hoveredIndex !== null && channelStats.entries[hoveredIndex]
                                     ? channelStats.entries[hoveredIndex]?.name
@@ -259,20 +259,20 @@ function clearHighlight(): void {
                                 <span
                                     class="h-2 w-2 shrink-0 rounded-full"
                                     :style="{ backgroundColor: ch.color }" />
-                                <span class="font-medium text-mist-200">
+                                <span class="font-medium text-zinc-200">
                                     {{ ch.name }}
                                 </span>
-                                <span class="text-xs text-mist-500">&bull;</span>
-                                <span class="font-mono text-[11px] text-mist-400">
+                                <span class="text-xs text-zinc-500">&bull;</span>
+                                <span class="font-mono text-[11px] text-zinc-400">
                                     {{ ch.count }} stays
                                 </span>
                             </span>
                             <div class="flex items-center gap-2 font-mono">
-                                <span class="text-xs text-mist-300">
+                                <span class="text-xs text-zinc-300">
                                     {{ formatIDR(ch.revenue) }}
                                 </span>
                                 <span
-                                    class="min-w-8 text-right text-[11px] font-bold text-mist-200">
+                                    class="min-w-8 text-right text-[11px] font-bold text-zinc-200">
                                     {{ ch.percentage }}%
                                 </span>
                             </div>

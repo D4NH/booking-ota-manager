@@ -90,7 +90,7 @@ async function handleConfirmSettle(): Promise<void> {
             <CardTitle>
                 <template #title>Recurring Templates</template>
                 <template #subtitle>
-                    <p class="mt-0.5 text-xs text-mist-400">
+                    <p class="mt-0.5 text-xs text-zinc-400">
                         Unbilled obligations and expected receipts for {{ owner }} in
                         {{ formatDate(selectedMonth, { monthHeader: true }) }}
                     </p>
@@ -99,7 +99,7 @@ async function handleConfirmSettle(): Promise<void> {
             <button
                 v-if="totalSettledCount > 0"
                 type="button"
-                class="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-mist-400 transition hover:text-mist-200"
+                class="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-zinc-400 transition hover:text-zinc-200"
                 @click="showSettled = !showSettled">
                 <span
                     class="h-2 w-2 rounded-full"
@@ -109,8 +109,8 @@ async function handleConfirmSettle(): Promise<void> {
         </div>
 
         <div
-            class="flex h-full flex-1 flex-col rounded-md border border-mist-800 bg-zinc-900 shadow-md">
-            <div class="flex flex-col divide-y divide-mist-800/60">
+            class="flex h-full flex-1 flex-col rounded-md border border-white/10 bg-zinc-900 shadow-md">
+            <div class="flex flex-col divide-y divide-zinc-800">
                 <div
                     v-for="item in visibleList"
                     :key="item.id"
@@ -143,7 +143,7 @@ async function handleConfirmSettle(): Promise<void> {
                                 </span>
                                 <span
                                     v-if="item.notes && item.notes !== 'Savings'"
-                                    class="truncate text-sm text-mist-300 transition group-hover:text-mist-100">
+                                    class="truncate text-sm text-zinc-300 transition group-hover:text-zinc-100">
                                     {{ item.notes }}
                                 </span>
                                 <span
@@ -153,9 +153,9 @@ async function handleConfirmSettle(): Promise<void> {
                                 </span>
                             </div>
                             <div
-                                class="mt-1 flex items-center gap-1 font-mono text-[11px] text-mist-400">
+                                class="mt-1 flex items-center gap-1 font-mono text-[11px] text-zinc-400">
                                 <span
-                                    class="rounded border border-mist-800 bg-zinc-800 px-1.5 py-0.5 text-mist-300">
+                                    class="rounded border border-white/10 bg-zinc-800 px-1.5 py-0.5 text-zinc-300">
                                     {{ item.targetLedger }}
                                 </span>
                                 <span v-if="item.owner">
@@ -163,7 +163,7 @@ async function handleConfirmSettle(): Promise<void> {
                                 </span>
                                 <span
                                     v-if="item.dueDate"
-                                    class="text-mist-500">
+                                    class="text-zinc-500">
                                     &bull; Due {{ item.dueDate.slice(8, 10) }}th
                                 </span>
                             </div>
@@ -208,7 +208,7 @@ async function handleConfirmSettle(): Promise<void> {
                             : `No recurring obligations found for ${owner}.`
                     }}
                 </p>
-                <p class="text-[11px] text-mist-400">
+                <p class="text-[11px] text-zinc-400">
                     {{
                         totalSettledCount > 0 && !showSettled
                             ? `Click "Show ${totalSettledCount} Completed" to inspect posted entries.`
@@ -232,9 +232,9 @@ async function handleConfirmSettle(): Promise<void> {
             <div
                 v-if="itemToSettle"
                 class="space-y-6 pt-6">
-                <div class="rounded-md border border-mist-800 bg-zinc-950/60 p-3">
+                <div class="rounded-md border border-white/10 bg-zinc-950/60 p-3">
                     <div class="flex items-center justify-between text-xs">
-                        <span class="text-mist-400">Amount</span>
+                        <span class="text-zinc-400">Amount</span>
                         <span
                             class="font-mono font-semibold"
                             :class="
@@ -247,8 +247,8 @@ async function handleConfirmSettle(): Promise<void> {
                         </span>
                     </div>
                     <div class="mt-1.5 flex items-center justify-between text-xs">
-                        <span class="text-mist-400">Wallet</span>
-                        <span class="font-mono text-mist-300">
+                        <span class="text-zinc-400">Wallet</span>
+                        <span class="font-mono text-zinc-300">
                             {{ itemToSettle.targetLedger }} Savings
                         </span>
                     </div>
@@ -274,7 +274,7 @@ async function handleConfirmSettle(): Promise<void> {
                         class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50"
                         :class="
                             itemToSettle.type === 'income'
-                                ? 'bg-emerald-500 text-mist-950 hover:bg-emerald-400'
+                                ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
                                 : 'bg-rose-500 text-white hover:bg-rose-400'
                         "
                         @click="handleConfirmSettle">

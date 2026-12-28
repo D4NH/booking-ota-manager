@@ -15,15 +15,15 @@ type PaletteStyles = Record<VariantType, StyleTokens>;
 
 const COLOR_PALETTES = {
     lime: {
-        primary: { bg: 'bg-lime-500', text: 'text-mist-950', hover: 'hover:bg-lime-400' },
+        primary: { bg: 'bg-lime-500', text: 'text-zinc-950', hover: 'hover:bg-lime-400' },
         outline: {
             bg: 'bg-transparent',
             text: 'text-lime-400',
             border: 'border border-lime-500/40',
             hover: 'hover:bg-lime-500/10 hover:border-lime-400',
         },
-        text: { text: 'text-mist-400', hover: 'hover:text-lime-400' },
-        icon: { text: 'text-mist-400', hover: 'hover:text-lime-400' },
+        text: { text: 'text-zinc-400', hover: 'hover:text-lime-400' },
+        icon: { text: 'text-zinc-400', hover: 'hover:text-lime-400' },
     },
     rose: {
         primary: { bg: 'bg-rose-500', text: 'text-white', hover: 'hover:bg-rose-600' },
@@ -34,23 +34,23 @@ const COLOR_PALETTES = {
             hover: 'hover:bg-rose-500/10 hover:border-rose-400',
         },
         text: { text: 'text-rose-400', hover: 'hover:text-rose-300' },
-        icon: { text: 'text-mist-400', hover: 'hover:text-rose-400' },
+        icon: { text: 'text-zinc-400', hover: 'hover:text-rose-400' },
     },
     mist: {
         primary: {
             bg: 'bg-zinc-800',
-            text: 'text-mist-100',
-            border: 'border border-mist-700',
+            text: 'text-zinc-100',
+            border: 'border border-zinc-700',
             hover: 'hover:bg-zinc-700',
         },
         outline: {
             bg: 'bg-transparent',
-            text: 'text-mist-300',
-            border: 'border border-mist-700',
-            hover: 'hover:bg-zinc-800 hover:text-mist-100',
+            text: 'text-zinc-300',
+            border: 'border border-zinc-700',
+            hover: 'hover:bg-zinc-800 hover:text-zinc-100',
         },
-        text: { text: 'text-mist-400', hover: 'hover:text-mist-200' },
-        icon: { text: 'text-mist-400', hover: 'hover:text-mist-200' },
+        text: { text: 'text-zinc-400', hover: 'hover:text-zinc-200' },
+        icon: { text: 'text-zinc-400', hover: 'hover:text-zinc-200' },
     },
     blue: {
         primary: { bg: 'bg-blue-500', text: 'text-white', hover: 'hover:bg-blue-400' },
@@ -60,19 +60,19 @@ const COLOR_PALETTES = {
             border: 'border border-blue-500/40',
             hover: 'hover:bg-blue-500/10 hover:border-blue-400',
         },
-        text: { text: 'text-mist-400', hover: 'hover:text-blue-400' },
-        icon: { text: 'text-mist-400', hover: 'hover:text-blue-400' },
+        text: { text: 'text-zinc-400', hover: 'hover:text-blue-400' },
+        icon: { text: 'text-zinc-400', hover: 'hover:text-blue-400' },
     },
     amber: {
-        primary: { bg: 'bg-amber-400', text: 'text-mist-950', hover: 'hover:bg-amber-300' },
+        primary: { bg: 'bg-amber-400', text: 'text-zinc-950', hover: 'hover:bg-amber-300' },
         outline: {
             bg: 'bg-transparent',
             text: 'text-amber-400',
             border: 'border border-amber-500/40',
             hover: 'hover:bg-amber-500/10 hover:border-amber-400',
         },
-        text: { text: 'text-mist-400', hover: 'hover:text-amber-400' },
-        icon: { text: 'text-mist-400', hover: 'hover:text-amber-400' },
+        text: { text: 'text-zinc-400', hover: 'hover:text-amber-400' },
+        icon: { text: 'text-zinc-400', hover: 'hover:text-amber-400' },
     },
 } as const satisfies Record<string, PaletteStyles>;
 

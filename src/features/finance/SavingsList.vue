@@ -63,17 +63,17 @@ function handleCloseTransferModal(): void {
 </script>
 
 <template>
-    <div class="flex flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+    <div class="flex flex-col rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
         <div class="mb-4 flex h-7 items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-blue-400" />
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Saving Accounts
                 </h3>
             </div>
             <button
                 type="button"
-                class="rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
+                class="rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs"
                 @click="openTransferModal()">
                 <span
                     class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-zinc-800 px-2 py-1 font-semibold text-blue-400 transition hover:bg-zinc-700">
@@ -84,20 +84,20 @@ function handleCloseTransferModal(): void {
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full table-fixed border-collapse text-left text-xs text-mist-200">
+            <table class="w-full table-fixed border-collapse text-left text-xs text-zinc-200">
                 <thead
-                    class="border-y border-mist-800 bg-zinc-950/50 font-semibold text-mist-400 uppercase">
+                    class="border-y border-white/10 bg-zinc-950/50 font-semibold text-zinc-400 uppercase">
                     <tr>
                         <th class="w-28 px-3 py-2.5">Updated</th>
                         <th class="px-3 py-2.5">Account</th>
                         <th class="w-36 px-3 py-2.5 text-right">Balance</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-mist-800/60">
+                <tbody class="divide-y divide-zinc-800">
                     <tr
                         v-for="acc in scopedAccounts"
                         :key="acc.key">
-                        <td class="px-3 py-2.5 font-mono text-mist-400">{{ acc.lastUpdated }}</td>
+                        <td class="px-3 py-2.5 font-mono text-zinc-400">{{ acc.lastUpdated }}</td>
                         <td class="px-3 py-2.5">
                             <div class="flex items-center gap-1.5">
                                 <span class="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
@@ -114,7 +114,7 @@ function handleCloseTransferModal(): void {
                         <td class="px-3 py-2.5 text-right font-mono font-medium text-blue-400">
                             <template v-if="acc.currency === 'EUR'">
                                 <div>{{ formatEUR(acc.balance) }}</div>
-                                <div class="text-[10px] font-normal text-mist-400">
+                                <div class="text-[10px] font-normal text-zinc-400">
                                     ≈ {{ formatIDR(toIdrEquivalent(acc.balance)) }}
                                 </div>
                             </template>
@@ -127,23 +127,22 @@ function handleCloseTransferModal(): void {
             </table>
             <p
                 v-if="scopedAccounts.length === 0"
-                class="my-4 text-center text-xs text-mist-400">
+                class="my-4 text-center text-xs text-zinc-400">
                 No savings accounts set for {{ owner }}.
             </p>
         </div>
 
-        <div
-            class="mt-auto mb-2 flex items-center justify-between border-t border-mist-800/80 pt-3">
+        <div class="mt-auto mb-2 flex items-center justify-between border-t border-white/10 pt-3">
             <div class="flex items-center gap-2">
                 <span class="h-2.5 w-2.5 rounded-full bg-blue-400" />
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Saving Goals
                 </h3>
             </div>
 
             <button
                 type="button"
-                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
+                class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs"
                 @click="openAddGoal">
                 <span
                     class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-zinc-800 py-1 pr-2 pl-1.5 font-semibold text-blue-400 transition hover:bg-zinc-700">
@@ -153,7 +152,7 @@ function handleCloseTransferModal(): void {
             </button>
         </div>
 
-        <div class="space-y-2 divide-y divide-mist-800">
+        <div class="space-y-2 divide-y divide-zinc-800">
             <div
                 v-for="goal in scopedGoals"
                 :key="goal.id"
@@ -166,7 +165,7 @@ function handleCloseTransferModal(): void {
                         </div>
                         <p
                             v-if="goal.notes"
-                            class="mt-0.5 text-[11px] text-mist-400">
+                            class="mt-0.5 text-[11px] text-zinc-400">
                             {{ goal.notes }}
                         </p>
                     </div>
@@ -177,7 +176,7 @@ function handleCloseTransferModal(): void {
                             class="font-bold text-blue-400">
                             {{ goal.progressPct }}%
                         </span>
-                        <PenSquare class="text-mist-500" />
+                        <PenSquare class="text-zinc-500" />
                     </div>
                 </div>
 
@@ -189,7 +188,7 @@ function handleCloseTransferModal(): void {
 
                 <div class="flex items-center justify-between font-mono text-xs font-semibold">
                     <div class="flex shrink-0 items-center gap-1">
-                        <span class="text-mist-400">{{ formatIDR(goal.allocatedAmount) }}</span>
+                        <span class="text-zinc-400">{{ formatIDR(goal.allocatedAmount) }}</span>
                         <span
                             v-if="!goal.isCompleted"
                             class="text-[10px]">
@@ -197,7 +196,7 @@ function handleCloseTransferModal(): void {
                         </span>
                         <span
                             v-if="!goal.isCompleted"
-                            class="text-mist-200">
+                            class="text-zinc-200">
                             {{ formatIDR(goal.targetAmount) }}
                         </span>
                     </div>
@@ -218,7 +217,7 @@ function handleCloseTransferModal(): void {
             </div>
             <p
                 v-if="scopedGoals.length === 0"
-                class="mb-6 text-center text-xs text-mist-400">
+                class="mb-6 text-center text-xs text-zinc-400">
                 No active savings goals found for {{ owner }}
             </p>
         </div>

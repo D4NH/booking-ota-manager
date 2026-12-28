@@ -64,10 +64,10 @@ const displaySections = computed<MonthSection[]>(() => {
         </CardTitle>
 
         <div
-            class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div
                 v-if="displaySections.length === 0"
-                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No upcoming reservations scheduled</p>
             </div>
@@ -76,7 +76,7 @@ const displaySections = computed<MonthSection[]>(() => {
                 v-else
                 :key="section.key">
                 <div class="mt-4 mb-3 first:mt-0">
-                    <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         {{ section.label }}
                     </h3>
                 </div>
@@ -88,7 +88,7 @@ const displaySections = computed<MonthSection[]>(() => {
                         <div class="flex w-7 shrink-0 flex-col items-center">
                             <div
                                 class="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-800">
-                                <CalendarCheck class="text-mist-300" />
+                                <CalendarCheck class="text-zinc-300" />
                             </div>
                             <div
                                 v-if="idx < section.items.length - 1"
@@ -96,7 +96,7 @@ const displaySections = computed<MonthSection[]>(() => {
                         </div>
 
                         <div
-                            class="group -mx-1 mb-2 flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md p-1 transition hover:bg-zinc-800/40"
+                            class="group -mx-1 mb-2 flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-zinc-800/40"
                             :class="{ 'mb-1': idx === section.items.length - 1 }"
                             @click="emit('edit-booking', b)">
                             <div class="min-w-0">
@@ -112,7 +112,7 @@ const displaySections = computed<MonthSection[]>(() => {
                                         {{ b.propertyId }}
                                     </span>
                                 </div>
-                                <p class="mt-1 truncate text-[11px] text-mist-400">
+                                <p class="mt-1 truncate text-[11px] text-zinc-400">
                                     {{
                                         formatDate(b.checkIn, {
                                             shortWeekday: true,
@@ -122,7 +122,7 @@ const displaySections = computed<MonthSection[]>(() => {
                                     }}
                                     &bull; {{ pluralize(b.nights, 'night') }}
                                     via
-                                    <span class="font-medium text-mist-300">
+                                    <span class="font-medium text-zinc-300">
                                         {{ b.listing }}
                                     </span>
                                 </p>

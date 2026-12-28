@@ -142,7 +142,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
             </CardTitle>
 
             <div
-                class="flex shrink-0 items-center justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                class="flex shrink-0 items-center justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                 <div class="flex items-center gap-2">
                     <!-- Text Search -->
                     <TextInput
@@ -166,7 +166,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                     <!-- Status Filters -->
                     <button
                         type="button"
-                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 py-2 pr-3 pl-2.5 text-xs text-mist-300 shadow-sm transition-colors hover:border-mist-700"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 py-2 pr-3 pl-2.5 text-xs text-zinc-300 shadow-sm transition-colors hover:border-white/20"
                         :class="[toggleFilters ? 'bg-zinc-800' : 'bg-zinc-950/50']"
                         title="Filter by Status"
                         @click="toggleFilters = !toggleFilters">
@@ -184,7 +184,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                                 'cursor-pointer rounded-md border px-2.5 py-1 text-xs transition',
                                 hiddenStatuses.includes(status)
                                     ? 'border-rose-500/40 bg-rose-500/10 text-rose-400 line-through'
-                                    : 'border-mist-800 bg-zinc-800 text-mist-300 hover:border-mist-600',
+                                    : 'border-white/10 bg-zinc-800 text-zinc-300 hover:border-zinc-600',
                             ]"
                             @click="toggleStatusVisibility(status)">
                             {{ status }}
@@ -205,7 +205,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
         <!-- Bookings Table -->
         <div
             v-if="groupedBookings.length === 0"
-            class="flex flex-1 flex-col items-center justify-center space-y-1 rounded-md border border-mist-800 p-8 text-xs text-mist-400 shadow-md">
+            class="flex flex-1 flex-col items-center justify-center space-y-1 rounded-md border border-white/10 p-8 text-xs text-zinc-400 shadow-md">
             <ListX :size="24" />
             <p>No bookings match the selected criteria</p>
         </div>

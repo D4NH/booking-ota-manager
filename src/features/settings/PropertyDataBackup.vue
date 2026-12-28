@@ -133,18 +133,18 @@ async function handleFileChange(event: Event): Promise<void> {
 </script>
 
 <template>
-    <div class="space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+    <div class="space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
         <div class="flex items-center justify-between">
             <div>
-                <h3 class="text-xs font-semibold tracking-wider text-mist-200 uppercase">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-200 uppercase">
                     Property Data Backup
                 </h3>
-                <p class="mt-1 text-xs text-mist-500">
+                <p class="mt-1 text-xs text-zinc-500">
                     Save local unit configurations or restore from JSON backup.
                 </p>
             </div>
             <span
-                class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-mist-300">
+                class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-300">
                 {{ properties.length }} Active Units
             </span>
         </div>
@@ -158,7 +158,7 @@ async function handleFileChange(event: Event): Promise<void> {
                 @change="handleFileChange" />
             <button
                 type="button"
-                class="flex cursor-pointer items-center gap-2 rounded-md border border-mist-800 bg-zinc-800 px-3 py-2 text-xs font-semibold text-mist-200 transition hover:border-mist-600 hover:text-white"
+                class="flex cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-zinc-600 hover:text-white"
                 @click="exportProperties">
                 <Download />
                 <span>Export JSON</span>
@@ -166,7 +166,7 @@ async function handleFileChange(event: Event): Promise<void> {
             <button
                 type="button"
                 :disabled="isImporting"
-                class="flex cursor-pointer items-center gap-2 rounded-md border border-mist-800 bg-zinc-800 px-3 py-2 text-xs font-semibold text-mist-200 transition hover:border-mist-600 hover:text-white disabled:opacity-50"
+                class="flex cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-zinc-600 hover:text-white disabled:opacity-50"
                 @click="triggerFileInput">
                 <component
                     :is="isImporting ? RefreshCw : Upload"

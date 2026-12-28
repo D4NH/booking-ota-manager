@@ -98,7 +98,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
     <div
         v-if="!selectedProperty"
         class="flex h-full flex-col items-center justify-center space-y-4 p-4">
-        <div class="flex items-center gap-2 text-sm font-medium text-mist-400">
+        <div class="flex items-center gap-2 text-sm font-medium text-zinc-400">
             <RefreshCw class="animate-spin text-lime-400" />
             <span>Loading details...</span>
         </div>
@@ -117,29 +117,29 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
         <!-- Metric Stats -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Revenue
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(animatedTotalPayout) }}
                 </p>
                 <p class="flex items-center gap-1 text-xs">
                     <GrowthBadge :value="revenueGrowthPercent" />
-                    <span class="text-mist-500"> vs last month </span>
+                    <span class="text-zinc-500"> vs last month </span>
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Average Daily Rate
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">{{ formatIDR(adr) }}</p>
-                <p class="text-xs text-mist-500">Per booked night</p>
+                <p class="font-mono text-lg font-extrabold text-zinc-200">{{ formatIDR(adr) }}</p>
+                <p class="text-xs text-zinc-500">Per booked night</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Occupancy
                 </h3>
                 <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
@@ -148,25 +148,25 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                     </span>
                     <span>%</span>
                 </p>
-                <p class="text-xs text-mist-500">
+                <p class="text-xs text-zinc-500">
                     {{ occupiedNights }} / {{ totalCapacityNights }} nights booked
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Annual Revenue
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(totalYearRevenue) }}
                 </p>
                 <p class="text-xs">
                     <span
                         class="font-medium"
-                        :class="totalPayout === 0 ? 'text-mist-400' : 'text-emerald-400'">
+                        :class="totalPayout === 0 ? 'text-zinc-400' : 'text-emerald-400'">
                         + {{ formatIDR(Math.abs(totalPayout)) }}
                     </span>
-                    <span class="text-mist-500"> this month</span>
+                    <span class="text-zinc-500"> this month</span>
                 </p>
             </div>
         </div>
@@ -179,9 +179,9 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
             <div class="grid grid-cols-1 space-y-4 xl:grid-cols-4 xl:gap-4 xl:space-y-0">
                 <!-- Live Operations Sidebar -->
                 <div
-                    class="flex flex-col space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                    <div class="flex items-center justify-between border-b border-mist-800 pb-3">
-                        <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    class="flex flex-col space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                        <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                             Daily Operations
                         </span>
                     </div>
@@ -213,7 +213,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                                             <span class="truncate text-sm font-semibold">
                                                 {{ b.guestName }}
                                             </span>
-                                            <span class="text-xs text-mist-400">
+                                            <span class="text-xs text-zinc-400">
                                                 {{
                                                     formatDate(b.checkIn, {
                                                         shortWeekday: true,
@@ -229,7 +229,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                                                 }}
                                                 &bull; {{ b.nights }} night(s)
                                             </span>
-                                            <span class="text-xs font-medium text-mist-500">
+                                            <span class="text-xs font-medium text-zinc-500">
                                                 via {{ b.listing }}
                                             </span>
                                         </div>
@@ -249,9 +249,9 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
                         <div
                             v-else
-                            class="flex flex-col items-center space-y-1 text-xs text-mist-500">
+                            class="flex flex-col items-center space-y-1 text-xs text-zinc-500">
                             <HouseArrowLeft :size="24" />
-                            <p class="text-mist-400">No active in-house guest</p>
+                            <p class="text-zinc-400">No active in-house guest</p>
                             <p v-if="nextUpcoming">
                                 Next:
                                 {{
@@ -270,10 +270,10 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
                     <!-- Editable Lockbox PIN & Wi-Fi Access -->
                     <div
-                        class="grid grid-cols-2 divide-x divide-mist-800 border-t border-mist-800 pt-3 text-center">
+                        class="grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center">
                         <div class="px-1">
                             <span
-                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-mist-500 uppercase">
+                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                                 <Key />
                                 Door Code
                             </span>
@@ -283,7 +283,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                         </div>
                         <div class="px-1">
                             <span
-                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-mist-500 uppercase">
+                                class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                                 <Wifi />
                                 {{ selectedProperty.wifi?.ssid }}
                             </span>
@@ -296,7 +296,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
 
                 <!-- Photo & Property Specs -->
                 <div
-                    class="col-span-2 overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+                    class="col-span-2 overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md">
                     <div class="relative flex h-full flex-col justify-between overflow-hidden p-4">
                         <img
                             :src="`/images/${id}.jpg`"
@@ -308,44 +308,44 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
                         </div>
 
                         <div class="relative z-10 mt-12 space-y-2">
-                            <div class="border-b border-mist-600/50 pb-3">
+                            <div class="border-b border-zinc-600/50 pb-3">
                                 <div class="flex gap-2">
                                     <h3 class="truncate text-lg font-semibold">
                                         {{ selectedProperty.name }}
                                     </h3>
                                     <button
                                         type="button"
-                                        class="cursor-pointer hover:text-mist-300"
+                                        class="cursor-pointer hover:text-zinc-300"
                                         @click="handleEditProperty">
                                         <PenSquare />
                                     </button>
                                 </div>
                                 <p
-                                    class="mt-1 inline-flex max-w-md items-center gap-1.5 truncate text-xs leading-relaxed text-mist-300">
-                                    <MapPinHouse class="shrink-0 text-mist-400" />
+                                    class="mt-1 inline-flex max-w-md items-center gap-1.5 truncate text-xs leading-relaxed text-zinc-300">
+                                    <MapPinHouse class="shrink-0 text-zinc-400" />
                                     {{ selectedProperty.address }}
                                 </p>
                             </div>
 
                             <div class="flex items-center justify-between">
                                 <div
-                                    class="flex items-center gap-3 text-xs font-medium text-mist-200">
-                                    <Bed class="-mr-1 text-mist-400" />
+                                    class="flex items-center gap-3 text-xs font-medium text-zinc-200">
+                                    <Bed class="-mr-1 text-zinc-400" />
                                     {{ selectedProperty.bedrooms }} Bedrooms
                                     <span>&bull;</span>
                                     <ShowerHead
                                         :size="16"
-                                        class="-mr-1 text-mist-400" />
+                                        class="-mr-1 text-zinc-400" />
                                     {{ selectedProperty.bathrooms }} Bathrooms
                                     <span>&bull;</span>
-                                    <RulerDimensionLine class="-mr-1 text-mist-400" />
+                                    <RulerDimensionLine class="-mr-1 text-zinc-400" />
                                     {{ selectedProperty.plotSize }} m²
                                 </div>
                                 <div>
                                     <span class="font-mono text-sm font-semibold">
                                         {{ formatIDR(selectedProperty.price) }}
                                     </span>
-                                    <span class="text-[11px] text-mist-500"> / night</span>
+                                    <span class="text-[11px] text-zinc-500"> / night</span>
                                 </div>
                             </div>
                         </div>

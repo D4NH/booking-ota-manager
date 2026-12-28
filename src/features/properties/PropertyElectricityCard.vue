@@ -448,14 +448,14 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
             <div class="flex items-center gap-2">
                 <div
-                    class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
+                    class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
                     <button
                         type="button"
                         class="cursor-pointer rounded-xs px-2.5 py-1.5 transition"
                         :class="
                             activeTab === 'chart'
                                 ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                : 'text-mist-400 hover:text-mist-200'
+                                : 'text-zinc-400 hover:text-zinc-200'
                         "
                         @click="setActiveTab('chart')">
                         Chart
@@ -466,7 +466,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         :class="
                             activeTab === 'log'
                                 ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                : 'text-mist-400 hover:text-mist-200'
+                                : 'text-zinc-400 hover:text-zinc-200'
                         "
                         @click="setActiveTab('log')">
                         Log
@@ -475,14 +475,14 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
                 <div
                     v-if="activeTab === 'chart'"
-                    class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
+                    class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
                     <button
                         type="button"
                         class="cursor-pointer rounded-xs px-2.5 py-1.5 transition"
                         :class="
                             activeView === '6M'
                                 ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                : 'text-mist-400 hover:text-mist-200'
+                                : 'text-zinc-400 hover:text-zinc-200'
                         "
                         @click="setActiveView('6M')">
                         6M
@@ -493,7 +493,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         :class="
                             activeView === 'YTD'
                                 ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                : 'text-mist-400 hover:text-mist-200'
+                                : 'text-zinc-400 hover:text-zinc-200'
                         "
                         @click="setActiveView('YTD')">
                         1Y
@@ -502,7 +502,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
                 <div
                     v-else
-                    class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
+                    class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
                     <button
                         v-for="opt in LOG_FILTER_OPTIONS"
                         :key="opt.value"
@@ -511,7 +511,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         :class="
                             logFilter === opt.value
                                 ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                : 'text-mist-400 hover:text-mist-200'
+                                : 'text-zinc-400 hover:text-zinc-200'
                         "
                         @click="logFilter = opt.value">
                         {{ opt.label }}
@@ -522,7 +522,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
         <div
             v-if="activeTab === 'chart'"
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -530,7 +530,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         <Zap class="text-amber-400" />
                         <span>{{ currentMonthPoint.usedKwh }} kWh</span>
                     </div>
-                    <p class="text-xs text-mist-500">
+                    <p class="text-xs text-zinc-500">
                         <template v-if="timelineEvents.length >= 2 && avgPricePerKwh > 0">
                             Avg {{ formatIDR(avgPricePerKwh) }}/kWh
                         </template>
@@ -544,10 +544,10 @@ function setActiveView(view: '6M' | 'YTD'): void {
                 <div class="flex flex-col items-end gap-1">
                     <div
                         v-if="latestEvent"
-                        class="text-right font-mono text-xs text-mist-400">
+                        class="text-right font-mono text-xs text-zinc-400">
                         <div>
                             Latest:
-                            <span class="text-mist-200">
+                            <span class="text-zinc-200">
                                 {{
                                     readingStats.latestKnownBalance !== null
                                         ? `${readingStats.latestKnownBalance} kWh`
@@ -555,7 +555,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                 }}
                             </span>
                         </div>
-                        <div class="text-[11px] text-mist-500">
+                        <div class="text-[11px] text-zinc-500">
                             {{
                                 formatDate(latestEvent.date, {
                                     shortMonth: true,
@@ -571,7 +571,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3 text-[11px] text-mist-400 select-none">
+                    <div class="flex items-center gap-3 text-[11px] text-zinc-400 select-none">
                         <span class="flex items-center gap-1.5">
                             <span class="h-2 w-2 rounded-xs bg-amber-400/85" />
                             Usage
@@ -586,7 +586,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
             <div class="flex min-h-0 flex-1 items-stretch">
                 <div
-                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-mist-500 select-none">
+                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-zinc-500 select-none">
                     <span
                         v-for="tick in yAxisTicks"
                         :key="tick.value">
@@ -607,29 +607,29 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-mist-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-white/10 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="flex justify-between gap-3">
-                            <span class="font-medium text-mist-300">
+                            <span class="font-medium text-zinc-300">
                                 {{ bars[hoveredIndex]!.tooltipLabel }}
                             </span>
-                            <span class="font-mono text-[10px] text-mist-500">
+                            <span class="font-mono text-[10px] text-zinc-500">
                                 {{ pluralize(bars[hoveredIndex]!.readingCount, 'checkout') }}
                             </span>
                         </div>
 
                         <div class="space-y-1 font-mono text-[11px]">
                             <div class="flex items-center justify-between gap-4">
-                                <span class="flex items-center gap-1.5 font-sans text-mist-400">
+                                <span class="flex items-center gap-1.5 font-sans text-zinc-400">
                                     <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
                                     Usage
                                 </span>
-                                <span class="font-medium text-mist-100">
+                                <span class="font-medium text-zinc-100">
                                     {{ bars[hoveredIndex]!.usedKwh }} kWh
                                 </span>
                             </div>
 
                             <div class="flex items-center justify-between gap-4">
-                                <span class="flex items-center gap-1.5 font-sans text-mist-400">
+                                <span class="flex items-center gap-1.5 font-sans text-zinc-400">
                                     <span class="h-1.5 w-1.5 rounded-full bg-yellow-400" />
                                     Top-up
                                 </span>
@@ -639,7 +639,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                             </div>
 
                             <div class="flex items-center justify-between gap-4">
-                                <span class="font-sans text-mist-400">Net</span>
+                                <span class="font-sans text-zinc-400">Net</span>
                                 <span
                                     :class="
                                         bars[hoveredIndex]!.topUpKwh -
@@ -653,9 +653,9 @@ function setActiveView(view: '6M' | 'YTD'): void {
                             </div>
 
                             <div
-                                class="flex items-center justify-between gap-4 border-t border-mist-800/80 pt-1">
-                                <span class="font-sans text-mist-400">Top-up Cost</span>
-                                <span class="font-semibold text-mist-100">
+                                class="flex items-center justify-between gap-4 border-t border-white/10 pt-1">
+                                <span class="font-sans text-zinc-400">Top-up Cost</span>
+                                <span class="font-semibold text-zinc-100">
                                     {{ formatIDR(bars[hoveredIndex]!.costIdr) }}
                                 </span>
                             </div>
@@ -675,7 +675,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                     :y1="tick.y"
                                     :x2="SVG_WIDTH"
                                     :y2="tick.y"
-                                    class="stroke-mist-800/60"
+                                    class="stroke-zinc-800"
                                     stroke-width="1"
                                     vector-effect="non-scaling-stroke" />
                             </g>
@@ -689,7 +689,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                     :y1="PADDING_TOP"
                                     :x2="bar.centerX"
                                     :y2="PADDING_TOP + chartPlotHeight"
-                                    class="stroke-mist-500/50"
+                                    class="stroke-zinc-500/50"
                                     stroke-width="1"
                                     stroke-dasharray="2 2"
                                     vector-effect="non-scaling-stroke" />
@@ -725,7 +725,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                     </div>
 
                     <div
-                        class="relative mt-2 h-3.5 w-full text-[10px] text-mist-500 select-none sm:text-xs">
+                        class="relative mt-2 h-3.5 w-full text-[10px] text-zinc-500 select-none sm:text-xs">
                         <span
                             v-for="(bar, idx) in bars"
                             :key="bar.monthStr"
@@ -744,18 +744,18 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
         <div
             v-else
-            class="min-h-0 flex-1 overflow-auto rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+            class="min-h-0 flex-1 overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <div
                 v-if="filteredLogRows.length === 0"
-                class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
+                class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No matching PLN readings or top-ups for {{ propertyId }}.</p>
             </div>
             <table
                 v-else
-                class="w-full min-w-120 table-fixed border-collapse text-left text-xs text-mist-200">
+                class="w-full min-w-120 table-fixed border-collapse text-left text-xs text-zinc-200">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-zinc-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/60 text-xs font-semibold text-zinc-400 uppercase backdrop-blur-sm">
                     <tr>
                         <th class="w-30 px-3 py-2.5">Date</th>
                         <th class="px-3 py-2.5">Event / Guest</th>
@@ -763,12 +763,12 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         <th class="w-32 px-3 py-2.5 text-right">Delta</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-mist-800/60">
+                <tbody class="divide-y divide-zinc-800">
                     <tr
                         v-for="row in filteredLogRows"
                         :key="row.id"
                         class="hover:bg-zinc-800/40">
-                        <td class="px-3 py-2 font-mono text-mist-400">
+                        <td class="px-3 py-2 font-mono text-zinc-400">
                             {{ formatDate(row.date, { shortMonth: true, includeYear: true }) }}
                         </td>
                         <td class="truncate px-3 py-2">
@@ -776,22 +776,22 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                 <span class="font-medium text-yellow-300">Top-up</span>
                                 <span
                                     v-if="row.notes"
-                                    class="ml-1.5 text-mist-400">
+                                    class="ml-1.5 text-zinc-400">
                                     {{ row.notes }}
                                 </span>
                             </template>
                             <template v-else>
-                                <span class="font-medium text-mist-200">
+                                <span class="font-medium text-zinc-200">
                                     {{ row.guestName || row.notes || 'Meter Check' }}
                                 </span>
                                 <span
                                     v-if="row.nights"
-                                    class="ml-1 text-mist-500">
+                                    class="ml-1 text-zinc-500">
                                     ({{ row.nights }}n)
                                 </span>
                             </template>
                         </td>
-                        <td class="px-3 py-2 text-right font-mono text-mist-300">
+                        <td class="px-3 py-2 text-right font-mono text-zinc-300">
                             {{ row.readingKwh !== null ? `${row.readingKwh} kWh` : '—' }}
                         </td>
                         <td class="px-3 py-2 text-right font-mono">
@@ -799,7 +799,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                 <span class="font-semibold text-yellow-300">
                                     +{{ row.addedKwh }} kWh
                                 </span>
-                                <span class="block text-[10px] text-mist-500">
+                                <span class="block text-[10px] text-zinc-500">
                                     {{ formatIDR(row.costIdr) }}
                                 </span>
                                 <span
@@ -814,13 +814,13 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                 </span>
                                 <span
                                     v-if="row.estCostIdr !== null"
-                                    class="block text-[10px] text-mist-500">
+                                    class="block text-[10px] text-zinc-500">
                                     {{ formatIDR(row.estCostIdr) }}
                                 </span>
                             </template>
                             <span
                                 v-else
-                                class="text-mist-500">
+                                class="text-zinc-500">
                                 Baseline
                             </span>
                         </td>

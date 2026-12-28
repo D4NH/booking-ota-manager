@@ -159,7 +159,7 @@ function getSegmentHeightPct(value: number): number {
             <div class="relative w-18">
                 <select
                     v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs text-mist-400 transition-colors hover:border-mist-700 focus:border-lime-500 focus:outline-none">
+                    class="w-full cursor-pointer appearance-none rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-none">
                     <option
                         v-for="year in yearOptions"
                         :key="year"
@@ -169,26 +169,26 @@ function getSegmentHeightPct(value: number): number {
                     </option>
                 </select>
                 <div
-                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-mist-400">
+                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-zinc-400">
                     <ChevronDown />
                 </div>
             </div>
         </div>
 
         <div
-            class="flex h-full flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
+            class="flex h-full flex-col rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <!-- Summary & Legend -->
             <div class="flex items-start justify-between">
                 <div class="flex flex-col space-y-1">
-                    <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         {{ displayHeaderMonth }}
                     </span>
                     <div class="text-md font-mono font-bold">
                         {{ formatIDR(displayHeaderValue) }}
                     </div>
                 </div>
-                <div class="hidden gap-4 text-xs font-medium text-mist-200 sm:flex">
+                <div class="hidden gap-4 text-xs font-medium text-zinc-200 sm:flex">
                     <div
                         v-for="item in activeConfigs"
                         :key="item.id"
@@ -210,9 +210,9 @@ function getSegmentHeightPct(value: number): number {
                     <div
                         v-for="tick in yAxisTicks"
                         :key="tick.value"
-                        class="flex w-full items-center font-mono text-xs text-mist-500">
+                        class="flex w-full items-center font-mono text-xs text-zinc-500">
                         <span class="w-10 pr-2 text-right select-none">{{ tick.label }}</span>
-                        <div class="flex-1 border-b border-mist-800/40" />
+                        <div class="flex-1 border-b border-zinc-800" />
                     </div>
                 </div>
 
@@ -221,13 +221,13 @@ function getSegmentHeightPct(value: number): number {
                     <div
                         v-for="(row, idx) in monthlyData"
                         :key="row.label"
-                        class="group relative flex h-full flex-1 flex-col items-center justify-end px-1 text-mist-300"
+                        class="group relative flex h-full flex-1 flex-col items-center justify-end px-1 text-zinc-300"
                         @mouseenter="hoveredIndex = idx">
                         <!-- Tooltip -->
                         <div
                             v-if="hoveredIndex === idx"
-                            class="pointer-events-none absolute -top-10 z-30 space-y-1 rounded-md border border-mist-800 bg-zinc-950 p-2 font-mono text-xs whitespace-nowrap shadow-lg">
-                            <div class="text-mist-400">{{ row.label }} {{ selectedYear }}</div>
+                            class="pointer-events-none absolute -top-10 z-30 space-y-1 rounded-md border border-white/10 bg-zinc-950 p-2 font-mono text-xs whitespace-nowrap shadow-lg">
+                            <div class="text-zinc-400">{{ row.label }} {{ selectedYear }}</div>
                             <div
                                 v-for="config in activeConfigs"
                                 :key="config.id"
@@ -259,7 +259,7 @@ function getSegmentHeightPct(value: number): number {
                                 :class="
                                     hoveredIndex === idx
                                         ? 'bg-lime-400'
-                                        : 'text-mist-400 group-hover:text-mist-200'
+                                        : 'text-zinc-400 group-hover:text-zinc-200'
                                 " />
                         </div>
 
@@ -269,7 +269,7 @@ function getSegmentHeightPct(value: number): number {
                             :class="
                                 hoveredIndex === idx
                                     ? 'font-semibold text-lime-400'
-                                    : 'text-mist-400 group-hover:text-mist-200'
+                                    : 'text-zinc-400 group-hover:text-zinc-200'
                             ">
                             {{ row.label }}
                         </span>

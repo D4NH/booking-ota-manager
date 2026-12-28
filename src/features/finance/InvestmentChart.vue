@@ -54,7 +54,7 @@ const cashFlowBars = computed(() => {
                 </template>
             </CardTitle>
             <div class="text-right">
-                <span class="block text-xs text-mist-400"> Total Invested Capital </span>
+                <span class="block text-xs text-zinc-400"> Total Invested Capital </span>
                 <span class="font-mono text-sm font-black text-lime-400">
                     {{ formatIDR(totalInvestments) }}
                 </span>
@@ -63,8 +63,8 @@ const cashFlowBars = computed(() => {
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <!-- Asset Diversification Donut -->
-            <div class="flex flex-col justify-between rounded-md border border-mist-800 p-4">
-                <span class="mb-2 text-xs font-semibold tracking-wider text-mist-400 uppercase">
+            <div class="flex flex-col justify-between rounded-md border border-white/10 p-4">
+                <span class="mb-2 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Portfolio Diversification
                 </span>
 
@@ -106,7 +106,7 @@ const cashFlowBars = computed(() => {
                         <div
                             class="absolute inset-0 flex flex-col items-center justify-center font-mono">
                             <span class="text-xs font-bold">2 Assets</span>
-                            <span class="text-[9px] text-mist-400">Targeted</span>
+                            <span class="text-[9px] text-zinc-400">Targeted</span>
                         </div>
                     </div>
 
@@ -115,47 +115,47 @@ const cashFlowBars = computed(() => {
                         <div class="flex items-center gap-2">
                             <span class="h-2.5 w-2.5 rounded-full bg-zinc-500"></span>
                             <div class="flex gap-2">
-                                <span class="text-mist-300">SBN SR022</span>
-                                <span class="font-bold text-mist-400">{{ sbnSharePct }}%</span>
+                                <span class="text-zinc-300">SBN SR022</span>
+                                <span class="font-bold text-zinc-400">{{ sbnSharePct }}%</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
                             <div class="flex gap-2">
-                                <span class="text-mist-300"> Gold ({{ totalGoldGrams }}g)</span>
+                                <span class="text-zinc-300"> Gold ({{ totalGoldGrams }}g)</span>
                                 <span class="font-bold text-amber-400">{{ goldSharePct }}%</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <p class="mt-2 text-center text-[11px] text-mist-400">
+                <p class="mt-2 text-center text-[11px] text-zinc-400">
                     Defensive balance between fixed yield and inflationary hedge
                 </p>
             </div>
 
             <!-- SBN 12-Month Projected Cash Flow Bar Chart -->
             <div
-                class="flex flex-col justify-between rounded-md border border-mist-800 p-4 lg:col-span-2">
+                class="flex flex-col justify-between rounded-md border border-white/10 p-4 lg:col-span-2">
                 <div class="mb-2 flex items-center justify-between">
-                    <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         SBN SR022 Annual Passive Cash Flow
                     </span>
-                    <span class="font-mono text-xs font-bold text-mist-200">
+                    <span class="font-mono text-xs font-bold text-zinc-200">
                         {{ formatIDR(sbnMonthlyNetYield * 12) }} / year
                     </span>
                 </div>
 
                 <!-- Bar Visualization -->
                 <div
-                    class="flex h-32 items-end justify-between gap-1.5 border-b border-mist-700/60 pt-4 pb-1 font-mono text-[10px]">
+                    class="flex h-32 items-end justify-between gap-1.5 border-b border-zinc-700/60 pt-4 pb-1 font-mono text-[10px]">
                     <div
                         v-for="bar in cashFlowBars"
                         :key="bar.month"
                         class="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end">
                         <!-- Tooltip on Hover -->
                         <div
-                            class="pointer-events-none mb-1 rounded border border-mist-700 bg-zinc-950/50 px-1 py-0.5 text-[9px] whitespace-nowrap text-mist-300 opacity-0 transition-opacity group-hover:opacity-100">
+                            class="pointer-events-none mb-1 rounded border border-zinc-700 bg-zinc-950/50 px-1 py-0.5 text-[9px] whitespace-nowrap text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100">
                             {{ formatIDR(bar.amount) }}
                         </div>
                         <div
@@ -167,16 +167,16 @@ const cashFlowBars = computed(() => {
                             "
                             :style="{ height: `${bar.heightPct}%` }"></div>
                         <span
-                            class="mt-2 text-mist-400 group-hover:text-mist-200"
+                            class="mt-2 text-zinc-400 group-hover:text-zinc-200"
                             :class="{ 'font-bold text-lime-400': bar.active }">
                             {{ bar.month }}
                         </span>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between pt-2 text-[11px] text-mist-400">
+                <div class="flex items-center justify-between pt-2 text-[11px] text-zinc-400">
                     <span>Disbursed directly on the 10th of every month</span>
-                    <span class="font-mono font-bold text-mist-400">
+                    <span class="font-mono font-bold text-zinc-400">
                         100% Tax Final (10%) Settled
                     </span>
                 </div>

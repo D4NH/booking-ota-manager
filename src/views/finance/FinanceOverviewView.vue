@@ -59,21 +59,21 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
     <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Total Net Worth
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(animatedTotalHouseholdNetWorth) }}
                 </p>
-                <p class="text-xs text-mist-500">Savings + SBN + Gold</p>
+                <p class="text-xs text-zinc-500">Savings + SBN + Gold</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Consolidated Cash Flow
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     <span
                         v-if="totalUnifiedCashFlow < 0"
                         class="-mr-1 text-rose-400">
@@ -81,27 +81,27 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </span>
                     <span>{{ formatIDR(Math.abs(totalUnifiedCashFlow)) }}</span>
                 </p>
-                <p class="text-xs text-mist-500">Villa net margin + Family cash flow</p>
+                <p class="text-xs text-zinc-500">Villa net margin + Family cash flow</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Owner Draws
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(totalOwnerDraws) }}
                 </p>
-                <p class="text-xs text-mist-500">Transferred to Personal accounts</p>
+                <p class="text-xs text-zinc-500">Transferred to Personal accounts</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Cash Reserves
                 </h3>
-                <p class="font-mono text-lg font-extrabold text-mist-200">
+                <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(dynamicTotalSavings) }}
                 </p>
-                <p class="text-xs text-mist-500">Available in BCA, Jago &amp; Blu deposits</p>
+                <p class="text-xs text-zinc-500">Available in BCA, Jago &amp; Blu deposits</p>
             </div>
         </div>
 
@@ -112,7 +112,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Gold, investments and savings</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="flex items-center gap-1.5 text-amber-400">
                             <span class="h-2 w-2 rounded-full bg-amber-400" />
@@ -129,7 +129,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </div>
 
                     <div
-                        class="flex h-3 w-full overflow-hidden rounded-full border border-mist-800 bg-zinc-950 p-0.5">
+                        class="flex h-3 w-full overflow-hidden rounded-full border border-white/10 bg-zinc-950 p-0.5">
                         <div
                             class="h-full rounded-l-full bg-amber-400 transition-all duration-500"
                             :style="{ width: `${goldAllocationPct}%` }" />
@@ -142,22 +142,22 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </div>
 
                     <div
-                        class="grid grid-cols-3 gap-2 border-t border-mist-800/60 pt-2 font-mono text-xs">
+                        class="grid grid-cols-3 gap-2 border-t border-zinc-800 pt-2 font-mono text-xs">
                         <div class="space-y-1">
-                            <span class="block text-xs text-mist-500 uppercase">Gold Value</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">Gold Value</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(portfolioSummary.goldCurrentValuation) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-center">
-                            <span class="block text-xs text-mist-500 uppercase">Savings</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">Savings</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(dynamicTotalSavings) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-right">
-                            <span class="block text-xs text-mist-500 uppercase">SBN Principal</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">SBN Principal</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(portfolioSummary.sbnTotalPrincipal) }}
                             </span>
                         </div>
@@ -173,44 +173,44 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     </template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1 border-r border-mist-800/80 pr-2">
+                        <div class="space-y-1 border-r border-white/10 pr-2">
                             <span
-                                class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                                class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                                 Villa Net Profit
                             </span>
-                            <p class="text-md font-mono font-bold text-mist-200">
+                            <p class="text-md font-mono font-bold text-zinc-200">
                                 {{ formatIDR(propertyMetrics.netProfit) }}
                             </p>
-                            <span class="block text-xs text-mist-500">
+                            <span class="block text-xs text-zinc-500">
                                 Gross: {{ formatIDR(propertyMetrics.revenue) }}
                             </span>
                         </div>
                         <div class="space-y-1 pl-2">
                             <span
-                                class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                                class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                                 Household Outflows
                             </span>
-                            <p class="text-md font-mono font-bold text-mist-200">
+                            <p class="text-md font-mono font-bold text-zinc-200">
                                 {{ formatIDR(householdMetrics.outflow) }}
                             </p>
-                            <span class="block text-xs text-mist-500">
+                            <span class="block text-xs text-zinc-500">
                                 Inflows: {{ formatIDR(householdMetrics.inflow) }}
                             </span>
                         </div>
                     </div>
 
                     <div
-                        class="flex items-center justify-between border-t border-mist-800/60 pt-2 text-xs">
-                        <span class="text-mist-400">Consolidated Operating Margin:</span>
+                        class="flex items-center justify-between border-t border-zinc-800 pt-2 text-xs">
+                        <span class="text-zinc-400">Consolidated Operating Margin:</span>
                         <div class="flex gap-2 font-mono font-semibold">
                             <span
                                 v-if="totalUnifiedCashFlow < 0"
                                 class="text-rose-400">
                                 -
                             </span>
-                            <span class="text-mist-200">
+                            <span class="text-zinc-200">
                                 {{ formatIDR(Math.abs(totalUnifiedCashFlow)) }}
                             </span>
                         </div>
@@ -226,32 +226,32 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Piyungan, Wonosari and Banguntapan rental ledgers</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="space-y-1">
-                            <span class="block text-xs text-mist-500 uppercase">Revenue</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">Revenue</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(propertyMetrics.revenue) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-center">
-                            <span class="block text-xs text-mist-500 uppercase">Expenses</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">Expenses</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(propertyMetrics.expenses) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-right">
-                            <span class="block text-xs text-mist-500 uppercase">Net Margin</span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="block text-xs text-zinc-500 uppercase">Net Margin</span>
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(propertyMetrics.netProfit) }}
                             </span>
                         </div>
                     </div>
 
-                    <div class="flex justify-end border-t border-mist-800/60 pt-2">
+                    <div class="flex justify-end border-t border-zinc-800 pt-2">
                         <button
                             type="button"
-                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-zinc-700 hover:text-mist-100"
+                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700 hover:text-zinc-100"
                             @click="handleNavigate('finance-property')">
                             Open Property Wallet &rarr;
                         </button>
@@ -265,38 +265,38 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                     <template #subtitle>Danh Nguyen, Citra Ayu Wardani and Shared budgets</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="grid grid-cols-3 gap-2 font-mono text-xs">
                         <div class="space-y-1">
-                            <span class="block text-xs text-mist-500 uppercase">
+                            <span class="block text-xs text-zinc-500 uppercase">
                                 Inflow Receipts
                             </span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(householdMetrics.inflow) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-center">
-                            <span class="block text-xs text-mist-500 uppercase">
+                            <span class="block text-xs text-zinc-500 uppercase">
                                 Living Outflows
                             </span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(householdMetrics.outflow) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-right">
-                            <span class="block text-xs text-mist-500 uppercase">
+                            <span class="block text-xs text-zinc-500 uppercase">
                                 Active Savings
                             </span>
-                            <span class="font-semibold text-mist-200">
+                            <span class="font-semibold text-zinc-200">
                                 {{ formatIDR(dynamicTotalSavings) }}
                             </span>
                         </div>
                     </div>
 
-                    <div class="flex justify-end border-t border-mist-800/60 pt-2">
+                    <div class="flex justify-end border-t border-zinc-800 pt-2">
                         <button
                             type="button"
-                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-mist-200 transition hover:bg-zinc-700 hover:text-mist-100"
+                            class="cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700 hover:text-zinc-100"
                             @click="handleNavigate('finance-personal')">
                             Open Personal Wallet &rarr;
                         </button>

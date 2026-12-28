@@ -66,34 +66,34 @@ function handleBookingClick(booking: Booking, event: Event) {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+    <div class="overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md">
         <div
             v-if="showHeader"
-            class="flex items-center justify-between border-b border-mist-800 bg-zinc-950/40 px-4 py-2.5">
+            class="flex items-center justify-between border-b border-white/10 bg-zinc-950/40 px-4 py-2.5">
             <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold tracking-wider text-mist-300 uppercase">
+                <span class="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
                     Current Week
                 </span>
             </div>
-            <span class="font-mono text-xs text-mist-400">
+            <span class="font-mono text-xs text-zinc-400">
                 {{ weekRangeLabel }}
             </span>
         </div>
 
         <!-- 7-Day Column Headers -->
         <div
-            class="grid shrink-0 grid-cols-7 border-b border-mist-800 bg-zinc-950/50 text-center text-xs font-semibold text-mist-400 uppercase">
+            class="grid shrink-0 grid-cols-7 border-b border-white/10 bg-zinc-950/50 text-center text-xs font-semibold text-zinc-400 uppercase">
             <div
                 v-for="day in weekDays"
                 :key="day.dateStr"
                 class="py-2.5"
-                :class="day.isToday ? 'font-semibold text-lime-400' : 'text-mist-400'">
+                :class="day.isToday ? 'font-semibold text-lime-400' : 'text-zinc-400'">
                 {{ day.weekdayName }}
             </div>
         </div>
 
         <!-- 7-Day Grid Cells -->
-        <div class="grid grid-cols-7 divide-x divide-mist-800/60 bg-zinc-900">
+        <div class="grid grid-cols-7 divide-x divide-zinc-800 bg-zinc-900">
             <div
                 v-for="(day, dayIndex) in weekDays"
                 :key="day.dateStr"
@@ -107,7 +107,7 @@ function handleBookingClick(booking: Booking, event: Event) {
                             class="flex h-6 w-6 items-center justify-center rounded-md font-mono text-xs font-bold">
                             {{ day.dayNumber }}
                         </span>
-                        <span class="text-xs font-medium text-mist-500">
+                        <span class="text-xs font-medium text-zinc-500">
                             {{ day.monthName }}
                         </span>
                     </div>
@@ -152,19 +152,19 @@ function handleBookingClick(booking: Booking, event: Event) {
                                 </div>
                                 <div
                                     v-if="b.status !== 'Unavailable'"
-                                    class="text-[10px] text-mist-400">
+                                    class="text-[10px] text-zinc-400">
                                     {{ b.listing }}
                                 </div>
                                 <div
                                     v-else
-                                    class="text-[10px] text-mist-400">
+                                    class="text-[10px] text-zinc-400">
                                     {{ b.notes }}
                                 </div>
                             </div>
                             <!-- Continuation Strip -->
                             <div
                                 v-else
-                                class="flex min-h-9 items-start gap-1 truncate text-xs font-medium text-mist-400 opacity-75">
+                                class="flex min-h-9 items-start gap-1 truncate text-xs font-medium text-zinc-400 opacity-75">
                                 <span class="truncate">{{ b.guestName }}</span>
                             </div>
                         </div>

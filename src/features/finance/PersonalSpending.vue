@@ -342,14 +342,14 @@ function setViewMode(mode: ViewMode): void {
             </CardTitle>
 
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs select-none">
+                class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="
                         activeView === 'trajectory'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'text-mist-400 hover:text-mist-200'
+                            : 'text-zinc-400 hover:text-zinc-200'
                     "
                     @click="setViewMode('trajectory')">
                     Trajectory
@@ -360,7 +360,7 @@ function setViewMode(mode: ViewMode): void {
                     :class="
                         activeView === 'breakdown'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'text-mist-400 hover:text-mist-200'
+                            : 'text-zinc-400 hover:text-zinc-200'
                     "
                     @click="setViewMode('breakdown')">
                     Breakdown
@@ -370,7 +370,7 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-if="activeView === 'trajectory'"
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -381,20 +381,20 @@ function setViewMode(mode: ViewMode): void {
                         <GrowthBadge
                             :value="pacingPercentage"
                             invert />
-                        <span class="text-mist-500">
+                        <span class="text-zinc-500">
                             vs last month on Day {{ activeElapsedDay }}
                         </span>
                     </p>
                 </div>
 
-                <div class="flex items-center gap-4 text-xs font-medium text-mist-400 select-none">
+                <div class="flex items-center gap-4 text-xs font-medium text-zinc-400 select-none">
                     <div class="flex items-center gap-1.5">
                         <span class="h-2 w-2 rounded-full bg-emerald-400" />
-                        <span class="text-mist-200">This Month</span>
+                        <span class="text-zinc-200">This Month</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span
-                            class="h-0.5 w-3 border-t border-dashed border-mist-400 bg-zinc-500" />
+                            class="h-0.5 w-3 border-t border-dashed border-zinc-400 bg-zinc-500" />
                         <span>Last Month</span>
                     </div>
                 </div>
@@ -402,7 +402,7 @@ function setViewMode(mode: ViewMode): void {
 
             <div class="flex min-h-0 flex-1 items-stretch">
                 <div
-                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-mist-500 select-none">
+                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-zinc-500 select-none">
                     <span
                         v-for="tick in yAxisTicks"
                         :key="tick.value">
@@ -411,7 +411,7 @@ function setViewMode(mode: ViewMode): void {
                 </div>
 
                 <div
-                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-mist-300">
+                    class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-between text-zinc-300">
                     <div
                         v-if="hoveredIndex !== null"
                         :style="{ left: `${(hoveredIndex / (MAX_CALENDAR_DAYS - 1)) * 100}%` }"
@@ -422,23 +422,23 @@ function setViewMode(mode: ViewMode): void {
                                   ? '-translate-x-full'
                                   : '-translate-x-1/2',
                         ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-mist-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
-                        <div class="text-mist-400">Day {{ hoveredIndex + 1 }}</div>
+                        class="pointer-events-none absolute -top-3 z-30 space-y-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        <div class="text-zinc-400">Day {{ hoveredIndex + 1 }}</div>
                         <div class="flex justify-between gap-3">
-                            <span class="flex items-center gap-1.5 text-mist-400">
+                            <span class="flex items-center gap-1.5 text-zinc-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                 This month:
                             </span>
-                            <span class="font-bold text-mist-300">
+                            <span class="font-bold text-zinc-300">
                                 {{ formatIDR(currentPoints[hoveredIndex] ?? 0) }}
                             </span>
                         </div>
                         <div class="flex justify-between gap-3">
-                            <span class="flex items-center gap-1.5 text-mist-400">
+                            <span class="flex items-center gap-1.5 text-zinc-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-zinc-400" />
                                 Last month:
                             </span>
-                            <span class="font-bold text-mist-300">{{
+                            <span class="font-bold text-zinc-300">{{
                                 formatIDR(previousPoints[hoveredIndex] ?? 0)
                             }}</span>
                         </div>
@@ -477,14 +477,14 @@ function setViewMode(mode: ViewMode): void {
                                     :y1="tick.y"
                                     :x2="SVG_WIDTH"
                                     :y2="tick.y"
-                                    class="stroke-mist-800/60"
+                                    class="stroke-zinc-800"
                                     stroke-width="1" />
                             </g>
 
                             <path
                                 :d="previousLinePath"
                                 fill="none"
-                                class="pointer-events-none stroke-mist-500 transition-all duration-300"
+                                class="pointer-events-none stroke-zinc-500 transition-all duration-300"
                                 stroke-width="2"
                                 stroke-dasharray="5 5"
                                 stroke-linecap="round"
@@ -515,7 +515,7 @@ function setViewMode(mode: ViewMode): void {
                                     cx="0"
                                     cy="0"
                                     r="3.5"
-                                    class="fill-emerald-400 stroke-mist-950"
+                                    class="fill-emerald-400 stroke-zinc-950"
                                     stroke-width="1.5" />
                             </g>
 
@@ -554,7 +554,7 @@ function setViewMode(mode: ViewMode): void {
                     </div>
 
                     <div
-                        class="relative mt-2 h-3.5 w-full text-[10px] text-mist-500 select-none sm:text-xs">
+                        class="relative mt-2 h-3.5 w-full text-[10px] text-zinc-500 select-none sm:text-xs">
                         <span
                             v-for="tick in xAxisLabels"
                             :key="tick.day"
@@ -574,12 +574,12 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div class="flex flex-col items-baseline gap-1">
                 <span class="font-mono text-base font-semibold">
                     {{ formatIDR(breakdownTotal) }}
                 </span>
-                <p class="flex items-center gap-1 text-xs text-mist-500">
+                <p class="flex items-center gap-1 text-xs text-zinc-500">
                     Total expenses this month
                 </p>
             </div>
@@ -590,15 +590,15 @@ function setViewMode(mode: ViewMode): void {
                     :key="item.category"
                     class="-mx-2 mb-2 rounded-md px-2 pt-1 pb-2 text-xs transition hover:bg-zinc-800/40">
                     <div class="flex items-center justify-between">
-                        <span class="flex items-center gap-2 py-0.5 font-medium text-mist-200">
+                        <span class="flex items-center gap-2 py-0.5 font-medium text-zinc-200">
                             <span
                                 class="h-2 w-2 shrink-0 rounded-full"
                                 :style="{ backgroundColor: item.color }" />
                             <span class="truncate">{{ item.category }}</span>
                         </span>
                         <div class="flex shrink-0 items-center gap-2 font-mono">
-                            <span class="text-mist-400">{{ formatIDR(item.amount) }}</span>
-                            <span class="min-w-8 text-right font-semibold text-mist-200">
+                            <span class="text-zinc-400">{{ formatIDR(item.amount) }}</span>
+                            <span class="min-w-8 text-right font-semibold text-zinc-200">
                                 {{ item.pct }}%
                             </span>
                         </div>
@@ -616,7 +616,7 @@ function setViewMode(mode: ViewMode): void {
 
                 <div
                     v-if="categoryBreakdowns.length === 0"
-                    class="py-8 text-center text-xs text-mist-400">
+                    class="py-8 text-center text-xs text-zinc-400">
                     No expense entries recorded for {{ owner }} in {{ currentCycle }}.
                 </div>
             </div>

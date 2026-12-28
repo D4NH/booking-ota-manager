@@ -54,11 +54,11 @@ const upcomingEvents = computed(() => {
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-5 shadow-md">
-        <div class="flex items-center justify-between border-b border-mist-800 pb-3">
+        class="flex flex-col justify-between rounded-md border border-white/10 bg-zinc-900 p-5 shadow-md">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
                 <h3 class="text-base font-semibold">Upcoming Activity</h3>
-                <p class="text-xs text-mist-400">Scheduled arrivals & departures (Next 7 days)</p>
+                <p class="text-xs text-zinc-400">Scheduled arrivals & departures (Next 7 days)</p>
             </div>
             <RouterLink
                 :to="{ name: 'bookings' }"
@@ -71,15 +71,15 @@ const upcomingEvents = computed(() => {
         <div class="mt-3 flex-1 space-y-2.5 overflow-y-auto">
             <div
                 v-if="upcomingEvents.length === 0"
-                class="flex h-36 flex-col items-center justify-center text-center text-xs text-mist-500">
-                <CalendarCheck class="mb-2 text-xl text-mist-700" />
+                class="flex h-36 flex-col items-center justify-center text-center text-xs text-zinc-500">
+                <CalendarCheck class="mb-2 text-xl text-zinc-700" />
                 <p>No arrivals or departures scheduled for the next 7 days.</p>
             </div>
             <!-- Event Rows -->
             <div
                 v-for="(event, idx) in upcomingEvents"
                 :key="idx"
-                class="flex cursor-pointer items-center justify-between rounded-md border border-mist-800/60 bg-zinc-950/40 p-3 transition hover:bg-zinc-800/40"
+                class="flex cursor-pointer items-center justify-between rounded-md border border-white/10 bg-zinc-950/40 p-3 transition hover:bg-zinc-800/40"
                 @click="emit('select-booking', event.booking)">
                 <!-- Left: Badge & Guest Info -->
                 <div class="flex min-w-0 items-center gap-3">
@@ -115,7 +115,7 @@ const upcomingEvents = computed(() => {
                                 {{ event.booking.propertyId }}
                             </span>
                         </div>
-                        <p class="mt-1 text-xs text-mist-400">
+                        <p class="mt-1 text-xs text-zinc-400">
                             {{ event.date }} &bull; {{ pluralize(event.booking.nights, 'night') }}
                         </p>
                     </div>
@@ -123,7 +123,7 @@ const upcomingEvents = computed(() => {
 
                 <!-- Channel Pill -->
                 <span
-                    class="shrink-0 rounded bg-zinc-800/80 px-2 py-1 text-xs font-medium text-mist-300">
+                    class="shrink-0 rounded bg-zinc-800/80 px-2 py-1 text-xs font-medium text-zinc-300">
                     {{ event.booking.listing }}
                 </span>
             </div>

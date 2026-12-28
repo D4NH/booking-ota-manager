@@ -53,20 +53,20 @@ const departedGuests = computed(() =>
 </script>
 
 <template>
-    <div class="space-y-4 rounded-md border border-mist-800 bg-zinc-900 p-5 shadow-md">
-        <div class="flex items-center justify-between border-b border-mist-800 pb-3">
+    <div class="space-y-4 rounded-md border border-white/10 bg-zinc-900 p-5 shadow-md">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
                 <h3 class="text-base font-semibold">Active Stays</h3>
-                <p class="text-xs text-mist-400">Current in-house guests & today's departures</p>
+                <p class="text-xs text-zinc-400">Current in-house guests & today's departures</p>
             </div>
-            <span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-mist-300">
+            <span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-300">
                 {{ inHouseGuests.length }} In-House
             </span>
         </div>
 
         <div
             v-if="inHouseGuests.length === 0 && departedGuests.length === 0"
-            class="py-8 text-center text-xs text-mist-500 italic">
+            class="py-8 text-center text-xs text-zinc-500 italic">
             No active guests in-house today.
         </div>
 
@@ -74,13 +74,13 @@ const departedGuests = computed(() =>
         <div
             v-if="inHouseGuests.length > 0"
             class="space-y-2">
-            <span class="text-[11px] font-semibold tracking-wider text-mist-400 uppercase">
+            <span class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                 Currently In-House ({{ inHouseGuests.length }})
             </span>
             <div
                 v-for="b in inHouseGuests"
                 :key="b.id || b.bookingId"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/60 p-3 transition hover:border-mist-800">
+                class="hover:border-white/20/50 flex items-center justify-between rounded-md border border-white/10 bg-zinc-950/60 p-3 transition">
                 <!-- Guest Info -->
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -101,7 +101,7 @@ const departedGuests = computed(() =>
                         </span>
                     </div>
 
-                    <p class="mt-1 text-xs text-mist-400">
+                    <p class="mt-1 text-xs text-zinc-400">
                         {{ b.checkIn }} &rarr; {{ b.checkOut }} &bull;
                         {{ pluralize(b.nights, 'night') }} via
                         {{ b.listing }}
@@ -110,14 +110,14 @@ const departedGuests = computed(() =>
 
                 <!-- Quick Checkout button if leaving today -->
                 <div class="flex shrink-0 items-center gap-3">
-                    <span class="font-mono text-xs font-semibold text-mist-200">
+                    <span class="font-mono text-xs font-semibold text-zinc-200">
                         {{ formatIDR(b.payout) }}
                     </span>
 
                     <button
                         v-if="b.checkOut === today"
                         type="button"
-                        class="rounded bg-amber-500 px-2.5 py-1 text-xs font-semibold text-mist-950 transition hover:bg-amber-400"
+                        class="rounded bg-amber-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
                         @click="emit('checkout', b)">
                         Check Out
                     </button>
@@ -128,9 +128,9 @@ const departedGuests = computed(() =>
         <!-- Departed Guests (Moved here after 12:00 or upon clicking Check Out) -->
         <div
             v-if="departedGuests.length > 0"
-            class="space-y-2 border-t border-mist-800 pt-2">
+            class="space-y-2 border-t border-white/10 pt-2">
             <span
-                class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-mist-500 uppercase">
+                class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
                 <CircleCheckBig class="text-lime-400" />
                 Checked Out Today ({{ departedGuests.length }})
             </span>
@@ -138,12 +138,12 @@ const departedGuests = computed(() =>
             <div
                 v-for="b in departedGuests"
                 :key="'departed-' + (b.id || b.bookingId)"
-                class="flex items-center justify-between rounded-md border border-mist-800 bg-zinc-950/30 p-2.5 opacity-75">
+                class="flex items-center justify-between rounded-md border border-white/10 bg-zinc-950/30 p-2.5 opacity-75">
                 <div class="text-xs">
-                    <span class="mr-2 font-semibold text-mist-300 line-through">
+                    <span class="mr-2 font-semibold text-zinc-300 line-through">
                         {{ b.guestName }}
                     </span>
-                    <span class="text-mist-500">
+                    <span class="text-zinc-500">
                         {{ b.propertyId }} &bull; Room ready for turnover
                     </span>
                 </div>

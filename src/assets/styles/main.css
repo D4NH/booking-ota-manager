@@ -28,7 +28,7 @@
     body {
         background-color: var(--color-brand-bg);
         font-family: var(--font-sans);
-        color: var(--color-mist-100);
+        color: var(--color-zinc-100);
         -webkit-font-smoothing: antialiased;
     }
 }
@@ -39,7 +39,7 @@
 
 input::placeholder,
 textarea::placeholder {
-    @apply text-mist-600 opacity-100;
+    @apply text-zinc-600 opacity-100;
 }
 
 input[type='date']::-webkit-inner-spin-button,

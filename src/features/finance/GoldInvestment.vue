@@ -77,26 +77,26 @@ function handleCloseModal(): void {
 
 <template>
     <div
-        class="flex flex-col justify-between rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-lg">
+        class="flex flex-col justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-lg">
         <div>
             <div class="mb-4 flex h-7 items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="h-2.5 w-2.5 rounded-full bg-amber-300" />
-                    <h3 class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         Gold Reserve
                     </h3>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <div
-                        class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs">
+                        class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs">
                         <button
                             type="button"
                             class="cursor-pointer rounded-xs px-3 py-1 transition"
                             :class="[
                                 activeView === 'info'
                                     ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                    : 'text-mist-400 hover:text-mist-200',
+                                    : 'text-zinc-400 hover:text-zinc-200',
                             ]"
                             @click="activeView = 'info'">
                             Info
@@ -107,7 +107,7 @@ function handleCloseModal(): void {
                             :class="[
                                 activeView === 'cert'
                                     ? 'bg-zinc-800 text-amber-300 shadow-sm'
-                                    : 'text-mist-400 hover:text-mist-200',
+                                    : 'text-zinc-400 hover:text-zinc-200',
                             ]"
                             @click="activeView = 'cert'">
                             Cert
@@ -116,7 +116,7 @@ function handleCloseModal(): void {
 
                     <button
                         type="button"
-                        class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs"
+                        class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs"
                         @click="openAddGoldModal">
                         <span
                             class="inline-flex cursor-pointer items-center gap-1 rounded-xs bg-zinc-800 py-1 pr-2 pl-1.5 font-semibold text-amber-300 transition hover:bg-zinc-700">
@@ -132,7 +132,7 @@ function handleCloseModal(): void {
                     class="relative mb-4 space-y-6 overflow-hidden rounded-md bg-zinc-800/50 p-4 font-mono">
                     <div class="flex items-start justify-between">
                         <div class="space-y-1 text-xs">
-                            <span class="block tracking-wider text-mist-400 uppercase">
+                            <span class="block tracking-wider text-zinc-400 uppercase">
                                 {{ activeData.label }}
                             </span>
                             <span class="font-semibold tracking-wider text-amber-300">
@@ -141,13 +141,13 @@ function handleCloseModal(): void {
                         </div>
                         <div class="space-y-1 text-right">
                             <div
-                                class="flex items-center justify-end gap-1.5 text-xs text-mist-400">
+                                class="flex items-center justify-end gap-1.5 text-xs text-zinc-400">
                                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
                                 <span>Antam Live</span>
                                 <button
                                     type="button"
                                     :disabled="isFetchingGoldPrice"
-                                    class="cursor-pointer text-mist-500 transition hover:text-amber-300"
+                                    class="cursor-pointer text-zinc-500 transition hover:text-amber-300"
                                     @click="handleRefreshGoldPrice">
                                     <RefreshCw
                                         :class="{
@@ -155,16 +155,16 @@ function handleCloseModal(): void {
                                         }" />
                                 </button>
                             </div>
-                            <span class="text-xs font-semibold tracking-wider text-mist-300">
+                            <span class="text-xs font-semibold tracking-wider text-zinc-300">
                                 {{ formatIDR(currentGoldPricePerGram) }}/g
                             </span>
                         </div>
                     </div>
 
                     <div class="space-y-1.5">
-                        <div class="flex justify-between font-mono text-xs text-mist-400">
+                        <div class="flex justify-between font-mono text-xs text-zinc-400">
                             <span>Brand Allocation</span>
-                            <div class="flex items-center gap-2 text-mist-200">
+                            <div class="flex items-center gap-2 text-zinc-200">
                                 <span
                                     v-for="b in activeData.brands"
                                     :key="b.brand"
@@ -187,7 +187,7 @@ function handleCloseModal(): void {
 
                     <div class="flex items-center justify-between font-mono">
                         <div>
-                            <span class="block text-xs tracking-wider text-mist-400 uppercase">
+                            <span class="block text-xs tracking-wider text-zinc-400 uppercase">
                                 Current Valuation
                             </span>
                             <div class="mt-0.5 text-lg font-black tracking-tight">
@@ -198,7 +198,7 @@ function handleCloseModal(): void {
                             <div class="text-sm font-semibold text-amber-300">
                                 {{ activeData.grams.toFixed(1) }}g
                             </div>
-                            <span class="text-xs text-mist-400">
+                            <span class="text-xs text-zinc-400">
                                 {{ activeData.certCount }}
                                 {{ activeData.certCount === 1 ? 'certificate' : 'certificates' }}
                             </span>
@@ -206,15 +206,15 @@ function handleCloseModal(): void {
                     </div>
 
                     <div
-                        class="flex justify-between border-t border-mist-700/60 pt-4 font-mono text-xs">
+                        class="flex justify-between border-t border-zinc-700/60 pt-4 font-mono text-xs">
                         <div class="space-y-1">
-                            <span class="block text-mist-400">Cost Basis:</span>
-                            <span class="font-semibold text-mist-300">
+                            <span class="block text-zinc-400">Cost Basis:</span>
+                            <span class="font-semibold text-zinc-300">
                                 {{ formatIDR(activeData.costBasis) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-right">
-                            <span class="block text-mist-400">Unrealized P&L:</span>
+                            <span class="block text-zinc-400">Unrealized P&L:</span>
                             <span
                                 class="flex items-center gap-1 font-semibold"
                                 :class="growthClass">
@@ -229,36 +229,36 @@ function handleCloseModal(): void {
             <div
                 v-else
                 class="overflow-x-auto">
-                <table class="w-full table-fixed border-collapse text-left text-xs text-mist-200">
+                <table class="w-full table-fixed border-collapse text-left text-xs text-zinc-200">
                     <thead
-                        class="border-y border-mist-800 bg-zinc-950/50 font-semibold text-mist-400 uppercase">
+                        class="border-y border-white/10 bg-zinc-950/50 font-semibold text-zinc-400 uppercase">
                         <tr>
                             <th class="w-28 px-3 py-2.5">Date</th>
                             <th class="w-28 px-3 py-2.5">Type</th>
                             <th class="px-3 py-2.5 text-right">Cost Basis</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-mist-800/60">
+                    <tbody class="divide-y divide-zinc-800">
                         <tr
                             v-for="g in scopedGoldAssets"
                             :key="g.id"
                             class="cursor-pointer hover:bg-zinc-800/50"
                             @click="openEditGoldModal(g)">
-                            <td class="px-3 py-2.5 font-mono text-mist-400">
+                            <td class="px-3 py-2.5 font-mono text-zinc-400">
                                 {{ g.purchaseDate }}
                             </td>
                             <td class="px-3 py-2.5">
                                 <span>{{ g.type }}</span> &bull;
                                 <span class="text-amber-300">{{ g.weightGrams }}g</span>
                             </td>
-                            <td class="px-3 py-2.5 text-right font-mono font-medium text-mist-300">
+                            <td class="px-3 py-2.5 text-right font-mono font-medium text-zinc-300">
                                 {{ formatIDR(g.buyPriceTotal) }}
                             </td>
                         </tr>
                         <tr v-if="scopedGoldAssets.length === 0">
                             <td
                                 colspan="3"
-                                class="py-2.5 text-center text-mist-400">
+                                class="py-2.5 text-center text-zinc-400">
                                 No gold holdings recorded for {{ owner }}.
                             </td>
                         </tr>
@@ -268,10 +268,10 @@ function handleCloseModal(): void {
         </div>
 
         <div
-            class="mt-3 flex items-center justify-between border-t border-mist-800/80 pt-3 font-mono text-xs">
-            <span class="text-mist-400">
+            class="mt-3 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-xs">
+            <span class="text-zinc-400">
                 Avg Cost:
-                <span class="font-bold text-mist-200">
+                <span class="font-bold text-zinc-200">
                     {{
                         activeData.grams > 0
                             ? formatIDR(Math.round(activeData.costBasis / activeData.grams))
@@ -279,7 +279,7 @@ function handleCloseModal(): void {
                     }}/g
                 </span>
             </span>
-            <span class="text-mist-400">
+            <span class="text-zinc-400">
                 Status:
                 <span class="font-bold text-amber-300">Physical Holding</span>
             </span>

@@ -29,7 +29,7 @@ export const BOOKING_STATUS: BookingStatus[] = [
 ];
 
 export const STATUS_STYLES: Record<BookingStatus, string> = {
-    Booked: 'bg-mist-800/80 text-mist-300',
+    Booked: 'bg-zinc-800/80 text-zinc-300',
     'Waiting for payment': 'bg-orange-500/15 text-orange-300',
     'Checked-in': 'bg-lime-500/15 text-lime-300',
     'Checking-out': 'bg-yellow-500/15 text-yellow-300',
@@ -40,7 +40,7 @@ export const STATUS_STYLES: Record<BookingStatus, string> = {
 };
 
 const STATUS_ICON_META: Record<BookingStatus, { icon: Component; iconClass: string }> = {
-    Booked: { icon: CalendarCheck, iconClass: 'text-mist-400' },
+    Booked: { icon: CalendarCheck, iconClass: 'text-zinc-400' },
     'Checked-in': { icon: HouseArrowLeft, iconClass: 'text-lime-400' },
     'Checking-out': { icon: Clock, iconClass: 'text-yellow-400' },
     'Waiting for payment': { icon: TriangleAlert, iconClass: 'text-orange-400' },
@@ -51,15 +51,15 @@ const STATUS_ICON_META: Record<BookingStatus, { icon: Component; iconClass: stri
 };
 
 const DEFAULT_CALENDAR_STYLE = {
-    base: 'border-mist-700 bg-mist-800 hover:bg-mist-700',
-    hover: 'border-mist-700 bg-mist-700',
+    base: 'border-zinc-700 bg-zinc-800 hover:bg-zinc-700',
+    hover: 'border-zinc-700 bg-zinc-700',
 };
 
 export const CALENDAR_EVENT_STYLES: Record<string, { base: string; hover: string }> = {
     Booked: DEFAULT_CALENDAR_STYLE,
     Completed: {
-        base: 'opacity-60 border-mist-800 hover:bg-mist-700',
-        hover: 'opacity-60 border-mist-700 bg-mist-700',
+        base: 'opacity-60 border-white/10 hover:bg-zinc-700',
+        hover: 'opacity-60 border-zinc-700 bg-zinc-700',
     },
     'Waiting for payment': {
         base: 'border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/40',
@@ -84,7 +84,7 @@ export const CALENDAR_EVENT_STYLES: Record<string, { base: string; hover: string
 };
 
 export const STATUS_BASE_CLASS =
-    'inline-flex items-center justify-center rounded-sm border-mist-900 border-b-2 px-1.5 pt-1 pb-1.5 text-[11px] font-medium leading-none text-nowrap capitalize translate-y-[1px]';
+    'inline-flex items-center justify-center rounded-sm border-zinc-900 border-b-2 px-1.5 pt-1 pb-1.5 text-[11px] font-medium leading-none text-nowrap capitalize translate-y-[1px]';
 
 export function getStatusMeta(status: string): StatusMeta {
     const key = status as BookingStatus;

@@ -82,7 +82,7 @@ function handleUserTabChange(tabId: UserTabId): void {
         <div
             class="sticky -top-4 z-20 -mx-4 flex items-center justify-between bg-zinc-900/25 px-4 py-2.5 backdrop-blur-lg">
             <div
-                class="flex items-center rounded-md border border-mist-800 bg-zinc-950/50 p-0.5 text-xs shadow-md select-none">
+                class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs shadow-md select-none">
                 <button
                     v-for="tab in USER_TABS"
                     :key="tab.id"
@@ -90,8 +90,8 @@ function handleUserTabChange(tabId: UserTabId): void {
                     class="flex cursor-pointer items-center gap-1.5 rounded-xs px-3 py-1.5 font-semibold transition"
                     :class="[
                         activeUserTab === tab.id
-                            ? 'border border-mist-700/80 bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'border border-transparent text-mist-400 hover:text-mist-200',
+                            ? 'border border-zinc-700/80 bg-zinc-800 text-lime-400 shadow-sm'
+                            : 'border border-transparent text-zinc-400 hover:text-zinc-200',
                     ]"
                     @click="handleUserTabChange(tab.id)">
                     <span>{{ tab.label }}</span>
@@ -112,19 +112,19 @@ function handleUserTabChange(tabId: UserTabId): void {
                     <template #subtitle>{{ activeOwner }} credentials</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 overflow-hidden rounded-md border border-mist-800 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between space-y-4 overflow-hidden rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="relative mt-4 mr-4 h-48 w-78 self-center select-none">
                         <div
-                            class="absolute -top-3 -right-4 z-0 h-full w-full overflow-hidden rounded-xl border border-mist-700 bg-zinc-800 shadow-md">
+                            class="absolute -top-3 -right-4 z-0 h-full w-full overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800 shadow-md">
                             <div class="mt-4 h-8 w-full bg-zinc-950/60 opacity-80" />
                         </div>
 
                         <div
-                            class="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border border-mist-800 bg-zinc-900 p-5 shadow-lg">
+                            class="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-zinc-900 p-5 shadow-lg">
                             <div
-                                class="flex items-center justify-between text-xs font-medium text-mist-300">
+                                class="flex items-center justify-between text-xs font-medium text-zinc-300">
                                 <span>{{ activeCard.bankName }}</span>
-                                <span class="font-mono text-xs text-mist-400">
+                                <span class="font-mono text-xs text-zinc-400">
                                     {{ activeCard.accountTier }}
                                 </span>
                             </div>
@@ -138,7 +138,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                         <div class="border-b border-amber-700/40" />
                                     </div>
                                 </div>
-                                <Wifi class="rotate-90 text-sm text-mist-400" />
+                                <Wifi class="rotate-90 text-sm text-zinc-400" />
                             </div>
 
                             <div class="mb-4 font-mono text-lg font-semibold tracking-widest">
@@ -148,19 +148,19 @@ function handleUserTabChange(tabId: UserTabId): void {
                             <div class="flex items-end justify-between">
                                 <div class="flex flex-col">
                                     <span
-                                        class="text-[9px] font-medium tracking-wider text-mist-500 uppercase">
+                                        class="text-[9px] font-medium tracking-wider text-zinc-500 uppercase">
                                         Holder
                                     </span>
-                                    <span class="font-mono text-xs font-medium text-mist-300">
+                                    <span class="font-mono text-xs font-medium text-zinc-300">
                                         {{ activeCard.holderName }}
                                     </span>
                                 </div>
                                 <div class="mr-8 ml-auto flex flex-col">
                                     <span
-                                        class="text-[9px] font-medium tracking-wider text-mist-500 uppercase">
+                                        class="text-[9px] font-medium tracking-wider text-zinc-500 uppercase">
                                         Expires
                                     </span>
-                                    <span class="font-mono text-xs font-medium text-mist-300">
+                                    <span class="font-mono text-xs font-medium text-zinc-300">
                                         {{ activeCard.validThru }}
                                     </span>
                                 </div>
@@ -189,7 +189,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                     </div>
 
                     <div class="space-y-3">
-                        <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                        <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                             Available Balance
                         </span>
                         <div class="text-md flex gap-1 font-mono font-bold">
@@ -202,9 +202,9 @@ function handleUserTabChange(tabId: UserTabId): void {
                         </div>
 
                         <div
-                            class="grid grid-cols-2 border-t border-mist-800/60 pt-2 font-mono text-xs">
+                            class="grid grid-cols-2 border-t border-white/10 pt-2 font-mono text-xs">
                             <div>
-                                <span class="block text-xs text-mist-500">In</span>
+                                <span class="block text-xs text-zinc-500">In</span>
                                 <span
                                     v-if="activeMetrics.inflow > 0"
                                     class="font-semibold text-emerald-400">
@@ -213,7 +213,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                                 <span class="-ml-1">{{ formatIDR(activeMetrics.inflow) }}</span>
                             </div>
                             <div class="text-right">
-                                <span class="block text-xs text-mist-500">Out</span>
+                                <span class="block text-xs text-zinc-500">Out</span>
                                 <span
                                     v-if="activeMetrics.outflow > 0"
                                     class="font-semibold text-rose-400">

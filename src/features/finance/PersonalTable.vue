@@ -254,9 +254,9 @@ function handleCloseModal(): void {
             <div class="flex items-center gap-2">
                 <button
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-mist-800 px-3 py-1.5 text-xs text-mist-300 shadow-sm transition hover:bg-zinc-800"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs text-zinc-300 shadow-sm transition hover:bg-zinc-800"
                     :class="[
-                        showRecurring ? 'border-mist-700 bg-zinc-800 text-lime-400' : 'bg-zinc-900',
+                        showRecurring ? 'border-zinc-700 bg-zinc-800 text-lime-400' : 'bg-zinc-900',
                     ]"
                     title="Toggle recurring commitments"
                     @click="showRecurring = !showRecurring">
@@ -279,7 +279,7 @@ function handleCloseModal(): void {
             class="h-full" />
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-mist-800 bg-zinc-900 shadow-md">
+            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <PersonalLoanCard
                 v-for="loan in activeLoans"
                 :key="loan.key"
@@ -288,15 +288,15 @@ function handleCloseModal(): void {
 
             <div
                 v-if="currentList.length === 0"
-                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-mist-400">
+                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No matching ledger entries logged for {{ owner }}.</p>
             </div>
             <table
                 v-else
-                class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-mist-200">
+                class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-zinc-200">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-zinc-950/60 text-xs font-semibold text-mist-400 uppercase backdrop-blur-sm">
+                    class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/60 text-xs font-semibold text-zinc-400 uppercase backdrop-blur-sm">
                     <tr class="h-12">
                         <th class="w-28 px-4 py-2.5">Date</th>
                         <th class="w-40 px-4 py-2.5">Category</th>
@@ -305,12 +305,12 @@ function handleCloseModal(): void {
                         <th class="w-24 px-4 py-2.5 text-center">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-mist-800/60">
+                <tbody class="divide-y divide-zinc-800">
                     <tr
                         v-for="item in currentList"
                         :key="item.id"
                         class="group hover:bg-zinc-800/50">
-                        <td class="px-4 py-2.5 font-mono text-xs text-mist-400">
+                        <td class="px-4 py-2.5 font-mono text-xs text-zinc-400">
                             {{
                                 formatDate(item.date, {
                                     relativeDay: true,
@@ -322,7 +322,7 @@ function handleCloseModal(): void {
                         <td class="px-4 py-2.5 font-medium">
                             {{ item.category }}
                         </td>
-                        <td class="truncate px-4 py-2.5 text-mist-400">
+                        <td class="truncate px-4 py-2.5 text-zinc-400">
                             <div class="inline-flex items-center gap-1.5">
                                 <span
                                     v-if="'goldWeightGrams' in item && item.goldWeightGrams"
@@ -354,7 +354,7 @@ function handleCloseModal(): void {
                                         <PenSquare />
                                     </template>
                                 </AppButton>
-                                <span class="text-mist-700">|</span>
+                                <span class="text-zinc-700">|</span>
                                 <AppButton
                                     variant="icon"
                                     color="rose"

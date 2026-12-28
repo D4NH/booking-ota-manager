@@ -296,13 +296,13 @@ async function handleSave(): Promise<void> {
 
 <template>
     <div
-        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-mist-800 bg-zinc-900 shadow-md lg:flex-row">
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md lg:flex-row">
         <div
             class="min-h-0 min-w-0 flex-1 overflow-auto"
             :class="{ 'hidden lg:block': selectedBooking }">
-            <table class="w-full text-left text-sm text-mist-300">
+            <table class="w-full text-left text-sm text-zinc-300">
                 <thead
-                    class="sticky top-0 z-10 border-b border-mist-800 bg-zinc-950/75 text-xs font-semibold text-mist-400 uppercase backdrop-blur-md">
+                    class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/75 text-xs font-semibold text-zinc-400 uppercase backdrop-blur-md">
                     <tr class="h-12">
                         <th class="w-36 px-4 py-2.5">Listing</th>
                         <th class="px-4 py-2.5">Guest</th>
@@ -316,12 +316,12 @@ async function handleSave(): Promise<void> {
                     :key="group.key">
                     <tbody
                         :data-month-key="group.key"
-                        class="scroll-mt-10 border-t border-b border-mist-800 bg-zinc-950/40">
+                        class="scroll-mt-10 border-t border-b border-zinc-800 bg-zinc-950/40">
                         <tr>
                             <td colspan="5">
                                 <button
                                     type="button"
-                                    class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 font-semibold text-mist-200 hover:bg-zinc-800/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-lime-500"
+                                    class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 font-semibold text-zinc-200 hover:bg-zinc-800/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-lime-500"
                                     @click="toggleMonth(group.key)">
                                     <span class="flex items-center gap-2">
                                         <component
@@ -330,7 +330,7 @@ async function handleSave(): Promise<void> {
                                                     ? ChevronRight
                                                     : ChevronDown
                                             "
-                                            class="text-mist-400" />
+                                            class="text-zinc-400" />
                                         {{ group.label }}
                                         <span
                                             v-if="group.key === currentMonthKey"
@@ -339,7 +339,7 @@ async function handleSave(): Promise<void> {
                                         </span>
                                     </span>
                                     <span
-                                        class="rounded-md bg-zinc-800 px-2.5 py-0.5 text-xs font-normal text-mist-400">
+                                        class="rounded-md bg-zinc-800 px-2.5 py-0.5 text-xs font-normal text-zinc-400">
                                         {{ group.count }}
                                     </span>
                                 </button>
@@ -349,7 +349,7 @@ async function handleSave(): Promise<void> {
 
                     <tbody
                         v-show="!collapsedSet.has(group.key)"
-                        class="divide-y divide-mist-800/60">
+                        class="divide-y divide-zinc-800">
                         <tr
                             v-for="b in group.bookings"
                             :key="getBookingKey(b)"
@@ -364,7 +364,7 @@ async function handleSave(): Promise<void> {
                             @click="selectBooking(b)">
                             <td class="px-4 py-0">
                                 <div class="flex flex-col justify-center gap-1">
-                                    <span class="ml-1 leading-none text-mist-200">
+                                    <span class="ml-1 leading-none text-zinc-200">
                                         {{ b.listing }}
                                     </span>
                                     <div
@@ -391,19 +391,19 @@ async function handleSave(): Promise<void> {
                                     </span>
                                     <span
                                         v-if="!b.bookingId.includes('UNAVAILABLE')"
-                                        class="font-mono text-xs leading-none text-mist-400">
+                                        class="font-mono text-xs leading-none text-zinc-400">
                                         {{ b.bookingId }}
                                     </span>
                                     <span
                                         v-if="b.bookingId.includes('UNAVAILABLE') && b.notes"
-                                        class="font-mono text-xs leading-none text-mist-400">
+                                        class="font-mono text-xs leading-none text-zinc-400">
                                         {{ b.notes }}
                                     </span>
                                 </div>
                             </td>
                             <td class="px-4 py-0">
                                 <div
-                                    class="flex items-center justify-center font-mono text-[13px] leading-none font-medium whitespace-nowrap text-mist-300">
+                                    class="flex items-center justify-center font-mono text-[13px] leading-none font-medium whitespace-nowrap text-zinc-300">
                                     {{
                                         formatDate(b.checkIn, {
                                             shortWeekday: true,
@@ -420,7 +420,7 @@ async function handleSave(): Promise<void> {
                                 </div>
                             </td>
                             <td class="px-4 py-0 text-center">
-                                <span class="font-mono leading-none text-mist-300">
+                                <span class="font-mono leading-none text-zinc-300">
                                     {{ b.nights }}
                                 </span>
                             </td>
@@ -440,13 +440,13 @@ async function handleSave(): Promise<void> {
                                         v-if="b.payout !== 0"
                                         class="pointer-events-none absolute top-1 bottom-full -left-50 z-30 mb-1.5 w-48 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                         <div
-                                            class="rounded-md border border-mist-800 bg-zinc-900 p-2.5 text-xs shadow-md">
+                                            class="rounded-md border border-white/10 bg-zinc-900 p-2.5 text-xs shadow-md">
                                             <div
                                                 class="flex items-center justify-between font-mono">
-                                                <span class="font-medium text-mist-400">
+                                                <span class="font-medium text-zinc-400">
                                                     Payout 15%
                                                 </span>
-                                                <span class="font-semibold text-mist-200">
+                                                <span class="font-semibold text-zinc-200">
                                                     {{ formatIDR(calculateOwnerPayout(b.payout)) }}
                                                 </span>
                                             </div>
@@ -469,7 +469,7 @@ async function handleSave(): Promise<void> {
             leave-to-class="translate-x-full opacity-0">
             <aside
                 v-if="selectedBooking"
-                class="flex min-h-0 w-full shrink-0 flex-col bg-zinc-950/35 lg:w-96 lg:border-l lg:border-mist-800 xl:w-105">
+                class="flex min-h-0 w-full shrink-0 flex-col bg-zinc-950/35 lg:w-96 lg:border-l lg:border-white/10 xl:w-105">
                 <div class="flex shrink-0 items-center justify-between truncate px-4 py-2.5">
                     <div class="flex h-8 items-center gap-2 truncate">
                         <RouterLink
@@ -482,19 +482,19 @@ async function handleSave(): Promise<void> {
                             {{ selectedBooking.propertyId }}
                         </RouterLink>
 
-                        <span class="truncate pr-2 font-mono text-xs text-mist-400">
+                        <span class="truncate pr-2 font-mono text-xs text-zinc-400">
                             {{ selectedBooking.bookingId }}
                         </span>
                     </div>
 
                     <div class="flex items-center gap-1">
-                        <span class="mr-2 font-mono text-[11px] whitespace-nowrap text-mist-500">
+                        <span class="mr-2 font-mono text-[11px] whitespace-nowrap text-zinc-500">
                             {{ selectedIndex + 1 }} of {{ flatBookings.length }}
                         </span>
                         <button
                             type="button"
                             :disabled="!hasPrev"
-                            class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100 disabled:cursor-default disabled:opacity-30"
+                            class="cursor-pointer rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-default disabled:opacity-30"
                             title="Previous booking"
                             @click="stepSelection(-1)">
                             <ChevronUp />
@@ -502,14 +502,14 @@ async function handleSave(): Promise<void> {
                         <button
                             type="button"
                             :disabled="!hasNext"
-                            class="cursor-pointer rounded p-1 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100 disabled:cursor-default disabled:opacity-30"
+                            class="cursor-pointer rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-default disabled:opacity-30"
                             title="Next booking"
                             @click="stepSelection(1)">
                             <ChevronDown />
                         </button>
                         <button
                             type="button"
-                            class="ml-1 cursor-pointer rounded p-1 text-mist-400 transition hover:bg-zinc-800 hover:text-mist-100"
+                            class="ml-1 cursor-pointer rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                             title="Close details"
                             @click="clearSelection">
                             <X />
@@ -520,7 +520,7 @@ async function handleSave(): Promise<void> {
                 <form
                     class="flex min-h-0 flex-1 flex-col"
                     @submit.prevent="handleSave">
-                    <div class="min-h-0 flex-1 space-y-4 p-4 text-xs">
+                    <div class="min-h-0 flex-1 space-y-6 p-4 text-xs">
                         <div
                             v-if="validationError"
                             class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -608,10 +608,10 @@ async function handleSave(): Promise<void> {
                                 v-model="editForm.notes"
                                 rows="4"
                                 placeholder=" "
-                                class="peer w-full resize-y rounded-md border border-mist-800 bg-zinc-950/50 px-3 py-2 text-xs leading-relaxed text-mist-200 shadow-md transition-all outline-none hover:border-mist-700 focus:border-lime-300 focus:ring-2 focus:ring-mist-900 focus:ring-offset-2 focus:ring-offset-mist-900" />
+                                class="peer w-full resize-y rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs leading-relaxed text-zinc-200 shadow-md transition-all outline-none hover:border-white/20 focus:border-lime-300 focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 focus:ring-offset-zinc-900" />
                             <label
                                 for="detailNotes"
-                                class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-mist-400 transition-all duration-150 peer-placeholder-shown:top-2 peer-placeholder-shown:left-2 peer-placeholder-shown:translate-y-0 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-mist-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:-translate-y-1/2 peer-focus:bg-zinc-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300">
+                                class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400 transition-all duration-150 peer-placeholder-shown:top-2 peer-placeholder-shown:left-2 peer-placeholder-shown:translate-y-0 peer-placeholder-shown:bg-transparent peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-zinc-500 peer-focus:top-0 peer-focus:left-2.5 peer-focus:-translate-y-1/2 peer-focus:bg-zinc-900 peer-focus:text-xs peer-focus:font-medium peer-focus:text-lime-300">
                                 Notes
                             </label>
                         </div>
@@ -643,7 +643,7 @@ async function handleSave(): Promise<void> {
                                     v-if="isSaving"
                                     #icon>
                                     <span
-                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-mist-900 border-t-transparent" />
+                                        class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent" />
                                 </template>
                             </AppButton>
                         </div>

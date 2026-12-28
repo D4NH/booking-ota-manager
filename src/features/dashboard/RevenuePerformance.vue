@@ -135,11 +135,11 @@ function getBarHeightPct(amount: number): number {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col rounded-md border border-mist-800 bg-zinc-900 p-4 pb-8 shadow-md"
+            class="flex min-h-0 flex-1 flex-col rounded-md border border-white/10 bg-zinc-900 p-4 pb-8 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex flex-col space-y-1">
-                    <span class="text-xs font-semibold tracking-wider text-mist-400 uppercase">
+                    <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         {{ summaryStats.highlightedMonthLabel }}
                     </span>
                     <div class="text-md font-mono font-semibold">
@@ -149,7 +149,7 @@ function getBarHeightPct(amount: number): number {
                         v-if="summaryStats.prevMonthLabel"
                         class="flex items-center gap-1 text-xs">
                         <GrowthBadge :value="summaryStats.momChange" />
-                        <span class="text-mist-500">vs {{ summaryStats.prevMonthLabel }}</span>
+                        <span class="text-zinc-500">vs {{ summaryStats.prevMonthLabel }}</span>
                     </div>
                 </div>
             </div>
@@ -161,9 +161,9 @@ function getBarHeightPct(amount: number): number {
                     <div
                         v-for="tick in yAxisTicks"
                         :key="tick.value"
-                        class="flex w-full items-center font-mono text-xs text-mist-500">
+                        class="flex w-full items-center font-mono text-xs text-zinc-500">
                         <span class="w-10 pr-2 text-right select-none">{{ tick.label }}</span>
-                        <div class="flex-1 border-b border-mist-800/40" />
+                        <div class="flex-1 border-b border-zinc-800" />
                     </div>
                 </div>
                 <!-- Bars Columns -->
@@ -176,11 +176,11 @@ function getBarHeightPct(amount: number): number {
                         <!-- Tooltip -->
                         <div
                             v-if="hoveredIndex === idx"
-                            class="pointer-events-none absolute -top-4 z-30 space-y-0.5 rounded-md border border-mist-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg">
-                            <div class="text-xs text-mist-400">
+                            class="pointer-events-none absolute -top-4 z-30 space-y-0.5 rounded-md border border-white/10 bg-zinc-950 px-2.5 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg">
+                            <div class="text-xs text-zinc-400">
                                 {{ item.monthName }} {{ item.year }}
                             </div>
-                            <div class="font-semibold text-mist-200">
+                            <div class="font-semibold text-zinc-200">
                                 {{ formatIDR(item.revenue) }}
                             </div>
                         </div>
@@ -201,7 +201,7 @@ function getBarHeightPct(amount: number): number {
                             :class="
                                 item.isHighlighted || hoveredIndex === idx
                                     ? 'font-semibold text-lime-400'
-                                    : 'text-mist-400 group-hover:text-mist-200'
+                                    : 'text-zinc-400 group-hover:text-zinc-200'
                             ">
                             {{ item.monthName }}
                         </span>
