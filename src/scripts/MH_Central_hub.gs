@@ -426,7 +426,7 @@ function processOtaEmails() {
             if (from.includes('airbnb') || /Reservation confirmed/i.test(subject)) {
                 booking = parseAirbnbEmail(subject, body, htmlBody, msgDate);
             } else if (from.includes('tiket') || /Itinerary ID/i.test(subject)) {
-                booking = parseTiketEmail(subject, body, htmlBody, msgDate);
+                booking = parseTiketEmail(subject, body, htmlBody, msgDate, msg);
             } else if (from.includes('trip.com') || /pemesanan/i.test(subject)) {
                 booking = parseTripEmail(subject, body, htmlBody, msgDate);
             } else if (
@@ -474,7 +474,6 @@ function processOtaEmails() {
 // ============================================================================
 // 5. PARSERS (DYNAMIC YEAR RESOLUTION)
 // ============================================================================
-
 function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
     try {
         const rawSubject = subject || '';
@@ -557,7 +556,7 @@ function parseBookingDotComEmail(subject, body, htmlBody, msgDate) {
     }
 }
 
-function parseTiketEmail(subject, body, htmlBody, msgDate) {
+function parseTiketEmail(subject, body, htmlBody, msgDate, msg) {
     try {
         const rawHtml = htmlBody || '';
         const textFromHtml = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
@@ -617,6 +616,27 @@ function parseTiketEmail(subject, body, htmlBody, msgDate) {
         );
         if (payoutMatch) payout = parseCurrencyNumber(payoutMatch[1]);
 
+        let notes = 'Imported from Tiket.com Email';
+
+        if (payout === 0 && msg) {
+            const pdfText = extractTextFromPdfAttachments(msg).replace(/[ \t]+/g, ' ');
+            if (pdfText) {
+                const pdfPayoutMatch =
+                    pdfText.match(
+                        /(?:Total\s*(?:Nett?o?|Payout|Amount|Pembayaran|Transfer)|Net\s*(?:Amount|Rate|Total|Payout)|Harga\s*Bersih|Grand\s*Total)[\s\S]{0,40}?(?:IDR|Rp\.?)\s*([0-9.,]+)/i
+                    ) || pdfText.match(/(?:IDR|Rp\.?)\s*([0-9.]+)/i);
+
+                if (pdfPayoutMatch && pdfPayoutMatch[1]) {
+                    payout = parseCurrencyNumber(pdfPayoutMatch[1]);
+                    notes = 'Imported from Tiket.com PDF';
+                }
+            }
+        }
+
+        if (payout === 0) {
+            notes = 'Tiket: Check attached voucher for payout';
+        }
+
         const propertyId = resolvePropertyId(combined);
 
         return {
@@ -628,10 +648,7 @@ function parseTiketEmail(subject, body, htmlBody, msgDate) {
             checkOut,
             nights: calculateNights(checkIn, checkOut),
             payout,
-            notes:
-                payout === 0
-                    ? 'Tiket: Check attached voucher for payout'
-                    : 'Imported from Tiket.com Email',
+            notes,
         };
     } catch (e) {
         return null;
@@ -1599,4 +1616,79 @@ function install5MinuteTrigger() {
     ScriptApp.newTrigger('processOtaEmails').timeBased().everyMinutes(5).create();
 
     console.log('Master 5-minute trigger installed.');
+}
+
+function extractTextFromPdfAttachments(msg) {
+    if (!msg || typeof msg.getAttachments !== 'function') return '';
+    if (typeof Drive === 'undefined' || !Drive.Files || typeof Drive.Files.create !== 'function') {
+        console.warn('Drive API v3 service is not enabled — skipping PDF extraction.');
+        return '';
+    }
+
+    const attachments = msg.getAttachments({
+        includeInlineImages: false,
+        includeAttachments: true,
+    });
+    const textChunks = [];
+
+    for (let i = 0; i < attachments.length; i++) {
+        const attachment = attachments[i];
+        const contentType = String(attachment.getContentType() || '').toLowerCase();
+        const fileName = String(attachment.getName() || '').toLowerCase();
+        const isPdf = contentType === 'application/pdf' || fileName.endsWith('.pdf');
+        if (!isPdf) continue;
+
+        let tempDocId = '';
+        try {
+            const tempFile = Drive.Files.create(
+                {
+                    name: 'TMP_TICKET_PARSE_' + Utilities.getUuid().slice(0, 8),
+                    mimeType: 'application/vnd.google-apps.document',
+                },
+                attachment.copyBlob(),
+                { fields: 'id' }
+            );
+            tempDocId = tempFile && tempFile.id ? tempFile.id : '';
+            if (!tempDocId) continue;
+
+            const docText = DocumentApp.openById(tempDocId).getBody().getText() || '';
+            if (docText.trim()) {
+                textChunks.push(docText);
+            }
+        } catch (err) {
+            console.warn(`Failed to extract text from PDF "${attachment.getName()}":`, err);
+        } finally {
+            if (tempDocId) {
+                try {
+                    Drive.Files.remove(tempDocId);
+                } catch (removeErr) {
+                    console.warn(`Failed to remove temp doc ${tempDocId}:`, removeErr);
+                }
+            }
+        }
+    }
+
+    return textChunks.join('\n');
+}
+
+function testLatestTiketPdfText() {
+    const threads = GmailApp.search('from:tiket.com has:attachment filename:pdf', 0, 1);
+    if (!threads.length) {
+        console.log('No Tiket PDF emails found.');
+        return;
+    }
+    const msgs = threads[0].getMessages();
+    const latest = msgs[msgs.length - 1];
+
+    //console.log(extractTextFromPdfAttachments(latest));
+
+    const pdfText = extractTextFromPdfAttachments(latest).replace(/[ \t]+/g, ' ');
+    if (pdfText) {
+        const pdfPayoutMatch =
+            pdfText.match(
+                /(?:Total\s*(?:Nett?o?|Payout|Amount|Pembayaran|Transfer)|Net\s*(?:Amount|Rate|Total|Payout)|Harga\s*Bersih|Grand\s*Total)[\s\S]{0,40}?(?:IDR|Rp\.?)\s*([0-9.,]+)/i
+            ) || pdfText.match(/(?:IDR|Rp\.?)\s*([0-9.]+)/i);
+
+        console.log(parseCurrencyNumber(pdfPayoutMatch[1]));
+    }
 }
