@@ -843,13 +843,37 @@ function blockCalendarDates(booking) {
     }
 }
 
-function sortPropertySheet(sheet) {
-    if (!sheet) return;
+function isSheetSorted(values) {
+    let prevIn = '';
+    let prevOut = '';
+
+    for (let i = 0; i < values.length; i++) {
+        const row = values[i];
+        const checkIn = normalizeDateStr(row[3]);
+        const checkOut = normalizeDateStr(row[4]);
+        if (!checkIn) continue;
+
+        if (prevIn && (checkIn < prevIn || (checkIn === prevIn && checkOut < prevOut))) {
+            return false;
+        }
+
+        prevIn = checkIn;
+        prevOut = checkOut;
+    }
+
+    return true;
+}
+
+function sortPropertySheet(sheet, preloadedValues) {
+    if (!sheet) return false;
     const lastRow = sheet.getLastRow();
-    if (lastRow <= 2) return;
+    if (lastRow <= 2) return false;
 
     const lastCol = Math.max(sheet.getLastColumn(), 12);
     const dataRange = sheet.getRange(2, 1, lastRow - 1, lastCol);
+    const values = preloadedValues || dataRange.getValues();
+
+    if (isSheetSorted(values)) return false;
 
     dataRange.sort([
         { column: 4, ascending: true },
@@ -857,6 +881,7 @@ function sortPropertySheet(sheet) {
     ]);
 
     console.log(`Sorted "${sheet.getName()}" chronologically by check-in date.`);
+    return true;
 }
 
 function sortAllConfiguredSheets() {
@@ -942,6 +967,7 @@ function syncManualSheetBookingsToCalendar() {
                             }
                         }
                         sheet.deleteRow(rowNumber);
+                        values.splice(i, 1);
                         console.log(`Cancelled & deleted row ${rowNumber} (${guestName})`);
                         continue;
                     }
@@ -1100,6 +1126,14 @@ function syncManualSheetBookingsToCalendar() {
                             console.warn(`Error updating event on row ${rowNumber}:`, err);
                         }
                     }
+                }
+
+                if (allCalendarEventsGenerated) {
+                    sortPropertySheet(sheet, values);
+                } else {
+                    console.log(
+                        `Skipped sorting "${sheet.getName()}": pending calendarEventId generation.`
+                    );
                 }
 
                 const allCalendarEventsGenerated = values.every(function (r) {
@@ -1425,6 +1459,7 @@ function onOpen() {
         .createMenu('Mai House Jogja')
         .addItem('Sort Bookings Chronologically', 'sortAllConfiguredSheets')
         .addItem('Sync Calendar & Door Codes', 'syncManualSheetBookingsToCalendar')
+        .addItem('Process Staging Decisions', 'processStagingDecisions')
         .addToUi();
 }
 
