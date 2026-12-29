@@ -112,8 +112,13 @@ function computeRecordDiffs<T extends object>(
 
 export function useFinanceSync() {
     const financeStore = useFinanceStore();
-    const { logSyncEvent, beginMutation, getFinanceTableSnapshot, diffFinanceSnapshots } =
-        useAppAutoSync();
+    const {
+        logSyncEvent,
+        beginMutation,
+        getFinanceTableSnapshot,
+        diffFinanceSnapshots,
+        hasActiveMutations,
+    } = useAppAutoSync();
 
     function runLoggedFinanceAction<T>(
         action: () => Promise<T>,
@@ -168,6 +173,8 @@ export function useFinanceSync() {
      */
     async function syncAllFinancialData(options: { silent?: boolean } = {}): Promise<boolean> {
         if (options.silent) {
+            if (hasActiveMutations()) return false;
+
             try {
                 await financeStore.fetchFinancialData();
                 return true;

@@ -268,10 +268,16 @@ export function useAppAutoSync() {
         () => syncHistory.value.length > 0 && !syncHistory.value[0]!.success
     );
 
+    function hasActiveMutations(): boolean {
+        return activeMutations > 0;
+    }
+    function createCommitGuard(): () => boolean {
+        const startVersion = mutationVersion;
+        return () => mutationVersion === startVersion && activeMutations === 0;
+    }
     function shouldRevalidate(): boolean {
         return isOnline.value && isEligibleToAutoSync.value;
     }
-
     function getFinanceTableSnapshot(): Record<string, TableSnapshot> {
         return {
             Property_Transactions: sumBy(financeStore.sheetPropertyFinances, (i) => i.amount),
@@ -285,7 +291,6 @@ export function useAppAutoSync() {
             Meter_Readings: sumBy(financeStore.meterReadings, (i) => i.reading),
         };
     }
-
     function diffFinanceSnapshots(
         before: Record<string, TableSnapshot>,
         after: Record<string, TableSnapshot>
@@ -324,7 +329,6 @@ export function useAppAutoSync() {
 
         return { logs, added, updated, deleted };
     }
-
     function clearSyncHistory(): void {
         syncHistory.value = [];
         lastSyncLogs.value = [];
@@ -622,5 +626,7 @@ export function useAppAutoSync() {
         beginMutation,
         getFinanceTableSnapshot,
         diffFinanceSnapshots,
+        hasActiveMutations,
+        createCommitGuard,
     };
 }
