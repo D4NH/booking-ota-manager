@@ -52,7 +52,9 @@ function handleNavigate(targetRouteName: string): void {
     router.push({ name: targetRouteName });
 }
 
-const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNetWorth.value);
+const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNetWorth.value, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>

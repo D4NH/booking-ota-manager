@@ -12,7 +12,11 @@ export interface UseAnimatedNumberOptions {
     duration?: number;
     startFromZero?: boolean;
     round?: boolean;
+    cacheKey?: string;
+    initialValue?: number;
 }
+
+const lastValueCache = new Map<string, number>();
 
 export function useAnimatedNumber(
     source: MaybeRefOrGetter<number>,
@@ -21,9 +25,21 @@ export function useAnimatedNumber(
     const duration = options.duration ?? 1500;
     const startFromZero = options.startFromZero ?? true;
     const round = options.round ?? true;
+    const cacheKey = options.cacheKey;
 
-    const displayValue = ref<number>(startFromZero ? 0 : toValue(source));
+    const initialStart = resolveInitialStart(toValue(source));
+    const displayValue = ref<number>(initialStart);
     let rafId: number | null = null;
+
+    function resolveInitialStart(target: number): number {
+        if (cacheKey && lastValueCache.has(cacheKey)) {
+            return lastValueCache.get(cacheKey)!;
+        }
+        if (options.initialValue !== undefined && Number.isFinite(options.initialValue)) {
+            return options.initialValue;
+        }
+        return startFromZero ? 0 : target;
+    }
 
     function cancelAnimation(): void {
         if (rafId !== null && typeof window !== 'undefined') {
@@ -46,6 +62,10 @@ export function useAnimatedNumber(
 
         const safeTarget = Number.isFinite(target) ? target : 0;
         const start = fromOverride !== undefined ? fromOverride : displayValue.value;
+
+        if (cacheKey) {
+            lastValueCache.set(cacheKey, safeTarget);
+        }
 
         if (
             typeof window === 'undefined' ||
@@ -77,7 +97,7 @@ export function useAnimatedNumber(
     }
 
     onMounted(() => {
-        animateTo(toValue(source), startFromZero ? 0 : undefined);
+        animateTo(toValue(source), initialStart);
     });
 
     watch(
@@ -89,6 +109,9 @@ export function useAnimatedNumber(
 
     onScopeDispose(() => {
         cancelAnimation();
+        if (cacheKey) {
+            lastValueCache.set(cacheKey, displayValue.value);
+        }
     });
 
     return displayValue;

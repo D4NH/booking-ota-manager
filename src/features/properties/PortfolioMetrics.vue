@@ -60,7 +60,9 @@ const metrics = computed<PortfolioMetricsData>(() => {
     };
 });
 
-const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue);
+const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>

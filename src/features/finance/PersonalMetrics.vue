@@ -33,7 +33,9 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
     return goldValuation + sbnPrincipal + savingsTotal;
 }
 
-const animatedInflow = useAnimatedNumber(() => metrics.value.inflow);
+const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>

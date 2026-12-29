@@ -29,7 +29,9 @@ const growthState = computed<{ className: string }>(() => {
 });
 const growthClass = computed(() => growthState.value.className);
 
-const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueAfterDraws);
+const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueAfterDraws, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>

@@ -91,7 +91,9 @@ function handleEditProperty(): void {
     modalStore.openPropertyModal({ property: selectedProperty.value });
 }
 
-const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
+const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>

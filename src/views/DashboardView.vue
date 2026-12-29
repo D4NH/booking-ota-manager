@@ -53,7 +53,9 @@ function handleEditBooking(booking: Booking): void {
     modalStore.openBookingModal({ booking });
 }
 
-const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value);
+const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
+    cacheKey: 'revenue',
+});
 </script>
 
 <template>
