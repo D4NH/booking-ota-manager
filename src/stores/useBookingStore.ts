@@ -1,16 +1,12 @@
 import { shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/db';
-import {
-    getPropertyConfig,
-    getPropertySpreadsheetId,
-    shouldSyncCalendarForYear,
-} from '@/config/properties';
+import { getPropertyConfig, getPropertySpreadsheetId } from '@/config/properties';
 import type { Booking, BookingChannel, BookingPayload, BookingStatus } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
 import type { SyncLogEntry, SyncResult, BookingChangeDiff } from '@/types/sync';
 import { normalizeBookingId } from '@/utils/booking';
-import { calculateNights } from '@/utils/date';
+import { calculateNights, getCurrentYear } from '@/utils/date';
 import { calculateOwnerPayout } from '@/utils/finance';
 import {
     generateRandomDoorCode,
@@ -37,6 +33,12 @@ const STATUS_MAP: Record<string, BookingStatus> = {
     'no show': 'No show',
     unavailable: 'Unavailable',
 };
+
+function shouldSyncCalendarForYear(year: number | string | undefined): boolean {
+    const targetYear = Number(year) || getCurrentYear();
+
+    return targetYear >= getCurrentYear();
+}
 
 export const useBookingStore = defineStore('booking', () => {
     const formatSheetRow = (

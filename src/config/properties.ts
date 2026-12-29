@@ -67,12 +67,7 @@ export function getPropertySpreadsheetId(
 
     return sheetIdForYear || config.spreadsheetId || '';
 }
-export function shouldSyncCalendarForYear(year: number | string | undefined): boolean {
-    const currentYear = new Date().getFullYear();
-    const targetYear = Number(year) || currentYear;
 
-    return targetYear >= currentYear;
-}
 export const PROPERTY_THEMES: Record<PropertyId, string> = {
     wonosari: 'text-sky-300 bg-sky-500/15',
     piyungan: 'text-emerald-300 bg-emerald-500/15 ',
@@ -86,7 +81,8 @@ export const PROPERTY_DOT_COLORS: Record<PropertyId, string> = {
     nusadua: 'bg-fuchsia-400',
 };
 export const PROPERTY_BASE_CLASS =
-    'inline-flex items-center justify-center rounded-sm px-1.5 pt-1 pb-1.5 text-[11px] font-medium leading-none text-nowrap capitalize translate-y-[1px]';
+    'inline-flex items-center gap-1.5 rounded-sm px-1.5 pt-1 pb-1.5 text-[11px] leading-none font-medium text-nowrap capitalize';
+
 export const getPropertyStyle = (id: PropertyId | string, isDot?: boolean): string => {
     const statusColors = PROPERTY_THEMES[id as PropertyId] || PROPERTY_THEMES.piyungan;
     const dotColor = PROPERTY_DOT_COLORS[id as PropertyId] || PROPERTY_DOT_COLORS.piyungan;

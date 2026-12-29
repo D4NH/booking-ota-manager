@@ -107,7 +107,6 @@ const displaySections = computed<MonthSection[]>(() => {
                                     </span>
                                     <span
                                         v-if="showProperty"
-                                        class="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium capitalize"
                                         :class="getPropertyStyle(b.propertyId)">
                                         {{ b.propertyId }}
                                     </span>

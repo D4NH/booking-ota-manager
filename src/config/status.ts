@@ -11,7 +11,7 @@ import {
 } from '@lucide/vue';
 import type { BookingStatus } from '@/types/booking';
 
-export interface StatusMeta {
+export interface IconConfig {
     icon: Component;
     iconClass: string;
     badgeClass: string;
@@ -83,10 +83,7 @@ export const CALENDAR_EVENT_STYLES: Record<string, { base: string; hover: string
     },
 };
 
-export const STATUS_BASE_CLASS =
-    'inline-flex items-center justify-center rounded-sm border-zinc-900 border-b-2 px-1.5 pt-1 pb-1.5 text-[11px] font-medium leading-none text-nowrap capitalize translate-y-[1px]';
-
-export function getStatusMeta(status: string): StatusMeta {
+export function getStatusIcon(status: string): IconConfig {
     const key = status as BookingStatus;
     const iconMeta = STATUS_ICON_META[key] ?? STATUS_ICON_META.Booked;
     const badgeClass = STATUS_STYLES[key] ?? STATUS_STYLES.Booked;
@@ -102,9 +99,6 @@ export function getStatusStyle(status: string, isCalendar = false, isHovered = f
     const calendarStyle = CALENDAR_EVENT_STYLES[status] ?? DEFAULT_CALENDAR_STYLE;
     const statusColors = STATUS_STYLES[status as BookingStatus] ?? STATUS_STYLES.Booked;
 
-    if (!isCalendar) {
-        return `${STATUS_BASE_CLASS} ${statusColors}`;
-    }
-
+    if (!isCalendar) return statusColors;
     return isHovered ? calendarStyle.hover : calendarStyle.base;
 }
