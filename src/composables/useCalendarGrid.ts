@@ -154,25 +154,19 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
         const dayOfWeek = dayIndex % 7;
         const isCheckIn = b.checkIn === dateStr;
         const lastNight = getOffsetDate(b.checkOut, -1);
-        const isLastNight = lastNight === dateStr;
-        const isSingleNight = b.nights === 1 || (isCheckIn && isLastNight);
+        const isLastNight = lastNight === dateStr || (isCheckIn && b.nights === 1);
 
-        if (isSingleNight) return 'rounded-sm mx-0 border';
+        const leftEdge = isCheckIn
+            ? 'rounded-l-sm ml-0 border-l'
+            : 'rounded-l-none -ml-2 border-l-0 pl-3';
 
-        const classes: string[] = ['border-y'];
-        if (isCheckIn || dayOfWeek === 0) {
-            classes.push('rounded-l-sm ml-0 border-l');
-        } else {
-            classes.push('rounded-l-none -ml-2 border-l-0 pl-3');
-        }
+        const rightEdge = isLastNight
+            ? dayOfWeek === 6
+                ? 'rounded-r-sm -mr-2 border-r'
+                : 'rounded-r-sm -mr-3.5 border-r'
+            : 'rounded-r-none -mr-2 border-r-0';
 
-        if (isLastNight || dayOfWeek === 6) {
-            classes.push('rounded-r-sm mr-0 border-r');
-        } else {
-            classes.push('rounded-r-none -mr-2 border-r-0');
-        }
-
-        return classes.join(' ');
+        return `border-y ${leftEdge} ${rightEdge}`;
     }
     function prevMonth(): void {
         const prev = getPreviousMonth(parseISODate(`${selectedCycle.value}-01`));

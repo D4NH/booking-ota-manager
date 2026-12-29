@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
-import { MONTH_NAMES } from '@/config/constants';
+import { DAYS_OF_WEEK, MONTH_NAMES } from '@/config/constants';
 import { getPropertyStyle } from '@/config/properties';
 import { getStatusStyle } from '@/config/status';
 import { useCalendarGrid } from '@/composables/useCalendarGrid';
@@ -21,8 +21,7 @@ const route = useRoute();
 const modalStore = useModalStore();
 
 const selectedProperty = ref<PropertyId | 'all'>((route.params.id as PropertyId) || 'all');
-const selectedCheckInDate = ref<string>('');
-const hoveredBookingId = ref<string | number | null>(null);
+const hoveredBookingId = ref<string | null>(null);
 
 const { unitBookings } = usePropertyDetails(selectedProperty, {
     includeUnavailable: true,
@@ -50,6 +49,21 @@ watch(
     }
 );
 
+function getBookingKey(booking: Booking): string {
+    return booking.id || booking.bookingId;
+}
+function isFirstVisibleBlock(booking: Booking, dateStr: string, dayIndex: number): boolean {
+    return booking.checkIn === dateStr || dayIndex === 0 || booking.nights === 1;
+}
+function isWeekContinuationBlock(booking: Booking, dateStr: string, dayIndex: number): boolean {
+    return dayIndex > 0 && dayIndex % 7 === 0 && booking.checkIn !== dateStr;
+}
+function getPopoverPositionClass(dayIndex: number): string {
+    const col = dayIndex % 7;
+    const vertical = dayIndex < 7 ? 'top-full mt-1.5' : 'bottom-full mb-1.5';
+    const horizontal = col === 0 ? 'left-0' : col === 6 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+    return `${vertical} ${horizontal}`;
+}
 function handleMonthChange(e: Event): void {
     setMonth(Number((e.target as HTMLSelectElement).value));
 }
@@ -60,9 +74,8 @@ function handleAddBooking(): void {
     modalStore.openBookingModal({ propertyId: selectedProperty.value });
 }
 function handleCellClick(day: CalendarDay): void {
-    selectedCheckInDate.value = day.dateStr;
     modalStore.openBookingModal({
-        checkInDate: selectedCheckInDate.value,
+        checkInDate: day.dateStr,
         propertyId: selectedProperty.value,
     });
 }
@@ -81,12 +94,12 @@ function handleBookingClick(booking: Booking, event: Event): void {
             <PropertySelector v-model="selectedProperty" />
         </PageTitle>
 
-        <!-- Month Navigation Controls -->
         <div
             class="flex shrink-0 items-center justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div class="flex items-center gap-2">
                 <button
                     type="button"
+                    :disabled="isCurrentMonth"
                     class="rounded-md border border-white/10 bg-zinc-800 px-3 py-2 text-xs text-zinc-300 shadow-sm transition-colors"
                     :class="[
                         isCurrentMonth
@@ -117,7 +130,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
                     @change="handleMonthChange">
                     <option
                         v-for="(name, index) in MONTH_NAMES"
-                        :key="index"
+                        :key="name"
                         :value="index"
                         class="bg-zinc-900">
                         {{ name }}
@@ -148,42 +161,38 @@ function handleBookingClick(booking: Booking, event: Event): void {
 
         <div
             class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md">
-            <!-- Weekday Header -->
             <div
                 class="grid shrink-0 grid-cols-7 border-b border-white/10 bg-zinc-950/50 text-center text-xs font-semibold text-zinc-400 uppercase">
-                <div class="px-4 py-2.5">Mon</div>
-                <div class="px-4 py-2.5">Tue</div>
-                <div class="px-4 py-2.5">Wed</div>
-                <div class="px-4 py-2.5">Thu</div>
-                <div class="px-4 py-2.5">Fri</div>
-                <div class="px-4 py-2.5">Sat</div>
-                <div class="px-4 py-2.5">Sun</div>
+                <div
+                    v-for="weekday in DAYS_OF_WEEK"
+                    :key="weekday"
+                    class="px-4 py-2.5">
+                    {{ weekday }}
+                </div>
             </div>
 
-            <!-- Cells Canvas -->
             <div
-                class="grid min-h-0 flex-1 grid-cols-7 divide-x divide-y divide-zinc-800 overflow-hidden bg-zinc-900">
+                class="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 divide-x divide-y divide-zinc-800 overflow-hidden bg-zinc-900">
                 <div
                     v-for="(day, dayIndex) in calendarDays"
                     :key="day.dateStr"
                     :class="[
-                        'flex min-h-28 cursor-pointer flex-col justify-between p-2 transition hover:bg-zinc-800/40',
+                        'flex min-h-0 cursor-pointer flex-col justify-between p-2 transition hover:bg-zinc-800/40',
                         !day.isCurrentMonth ? 'bg-zinc-950/40 opacity-40' : '',
                         day.isToday ? 'bg-lime-500/5 ring-1 ring-lime-500/30 ring-inset' : '',
                     ]"
                     @click="handleCellClick(day)">
-                    <!-- Date Header -->
                     <div class="mb-1 flex items-center justify-between">
                         <span
                             class="flex h-6 w-6 items-center justify-center rounded-md font-mono text-xs font-bold">
                             {{ day.dayNumber }}
                         </span>
                     </div>
-                    <!-- Event -->
+
                     <div class="flex flex-1 flex-col justify-start space-y-1.5">
                         <div
                             v-for="b in getStaysForDate(day.dateStr)"
-                            :key="'stay-' + (b.id || b.bookingId)"
+                            :key="'stay-' + getBookingKey(b)"
                             class="group relative z-10 hover:z-50">
                             <div
                                 class="flex h-13 cursor-pointer flex-col justify-center px-2 py-1.5 shadow-sm transition"
@@ -192,49 +201,41 @@ function handleBookingClick(booking: Booking, event: Event): void {
                                     getStatusStyle(
                                         b.status,
                                         true,
-                                        hoveredBookingId === (b.id || b.bookingId)
+                                        hoveredBookingId === getBookingKey(b)
                                     ),
                                 ]"
-                                @mouseenter="hoveredBookingId = b.id || b.bookingId"
+                                @mouseenter="hoveredBookingId = getBookingKey(b)"
                                 @mouseleave="hoveredBookingId = null"
                                 @click="handleBookingClick(b, $event)">
-                                <div class="flex min-w-0 items-center justify-between">
-                                    <div class="truncate text-xs font-semibold">
-                                        {{ b.guestName }}
+                                <template v-if="isFirstVisibleBlock(b, day.dateStr, dayIndex)">
+                                    <div class="flex min-w-0 items-center justify-between gap-1.5">
+                                        <div class="truncate text-xs font-semibold">
+                                            {{ b.guestName }}
+                                        </div>
+                                        <div
+                                            v-if="
+                                                b.status !== 'Unavailable' &&
+                                                selectedProperty === 'all'
+                                            "
+                                            class="h-4 shrink-0"
+                                            :class="getPropertyStyle(b.propertyId)">
+                                            {{ b.propertyId }}
+                                        </div>
                                     </div>
-                                    <div
-                                        v-if="
-                                            (b.checkIn === day.dateStr ||
-                                                dayIndex % 7 === 0 ||
-                                                b.nights === 1) &&
-                                            b.status !== 'Unavailable' &&
-                                            selectedProperty === 'all'
-                                        "
-                                        class="h-4"
-                                        :class="getPropertyStyle(b.propertyId)">
-                                        {{ b.propertyId }}
+                                    <div class="mt-1 truncate text-[10px] text-zinc-400">
+                                        {{ b.listing }}
                                     </div>
-                                </div>
+                                </template>
                                 <div
-                                    v-if="
-                                        b.checkIn === day.dateStr ||
-                                        dayIndex % 7 === 0 ||
-                                        b.nights === 1
-                                    "
-                                    class="mt-1 truncate text-[10px] text-zinc-400">
-                                    {{ b.listing }}
-                                </div>
-                                <!-- Continuation Strip -->
-                                <div
-                                    v-else-if="b.nights > 1"
-                                    class="mt-1 text-[8px] text-zinc-400">
-                                    &bull;&bull;&bull;
+                                    v-else-if="isWeekContinuationBlock(b, day.dateStr, dayIndex)"
+                                    class="truncate text-xs font-medium text-zinc-400">
+                                    <span class="mr-1 opacity-60">↳</span>{{ b.guestName }}
                                 </div>
                             </div>
 
-                            <!-- Hover Details Popover -->
                             <div
-                                class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 w-52 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                                class="pointer-events-none absolute z-50 w-52 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100"
+                                :class="getPopoverPositionClass(dayIndex)">
                                 <div
                                     class="rounded-md border border-white/10 bg-zinc-950/70 p-2.5 text-xs shadow-md backdrop-blur-xs">
                                     <div>
