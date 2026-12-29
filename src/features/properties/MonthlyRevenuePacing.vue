@@ -122,8 +122,9 @@ const projectedRevenue = computed(() => {
 
             <!-- Financial Run-Rate Grid -->
             <div
-                class="grid grid-cols-2 gap-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center text-xs">
-                <div class="flex flex-col items-center justify-center space-y-0.5 p-2.5">
+                class="grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center text-xs">
+                <div
+                    class="flex flex-col items-center justify-center space-y-0.5 p-2.5 first:pl-0 last:pr-0">
                     <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Gap to Target
                     </span>
@@ -132,7 +133,8 @@ const projectedRevenue = computed(() => {
                     </span>
                 </div>
 
-                <div class="flex flex-col items-center justify-center space-y-0.5 p-2.5">
+                <div
+                    class="flex flex-col items-center justify-center space-y-0.5 p-2.5 first:pl-0 last:pr-0">
                     <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Needed Rate ({{ daysRemaining }}d left)
                     </span>

@@ -57,7 +57,7 @@ const chartPlotHeight = SVG_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
 const financeStore = useFinanceStore();
 const { personalFinances, sharedFinances, selectedMonth } = storeToRefs(financeStore);
 
-const activeView = ref<'6M' | 'YTD'>('6M');
+const activeView = ref<'6M' | 'YTD'>('YTD');
 const hoveredIndex = ref<number | null>(null);
 
 const activeYear = computed<string>(() => selectedMonth.value.slice(0, 4));

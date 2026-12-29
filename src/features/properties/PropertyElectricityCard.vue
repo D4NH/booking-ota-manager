@@ -749,7 +749,10 @@ function setActiveView(view: '6M' | 'YTD'): void {
                 v-if="filteredLogRows.length === 0"
                 class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
-                <p>No matching PLN readings or top-ups for {{ propertyId }}.</p>
+                <p>
+                    No matching PLN readings or top-ups for
+                    <span class="capitalize">{{ propertyId }}</span>
+                </p>
             </div>
             <table
                 v-else

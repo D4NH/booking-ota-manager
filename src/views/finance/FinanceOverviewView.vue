@@ -176,8 +176,8 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                 </CardTitle>
                 <div
                     class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1 border-r border-white/10 pr-2">
+                    <div class="grid grid-cols-2 divide-x divide-zinc-800">
+                        <div class="space-y-1 px-4 first:pl-0 last:pr-0">
                             <span
                                 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                                 Villa Net Profit
@@ -189,7 +189,7 @@ const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNet
                                 Gross: {{ formatIDR(propertyMetrics.revenue) }}
                             </span>
                         </div>
-                        <div class="space-y-1 pl-2">
+                        <div class="space-y-1 px-4 first:pl-0 last:pr-0">
                             <span
                                 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                                 Household Outflows

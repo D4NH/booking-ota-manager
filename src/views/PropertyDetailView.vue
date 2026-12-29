@@ -273,7 +273,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                     <!-- Editable Lockbox PIN & Wi-Fi Access -->
                     <div
                         class="grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center">
-                        <div class="px-1">
+                        <div class="px-1 first:pl-0 last:pr-0">
                             <span
                                 class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                                 <Key />
@@ -283,7 +283,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                                 {{ activeDoorCode }}
                             </p>
                         </div>
-                        <div class="px-1">
+                        <div class="px-1 first:pl-0 last:pr-0">
                             <span
                                 class="inline-flex gap-1.5 text-center text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                                 <Wifi />
