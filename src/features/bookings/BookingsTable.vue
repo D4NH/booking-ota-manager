@@ -563,7 +563,7 @@ async function handleSave(): Promise<void> {
                                         Door Code
                                     </span>
                                     <div
-                                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
+                                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 px-2.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                                         <span
                                             class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center">
                                             <KeyRound class="text-zinc-500" />
@@ -580,13 +580,7 @@ async function handleSave(): Promise<void> {
                                     input-label="Payout"
                                     type="number"
                                     min="0"
-                                    placeholder="0"
-                                    :disabled="
-                                        hasOwnerPayoutForBooking(
-                                            financeStore.sheetPropertyFinances,
-                                            selectedBooking.bookingId
-                                        )
-                                    ">
+                                    placeholder="100.000">
                                     <template #icon>
                                         <Coins />
                                     </template>

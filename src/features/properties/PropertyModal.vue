@@ -278,7 +278,7 @@ function handleSubmit(): void {
                 </TextInput>
                 <div class="group relative w-full">
                     <div
-                        class="flex h-10 w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-950/50 px-1.5 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-zinc-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-zinc-900 hover:border-white/20 group-focus-within:hover:border-lime-300">
+                        class="flex h-9 w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-950/50 px-1.5 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-zinc-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-zinc-900 hover:border-white/20 group-focus-within:hover:border-lime-300">
                         <input
                             v-model="form.color"
                             type="color"

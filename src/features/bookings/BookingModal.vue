@@ -235,11 +235,11 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1.5 text-sm font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-sm font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
-                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
+                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -263,13 +263,12 @@ function handleSubmit(): void {
                         input-label="Payout"
                         type="number"
                         :min="isUnavailable ? 0 : 1"
-                        placeholder="1000000"
-                        :disabled="hasExistingPayout"
+                        placeholder="100.000"
                         :required="!isUnavailable">
                         <template #icon>
                             <Coins />
                         </template>
-                        <template #extra>
+                        <template #suffix>
                             <span
                                 v-if="hasExistingPayout"
                                 class="rounded-xs bg-emerald-400/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">

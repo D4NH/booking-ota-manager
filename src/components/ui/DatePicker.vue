@@ -393,12 +393,12 @@ function handleClickOutside(event: MouseEvent): void {
         <button
             ref="triggerButtonRef"
             type="button"
-            class="peer flex w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 text-left font-mono text-[13px] transition-colors duration-150 outline-none"
+            class="peer flex h-9 w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 pt-0.5 text-left font-mono text-[12.5px] transition-colors duration-150 outline-none"
             :class="[
                 mode === 'month'
-                    ? 'h-10 justify-center text-zinc-200 hover:text-lime-400 focus:text-lime-300'
+                    ? 'justify-center text-zinc-200 hover:text-lime-400 focus:text-lime-300'
                     : [
-                          'h-10 justify-between border shadow-md',
+                          'justify-between border shadow-md',
                           isOpen
                               ? 'border-lime-300 hover:border-lime-300'
                               : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
@@ -419,11 +419,11 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length && mode !== 'month'"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-sm font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
                     ? '-translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
-                    : 'translate-y-[calc(20px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
+                    : 'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
                 isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
             ]">
             {{ inputLabel }}

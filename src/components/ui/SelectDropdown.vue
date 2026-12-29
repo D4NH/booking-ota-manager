@@ -125,7 +125,7 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="peer flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 text-left text-sm shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:opacity-50"
+            class="peer flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 pt-0.5 text-left text-[12.5px] shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:opacity-50"
             :class="[
                 isOpen
                     ? 'border-lime-300 hover:border-lime-300'
@@ -161,12 +161,12 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-sm font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
                     ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
                     : [
-                          'translate-y-[calc(20px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
+                          'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
                           slots.icon ? 'translate-x-5.5' : 'translate-x-0',
                       ],
                 isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
