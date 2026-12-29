@@ -118,6 +118,7 @@ export function useFinanceSync() {
         getFinanceTableSnapshot,
         diffFinanceSnapshots,
         hasActiveMutations,
+        createCommitGuard,
     } = useAppAutoSync();
 
     function runLoggedFinanceAction<T>(
@@ -176,7 +177,7 @@ export function useFinanceSync() {
             if (hasActiveMutations()) return false;
 
             try {
-                await financeStore.fetchFinancialData();
+                await financeStore.fetchFinancialData({ shouldCommit: createCommitGuard() });
                 return true;
             } catch (err: unknown) {
                 console.error('Silent finance sync failed:', err);
@@ -228,7 +229,7 @@ export function useFinanceSync() {
                     });
                     throw err;
                 } finally {
-                    endMutation();
+                    endMutation(true);
                 }
             },
             {

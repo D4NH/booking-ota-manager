@@ -35,6 +35,7 @@ const SYNC_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SYNC_HISTORY = 50;
 const MAX_IDLE_SYNCS = 2;
 const DISCONNECT_DEBOUNCE_MS = 2000;
+const CATCH_UP_DELAY_MS = 500;
 
 const LIFECYCLE_BOOKING_IDS = new Set(['GOOGLE-DISCONNECT', 'SYSTEM-SYNC', 'MANUAL-SYNC']);
 
@@ -105,6 +106,7 @@ let disconnectReason: string | null = null;
 let disconnectIdleStreak: number | undefined;
 let lastDisconnectLogAt = 0;
 let globalTickerId: ReturnType<typeof setInterval> | null = null;
+let catchUpTimerId: ReturnType<typeof setTimeout> | null = null;
 let autoSyncScope: ReturnType<typeof effectScope> | null = null;
 let sharedIsOnline: ReturnType<typeof useOnline> | null = null;
 
@@ -113,6 +115,10 @@ if (import.meta.hot) {
         if (globalTickerId !== null) {
             clearInterval(globalTickerId);
             globalTickerId = null;
+        }
+        if (catchUpTimerId !== null) {
+            clearTimeout(catchUpTimerId);
+            catchUpTimerId = null;
         }
         autoSyncScope?.stop();
         autoSyncScope = null;
@@ -151,21 +157,47 @@ export function useAppAutoSync() {
         });
 
         if (input.trigger !== 'auto' && input.success && input.scope !== 'all') {
-            lastSyncTime.value = now;
-            localStorage.setItem(LAST_SYNC_KEY, String(now));
             consecutiveNoChangeSyncs.value = 0;
         }
     }
-    function beginMutation(): () => void {
+    function clearCatchUpTimer(): void {
+        if (catchUpTimerId !== null) {
+            clearTimeout(catchUpTimerId);
+            catchUpTimerId = null;
+        }
+    }
+    function scheduleCatchUpSync(): void {
+        clearCatchUpTimer();
+        catchUpTimerId = setTimeout(() => {
+            catchUpTimerId = null;
+            if (
+                activeMutations > 0 ||
+                isSyncing.value ||
+                !isOnline.value ||
+                !isAuthenticated.value
+            ) {
+                return;
+            }
+            if (Date.now() - lastSyncTime.value >= SYNC_COOLDOWN_MS) {
+                syncAllData({ force: false, silent: true });
+            }
+        }, CATCH_UP_DELAY_MS);
+    }
+    function beginMutation(): (skipCatchUp?: boolean) => void {
+        clearCatchUpTimer();
         activeMutations += 1;
         mutationVersion += 1;
         let ended = false;
 
-        return () => {
+        return (skipCatchUp = false) => {
             if (ended) return;
             ended = true;
             activeMutations = Math.max(0, activeMutations - 1);
             mutationVersion += 1;
+
+            if (!skipCatchUp && activeMutations === 0) {
+                scheduleCatchUpSync();
+            }
         };
     }
 
@@ -212,6 +244,7 @@ export function useAppAutoSync() {
                 }
 
                 hasLoggedInitialSync = false;
+                clearCatchUpTimer();
 
                 if (wasAuthed) {
                     const now = Date.now();
