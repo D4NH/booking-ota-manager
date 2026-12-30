@@ -268,22 +268,22 @@ function setActiveView(view: '6M' | 'YTD'): void {
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1.5 transition"
-                    :class="[
+                    :class="
                         activeView === '6M'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'text-zinc-400 hover:text-zinc-200',
-                    ]"
+                            : 'text-zinc-400 hover:text-zinc-200'
+                    "
                     @click="setActiveView('6M')">
                     6 Months
                 </button>
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md px-3 py-1.5 transition"
-                    :class="[
+                    class="cursor-pointer rounded-xs px-3 py-1.5 transition"
+                    :class="
                         activeView === 'YTD'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'text-zinc-400 hover:text-zinc-200',
-                    ]"
+                            : 'text-zinc-400 hover:text-zinc-200'
+                    "
                     @click="setActiveView('YTD')">
                     Year
                 </button>
