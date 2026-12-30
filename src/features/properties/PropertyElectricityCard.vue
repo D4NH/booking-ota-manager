@@ -287,8 +287,8 @@ const chartData = computed<MonthlyUsagePoint[]>(() => {
             monthStr: cycle,
             label: isYtd ? shortMonth : tooltipLabel,
             tooltipLabel,
-            usedKwh: Number((usedByMonth.get(cycle) ?? 0).toFixed(1)),
             topUpKwh: Number((topUpKwhByMonth.get(cycle) ?? 0).toFixed(1)),
+            usedKwh: Number((usedByMonth.get(cycle) ?? 0).toFixed(1)),
             costIdr: Math.round(costByMonth.get(cycle) ?? 0),
             readingCount: readingsByMonth.get(cycle) ?? 0,
         };
@@ -351,12 +351,12 @@ const bars = computed<BarItem[]>(() => {
         return {
             ...d,
             centerX,
-            usedBarX: centerX - BAR_GAP / 2 - barWidth,
-            usedBarY: PADDING_TOP + chartPlotHeight - usedBarHeight,
-            usedBarHeight,
-            topUpBarX: centerX + BAR_GAP / 2,
+            topUpBarX: centerX - BAR_GAP / 2 - barWidth, // Left bar
             topUpBarY: PADDING_TOP + chartPlotHeight - topUpBarHeight,
             topUpBarHeight,
+            usedBarX: centerX + BAR_GAP / 2, // Right bar
+            usedBarY: PADDING_TOP + chartPlotHeight - usedBarHeight,
+            usedBarHeight,
             barWidth,
             stepX,
             triggerX: PADDING_LEFT + i * stepX,
@@ -573,12 +573,12 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
                     <div class="flex items-center gap-3 text-[11px] text-zinc-400 select-none">
                         <span class="flex items-center gap-1.5">
-                            <span class="h-2 w-2 rounded-xs bg-amber-400/85" />
-                            Usage
+                            <span class="h-2 w-2 rounded-full bg-yellow-400/25" />
+                            Top-up
                         </span>
                         <span class="flex items-center gap-1.5">
-                            <span class="h-2 w-2 rounded-xs bg-yellow-400/25" />
-                            Top-up
+                            <span class="h-2 w-2 rounded-full bg-amber-400/85" />
+                            Usage
                         </span>
                     </div>
                 </div>
@@ -620,21 +620,21 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         <div class="space-y-1 font-mono text-[11px]">
                             <div class="flex items-center justify-between gap-4">
                                 <span class="flex items-center gap-1.5 font-sans text-zinc-400">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                                    Usage
+                                    <span class="h-1.5 w-1.5 rounded-full bg-yellow-400/25" />
+                                    Top-up
                                 </span>
-                                <span class="font-medium text-zinc-100">
-                                    {{ bars[hoveredIndex]!.usedKwh }} kWh
+                                <span class="text-yellow-400/50">
+                                    +{{ bars[hoveredIndex]!.topUpKwh }} kWh
                                 </span>
                             </div>
 
                             <div class="flex items-center justify-between gap-4">
                                 <span class="flex items-center gap-1.5 font-sans text-zinc-400">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-yellow-400" />
-                                    Top-up
+                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                                    Usage
                                 </span>
-                                <span class="text-yellow-300">
-                                    +{{ bars[hoveredIndex]!.topUpKwh }} kWh
+                                <span class="font-medium text-amber-400">
+                                    {{ bars[hoveredIndex]!.usedKwh }} kWh
                                 </span>
                             </div>
 
@@ -645,7 +645,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                         bars[hoveredIndex]!.topUpKwh -
                                             bars[hoveredIndex]!.usedKwh >=
                                         0
-                                            ? 'text-yellow-400'
+                                            ? 'text-zinc-200'
                                             : 'text-rose-400'
                                     ">
                                     {{ formatNetKwh(bars[hoveredIndex]!) }}
