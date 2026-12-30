@@ -60,9 +60,9 @@ function handleImageError(e: Event): void {
             params: { id: property.id },
         }"
         class="group relative flex cursor-pointer overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md transition-colors hover:border-white/20">
-        <div class="flex min-w-0 flex-1 flex-col justify-between space-y-4 p-4">
+        <div class="flex min-w-0 flex-1 flex-col justify-between gap-4 p-4">
             <!-- Property Name & Location -->
-            <div>
+            <div class="space-y-1">
                 <h3 class="truncate text-sm font-medium">
                     {{ property.name }}
                 </h3>

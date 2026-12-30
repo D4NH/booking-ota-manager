@@ -61,10 +61,10 @@ const projectedRevenue = computed(() => {
         </CardTitle>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between gap-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <!-- Metric Highlight & Pacing Badge -->
             <div class="flex items-center justify-between">
-                <div class="flex flex-col space-y-1">
+                <div class="flex flex-col gap-1">
                     <div class="flex items-baseline gap-1">
                         <span class="text-md font-mono font-bold">
                             {{ formatIDR(currentRevenue) }}
@@ -82,7 +82,7 @@ const projectedRevenue = computed(() => {
                         </span>
                     </p>
                 </div>
-                <div class="flex flex-col space-y-1">
+                <div class="flex flex-col gap-1">
                     <p class="text-md flex justify-end gap-1 text-right font-mono font-bold">
                         {{ targetPercentage }}%
                     </p>
@@ -124,7 +124,7 @@ const projectedRevenue = computed(() => {
             <div
                 class="grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-3 text-center text-xs">
                 <div
-                    class="flex flex-col items-center justify-center space-y-0.5 p-2.5 first:pl-0 last:pr-0">
+                    class="flex flex-col items-center justify-center gap-0.5 p-2.5 first:pl-0 last:pr-0">
                     <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Gap to Target
                     </span>
@@ -134,7 +134,7 @@ const projectedRevenue = computed(() => {
                 </div>
 
                 <div
-                    class="flex flex-col items-center justify-center space-y-0.5 p-2.5 first:pl-0 last:pr-0">
+                    class="flex flex-col items-center justify-center gap-0.5 p-2.5 first:pl-0 last:pr-0">
                     <span class="font-semibold tracking-wider text-zinc-500 uppercase">
                         Needed Rate ({{ daysRemaining }}d left)
                     </span>

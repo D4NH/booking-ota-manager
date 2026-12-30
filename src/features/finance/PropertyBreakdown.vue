@@ -108,7 +108,7 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
                 </div>
             </div>
 
-            <div class="flex flex-col justify-center space-y-4">
+            <div class="flex flex-col justify-center gap-4">
                 <div
                     v-for="item in categoryExpenses"
                     :key="item.category"

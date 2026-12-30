@@ -86,7 +86,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
 </script>
 
 <template>
-    <div class="flex h-full flex-col space-y-4 overflow-hidden p-4 shadow-md">
+    <div class="flex h-full flex-col gap-4 overflow-hidden p-4 shadow-md">
         <PageTitle>
             <template #title>Calendar</template>
             <template #subtitle>Monthly schedule and room availability</template>
@@ -189,7 +189,7 @@ function handleBookingClick(booking: Booking, event: Event): void {
                         </span>
                     </div>
 
-                    <div class="flex flex-1 flex-col justify-start space-y-1.5">
+                    <div class="flex flex-1 flex-col justify-start gap-1.5">
                         <div
                             v-for="b in getStaysForDate(day.dateStr)"
                             :key="'stay-' + getBookingKey(b)"

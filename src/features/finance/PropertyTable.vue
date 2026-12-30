@@ -181,7 +181,7 @@ function handleCloseModal(): void {
             class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <div
                 v-if="displayedTransactions.length === 0"
-                class="flex flex-1 flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
+                class="flex flex-1 flex-col items-center justify-center gap-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>No records for this unit and month</p>
             </div>

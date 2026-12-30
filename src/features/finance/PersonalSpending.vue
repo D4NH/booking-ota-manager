@@ -370,7 +370,7 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-if="activeView === 'trajectory'"
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between gap-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -574,7 +574,7 @@ function setViewMode(mode: ViewMode): void {
 
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex min-h-0 flex-1 flex-col justify-between gap-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <div class="flex flex-col items-baseline gap-1">
                 <span class="font-mono text-base font-semibold">
                     {{ formatIDR(breakdownTotal) }}

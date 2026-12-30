@@ -180,7 +180,7 @@ function getSegmentHeightPct(value: number): number {
             @mouseleave="hoveredIndex = null">
             <!-- Summary & Legend -->
             <div class="flex items-start justify-between">
-                <div class="flex flex-col space-y-1">
+                <div class="flex flex-col gap-1">
                     <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                         {{ displayHeaderMonth }}
                     </span>

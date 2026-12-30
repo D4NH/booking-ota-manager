@@ -151,13 +151,13 @@ const total90dBookedNights = computed(() =>
         </div>
 
         <div
-            class="flex flex-1 flex-col justify-between space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-1 flex-col justify-between gap-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <!-- 30-Day Window Cards -->
             <div class="grid grid-cols-1 divide-x divide-zinc-800 md:grid-cols-3">
                 <div
                     v-for="win in horizonWindows"
                     :key="win.label"
-                    class="flex flex-col justify-between space-y-2.5 px-4 first:pl-0 last:pr-0">
+                    class="flex flex-col justify-between gap-2.5 px-4 first:pl-0 last:pr-0">
                     <!-- Window Header -->
                     <div class="flex items-start justify-between">
                         <div>

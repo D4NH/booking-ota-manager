@@ -119,7 +119,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
 </script>
 
 <template>
-    <div class="flex h-full flex-col space-y-4 overflow-hidden p-4">
+    <div class="flex h-full flex-col gap-4 overflow-hidden p-4">
         <PageTitle>
             <template #title>Bookings</template>
             <template #subtitle>Real-time availability and unit operational status</template>
@@ -205,7 +205,7 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
         <!-- Bookings Table -->
         <div
             v-if="groupedBookings.length === 0"
-            class="flex flex-1 flex-col items-center justify-center space-y-1 rounded-md border border-white/10 p-8 text-xs text-zinc-400 shadow-md">
+            class="flex flex-1 flex-col items-center justify-center gap-1 rounded-md border border-white/10 p-8 text-xs text-zinc-400 shadow-md">
             <ListX :size="24" />
             <p>No bookings match the selected criteria</p>
         </div>

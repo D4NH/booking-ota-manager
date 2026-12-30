@@ -522,7 +522,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
 
         <div
             v-if="activeTab === 'chart'"
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between gap-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -747,7 +747,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
             class="min-h-0 flex-1 overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
             <div
                 v-if="filteredLogRows.length === 0"
-                class="flex h-full flex-col items-center justify-center space-y-1 p-8 text-xs text-zinc-400">
+                class="flex h-full flex-col items-center justify-center gap-1 p-8 text-xs text-zinc-400">
                 <ListX :size="24" />
                 <p>
                     No matching PLN readings or top-ups for

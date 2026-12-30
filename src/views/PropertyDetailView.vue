@@ -99,7 +99,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
 <template>
     <div
         v-if="!selectedProperty"
-        class="flex h-full flex-col items-center justify-center space-y-4 p-4">
+        class="flex h-full flex-col items-center justify-center gap-4 p-4">
         <div class="flex items-center gap-2 text-sm font-medium text-zinc-400">
             <RefreshCw class="animate-spin text-lime-400" />
             <span>Loading details...</span>
@@ -119,7 +119,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
         <!-- Metric Stats -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Revenue
                 </h3>
@@ -132,7 +132,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Average Daily Rate
                 </h3>
@@ -140,7 +140,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                 <p class="text-xs text-zinc-500">Per booked night</p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Monthly Occupancy
                 </h3>
@@ -155,7 +155,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                 </p>
             </div>
             <div
-                class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                 <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Annual Revenue
                 </h3>
@@ -178,10 +178,10 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                 <template #title>Property</template>
                 <template #subtitle> Operational status and unit specifications </template>
             </CardTitle>
-            <div class="grid grid-cols-1 space-y-4 xl:grid-cols-4 xl:gap-4 xl:space-y-0">
+            <div class="grid grid-cols-1 gap-4 xl:grid-cols-4">
                 <!-- Live Operations Sidebar -->
                 <div
-                    class="flex flex-col space-y-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-col gap-4 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
                         <span class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                             Daily Operations
@@ -210,8 +210,8 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                                     :key="b.id || b.bookingId"
                                     class="-mx-2 -mt-0.5 -mb-1 cursor-pointer rounded-md px-2 pt-0.5 pb-1 transition hover:bg-zinc-800/40"
                                     @click="handleEditBooking(b)">
-                                    <div class="flex justify-between space-y-1">
-                                        <div class="flex flex-col items-start space-y-1">
+                                    <div class="flex justify-between gap-1">
+                                        <div class="flex flex-col items-start gap-1">
                                             <span class="truncate text-sm font-semibold">
                                                 {{ b.guestName }}
                                             </span>
@@ -235,7 +235,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                                                 via {{ b.listing }}
                                             </span>
                                         </div>
-                                        <div class="flex flex-col items-end space-y-1">
+                                        <div class="flex flex-col items-end gap-1">
                                             <span
                                                 class="font-mono text-xs font-semibold text-nowrap">
                                                 {{ formatIDR(b.payout) }}
@@ -251,7 +251,7 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
 
                         <div
                             v-else
-                            class="flex flex-col items-center space-y-1 text-xs text-zinc-500">
+                            class="flex flex-col items-center gap-1 text-xs text-zinc-500">
                             <HouseArrowLeft :size="24" />
                             <p class="text-zinc-400">No active in-house guest</p>
                             <p v-if="nextUpcoming">

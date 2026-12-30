@@ -304,7 +304,7 @@ function getRunSummaryMessage(run: SyncRunRecord): string {
 </script>
 
 <template>
-    <div class="flex h-full flex-col space-y-4 overflow-hidden p-4">
+    <div class="flex h-full flex-col gap-4 overflow-hidden p-4">
         <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
             <PageTitle>
                 <template #title>Sync Logs</template>

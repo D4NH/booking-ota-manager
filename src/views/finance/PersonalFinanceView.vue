@@ -112,7 +112,7 @@ function handleUserTabChange(tabId: UserTabId): void {
                     <template #subtitle>{{ activeOwner }} credentials</template>
                 </CardTitle>
                 <div
-                    class="flex flex-1 flex-col justify-between space-y-4 overflow-hidden rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+                    class="flex flex-1 flex-col justify-between gap-4 overflow-hidden rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
                     <div class="relative mt-4 mr-4 h-48 w-78 self-center select-none">
                         <div
                             class="absolute -top-3 -right-4 z-0 h-full w-full overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800 shadow-md">

@@ -42,7 +42,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div
             class="flex justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <div class="flex flex-col justify-center space-y-1">
+            <div class="flex flex-col justify-center gap-1">
                 <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                     Total Income
                 </h3>
@@ -57,24 +57,16 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
 
             <div
                 v-if="owner !== 'Shared'"
-                class="flex flex-col divide-y divide-zinc-800">
-                <div class="py-2 text-right first:pt-0 last:pb-0">
-                    <p class="text-[10px] text-zinc-400">Property Payout</p>
-                    <p class="font-mono text-xs font-bold text-zinc-200">
-                        {{ formatIDR(metrics.propertyShare15Pct) }}
-                    </p>
-                </div>
-                <div class="py-1 text-right first:pt-0 last:pb-0">
-                    <p class="text-[10px] text-zinc-400">Remaining Payout</p>
-                    <p class="font-mono text-xs font-bold text-zinc-200">
-                        {{ formatIDR(metrics.potentialPropertyIncome) }}
-                    </p>
-                </div>
+                class="text-right">
+                <p class="text-[10px] text-zinc-400">Property Payout</p>
+                <p class="font-mono text-xs font-bold text-zinc-200">
+                    {{ formatIDR(metrics.propertyShare15Pct) }}
+                </p>
             </div>
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Total Expenses
             </h3>
@@ -85,7 +77,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Net Position
             </h3>
@@ -101,7 +93,7 @@ const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
         </div>
 
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Total Assets
             </h3>

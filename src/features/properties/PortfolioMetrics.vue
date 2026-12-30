@@ -69,7 +69,7 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <!-- Revenue -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Portfolio Revenue
             </h3>
@@ -81,7 +81,7 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
 
         <!-- Active Listings -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Active Listings
             </h3>
@@ -95,7 +95,7 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
 
         <!-- ADR -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Average Daily Rate
             </h3>
@@ -107,7 +107,7 @@ const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
 
         <!-- Annual Occupancy -->
         <div
-            class="flex flex-col justify-center space-y-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
+            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
             <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Annual Occupancy
             </h3>
