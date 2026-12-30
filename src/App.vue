@@ -86,14 +86,14 @@ async function handleSaveProperty(propertyData: Property): Promise<void> {
         </main>
 
         <BookingModal
-            v-if="isBookingModalOpen"
+            v-model="isBookingModalOpen"
             :booking-to-edit="bookingToEdit"
             :check-in-date="initialCheckInDate"
             :current-property="currentProperty"
             @close="modalStore.closeBookingModal"
             @save="handleSaveBooking" />
         <PropertyModal
-            v-if="isPropertyModalOpen"
+            v-model="isPropertyModalOpen"
             :property-to-edit="propertyToEdit"
             @close="modalStore.closePropertyModal"
             @save="handleSaveProperty" />
