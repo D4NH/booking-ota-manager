@@ -1,5 +1,6 @@
 import { computed, toValue, type Component, type ComputedRef, type MaybeRefOrGetter } from 'vue';
-import { LineDotLeftHorizontal, TrendingDown, TrendingUp } from '@lucide/vue';
+import { LineDotLeftHorizontal, Minus, Plus, TrendingDown, TrendingUp } from '@lucide/vue';
+import { formatIDR } from '@/utils/money';
 
 export interface GrowthState {
     icon: Component;
@@ -10,6 +11,7 @@ export interface GrowthState {
 export interface UseGrowthIndicatorOptions {
     invert?: MaybeRefOrGetter<boolean>;
     invertArrows?: MaybeRefOrGetter<boolean>;
+    isRevenue?: MaybeRefOrGetter<boolean>;
 }
 
 export interface UseGrowthIndicatorReturn {
@@ -30,21 +32,25 @@ export function useGrowthIndicator(
             return {
                 icon: LineDotLeftHorizontal,
                 className: 'text-zinc-400',
-                formattedPct: '0%',
+                formattedPct: '0',
             };
         }
 
         const isPositive = pct > 0;
         const isInverted = Boolean(toValue(options.invert));
         const isArrowInverted = Boolean(toValue(options.invertArrows));
+        const isRevenue = Boolean(toValue(options.isRevenue));
 
         const isGood = isInverted ? !isPositive : isPositive;
         const isArrowUp = isArrowInverted ? !isGood : isGood;
 
+        const arrows = isArrowUp ? TrendingUp : TrendingDown;
+        const operators = isPositive ? Plus : Minus;
+
         return {
-            icon: isArrowUp ? TrendingUp : TrendingDown,
+            icon: isRevenue ? operators : arrows,
             className: isGood ? 'text-emerald-400' : 'text-rose-400',
-            formattedPct: `${Math.abs(pct)}%`,
+            formattedPct: isRevenue ? formatIDR(pct) : `${Math.abs(pct)}%`,
         };
     });
 

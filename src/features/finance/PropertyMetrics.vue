@@ -19,15 +19,6 @@ const financeStore = useFinanceStore();
 const metrics = computed<PropertyFinancialMetrics>(() =>
     financeStore.getPropertyFinancialMetrics(propertyId)
 );
-const growthState = computed<{ className: string }>(() => {
-    const pct = metrics.value.revenueAfterDraws;
-
-    if (pct > 0) {
-        return { className: 'text-emerald-400' };
-    }
-    return { className: 'text-rose-400' };
-});
-const growthClass = computed(() => growthState.value.className);
 
 const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueAfterDraws, {
     cacheKey: 'revenue',
@@ -88,13 +79,10 @@ const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueA
                 {{ formatIDR(metrics.annualRevenueAfterDraws) }}
             </p>
             <p class="flex items-center gap-1 text-xs">
-                <span
-                    class="flex items-center gap-1 font-medium"
-                    :class="growthClass">
-                    {{ metrics.revenueAfterDraws > 0 ? '+' : '-' }}
-                    {{ formatIDR(Math.abs(metrics.revenueAfterDraws)) }}
-                </span>
-                <span class="text-zinc-500">this cycle</span>
+                <GrowthBadge
+                    is-revenue
+                    :value="metrics.revenueAfterDraws" />
+                <span class="text-zinc-500">vs last month</span>
             </p>
         </div>
     </div>

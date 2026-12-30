@@ -5,21 +5,30 @@ interface Props {
     value?: number | null;
     invert?: boolean;
     invertArrows?: boolean;
+    isRevenue?: boolean;
 }
 
-const { value = null, invert = false, invertArrows = false } = defineProps<Props>();
+const {
+    value = null,
+    invert = false,
+    invertArrows = false,
+    isRevenue = false,
+} = defineProps<Props>();
 
 const { growthIcon, growthClass, formattedPct } = useGrowthIndicator(() => value, {
     invert: () => invert,
     invertArrows: () => invertArrows,
+    isRevenue: () => isRevenue,
 });
 </script>
 
 <template>
     <span
-        class="inline-flex items-center gap-1 font-medium"
-        :class="growthClass">
-        <component :is="growthIcon" />
+        class="inline-flex items-center font-medium"
+        :class="[growthClass, isRevenue ? 'gap-0.5' : 'gap-1']">
+        <component
+            :is="growthIcon"
+            :size="isRevenue ? 11 : 14" />
         {{ formattedPct }}
     </span>
 </template>

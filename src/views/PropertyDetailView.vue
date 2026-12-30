@@ -162,13 +162,11 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
                 <p class="font-mono text-lg font-extrabold text-zinc-200">
                     {{ formatIDR(totalYearRevenue) }}
                 </p>
-                <p class="text-xs">
-                    <span
-                        class="font-medium"
-                        :class="totalPayout === 0 ? 'text-zinc-400' : 'text-emerald-400'">
-                        + {{ formatIDR(Math.abs(totalPayout)) }}
-                    </span>
-                    <span class="text-zinc-500"> this month</span>
+                <p class="flex items-center gap-1 text-xs">
+                    <GrowthBadge
+                        is-revenue
+                        :value="totalPayout" />
+                    <span class="text-zinc-500">this month</span>
                 </p>
             </div>
         </div>
