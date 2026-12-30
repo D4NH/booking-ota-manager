@@ -285,7 +285,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
                             : 'text-zinc-400 hover:text-zinc-200',
                     ]"
                     @click="setActiveView('YTD')">
-                    Full Year
+                    Year
                 </button>
             </div>
         </div>

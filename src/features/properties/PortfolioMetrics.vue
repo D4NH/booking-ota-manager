@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import type { Booking } from '@/types/booking';
 import type { Property } from '@/types/property';
 import { formatIDR } from '@/utils/money';
+
+import MetricCard from '@/components/MetricCard.vue';
 
 interface PortfolioMetricsData {
     revenue: number;
@@ -59,67 +60,43 @@ const metrics = computed<PortfolioMetricsData>(() => {
         totalCapacity,
     };
 });
-
-const animatedRevenue = useAnimatedNumber(() => metrics.value.revenue, {
-    cacheKey: 'revenue',
-});
 </script>
 
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <!-- Revenue -->
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Portfolio Revenue
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(animatedRevenue) }}
-            </p>
-            <p class="text-xs text-zinc-500">Total earnings in {{ year }}</p>
-        </div>
+        <MetricCard
+            label="Portfolio Revenue"
+            :value="formatIDR(metrics.revenue)"
+            :subtitle="`Total earnings in ${year}`" />
 
-        <!-- Active Listings -->
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Active Listings
-            </h3>
-            <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-zinc-200">
-                <span class="text-lime-400">{{ metrics.activeUnits }}</span>
-                <span class="text-sm">/</span>
-                <span class="text-lg">{{ properties.length }} Units</span>
-            </p>
-            <p class="text-xs text-zinc-500">Generating revenue</p>
-        </div>
+        <MetricCard
+            label="Active Listings"
+            subtitle="Generating revenue">
+            <template #value>
+                <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-zinc-200">
+                    <span class="text-lime-400">{{ metrics.activeUnits }}</span>
+                    <span class="text-sm">/</span>
+                    <span class="text-lg">{{ properties.length }} Units</span>
+                </p>
+            </template>
+        </MetricCard>
 
-        <!-- ADR -->
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Average Daily Rate
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(metrics.adr) }}
-            </p>
-            <p class="text-xs text-zinc-500">Across {{ metrics.nights }} booked nights</p>
-        </div>
+        <MetricCard
+            label="Average Daily Rate"
+            :value="formatIDR(metrics.adr)"
+            :subtitle="`Across ${metrics.nights} booked nights`" />
 
-        <!-- Annual Occupancy -->
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Annual Occupancy
-            </h3>
-            <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
-                <span>
-                    {{ metrics.occupancy }}
-                </span>
-                <span> %</span>
-            </p>
-            <p class="text-xs text-zinc-500">
-                {{ metrics.nights }} / {{ metrics.totalCapacity }} room nights
-            </p>
-        </div>
+        <MetricCard
+            label="Annual Occupancy"
+            :subtitle="`${metrics.nights} / ${metrics.totalCapacity} room nights`">
+            <template #value>
+                <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
+                    <span>
+                        {{ metrics.occupancy }}
+                    </span>
+                    <span> %</span>
+                </p>
+            </template>
+        </MetricCard>
     </div>
 </template>

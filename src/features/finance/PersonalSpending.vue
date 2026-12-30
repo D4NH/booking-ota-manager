@@ -380,7 +380,8 @@ function setViewMode(mode: ViewMode): void {
                     <p class="flex items-center gap-1 text-xs">
                         <GrowthBadge
                             :value="pacingPercentage"
-                            invert />
+                            invert
+                            invert-arrows />
                         <span class="text-zinc-500">
                             vs last month on Day {{ activeElapsedDay }}
                         </span>
@@ -438,9 +439,9 @@ function setViewMode(mode: ViewMode): void {
                                 <span class="h-1.5 w-1.5 rounded-full bg-zinc-400" />
                                 Last month:
                             </span>
-                            <span class="font-bold text-zinc-300">{{
-                                formatIDR(previousPoints[hoveredIndex] ?? 0)
-                            }}</span>
+                            <span class="font-bold text-zinc-300">
+                                {{ formatIDR(previousPoints[hoveredIndex] ?? 0) }}
+                            </span>
                         </div>
                     </div>
 

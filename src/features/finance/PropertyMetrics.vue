@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PropertyFinancialMetrics } from '@/types/finance';
 import type { PropertyId } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 
 import GrowthBadge from '@/components/GrowthBadge.vue';
+import MetricCard from '@/components/MetricCard.vue';
 
 interface Props {
     propertyId?: PropertyId | 'all';
@@ -19,71 +19,46 @@ const financeStore = useFinanceStore();
 const metrics = computed<PropertyFinancialMetrics>(() =>
     financeStore.getPropertyFinancialMetrics(propertyId)
 );
-
-const animatedRevenueAfterDraws = useAnimatedNumber(() => metrics.value.revenueAfterDraws, {
-    cacheKey: 'revenue',
-});
 </script>
 
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Earnings</h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(animatedRevenueAfterDraws) }}
-            </p>
-            <p class="flex items-center gap-1 text-xs">
+        <MetricCard
+            label="Earnings"
+            :value="formatIDR(metrics.revenueAfterDraws)">
+            <template #subtitle>
                 <GrowthBadge :value="metrics.revenueAfterDrawsGrowthPct" />
-                <span class="text-zinc-500">vs last month</span>
-            </p>
-        </div>
+                <span>vs last month</span>
+            </template>
+        </MetricCard>
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Expenses</h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(metrics.expenses) }}
-            </p>
-            <p class="flex items-center gap-1 text-xs">
+        <MetricCard
+            label="Expenses"
+            :value="formatIDR(metrics.expenses)">
+            <template #subtitle>
                 <GrowthBadge
                     :value="metrics.expenseGrowthPct"
                     invert
                     invert-arrows />
-                <span class="text-zinc-500">vs last month</span>
-            </p>
-        </div>
+                <span>vs last month</span>
+            </template>
+        </MetricCard>
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Net Profit</h3>
-            <div class="flex gap-1 font-mono text-lg font-extrabold">
-                <span
-                    v-if="metrics.netProfitAfterDraws < 0"
-                    class="text-rose-400">
-                    -
-                </span>
-                <span class="text-zinc-200">
-                    {{ formatIDR(Math.abs(metrics.netProfitAfterDraws)) }}
-                </span>
-            </div>
-            <p class="text-xs text-zinc-500">Operating margin</p>
-        </div>
+        <MetricCard
+            label="Net Profit"
+            :value="formatIDR(Math.abs(metrics.netProfitAfterDraws))"
+            :negative="metrics.netProfitAfterDraws < 0"
+            subtitle="Operating margin" />
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Annual Run-Rate
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(metrics.annualRevenueAfterDraws) }}
-            </p>
-            <p class="flex items-center gap-1 text-xs">
+        <MetricCard
+            label="Annual Run-Rate"
+            :value="formatIDR(metrics.annualRevenueAfterDraws)">
+            <template #subtitle>
                 <GrowthBadge
                     is-revenue
                     :value="metrics.revenueAfterDraws" />
-                <span class="text-zinc-500">vs last month</span>
-            </p>
-        </div>
+                <span>vs last month</span>
+            </template>
+        </MetricCard>
     </div>
 </template>

@@ -2,7 +2,6 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { OwnerMonthlyMetrics, PropertyMonthlyMetrics } from '@/types/finance';
 import { formatDate } from '@/utils/date';
@@ -10,6 +9,7 @@ import { formatIDR } from '@/utils/money';
 
 import CardTitle from '@/components/CardTitle.vue';
 import MonthSelector from '@/components/MonthSelector.vue';
+import MetricCard from '@/components/MetricCard.vue';
 import MonthlyCashFlowChart from '@/features/finance/MonthlyCashFlowChart.vue';
 import IncomeEngineMatrixChart from '@/features/finance/IncomeEngineMatrixChart.vue';
 
@@ -85,19 +85,6 @@ const goldAllocationPct = computed<number>(() => {
     return Math.max(0, 100 - savingsAllocationPct.value - sbnAllocationPct.value);
 });
 
-const animatedTotalHouseholdNetWorth = useAnimatedNumber(() => totalHouseholdNetWorth.value, {
-    cacheKey: 'overview-net-worth',
-});
-const animatedCashFlow = useAnimatedNumber(() => Math.abs(totalUnifiedCashFlow.value), {
-    cacheKey: 'overview-cashflow',
-});
-const animatedOwnerDraws = useAnimatedNumber(() => activeOwnerDraws.value, {
-    cacheKey: 'overview-draws',
-});
-const animatedCashReserves = useAnimatedNumber(() => dynamicTotalSavings.value, {
-    cacheKey: 'overview-reserves',
-});
-
 function setPeriodMode(mode: PeriodMode): void {
     periodMode.value = mode;
 }
@@ -116,17 +103,6 @@ function handleNavigate(targetRouteName: string): void {
                     type="button"
                     class="cursor-pointer rounded-xs px-3 py-1.5 font-semibold transition"
                     :class="
-                        isYearly
-                            ? 'border border-zinc-700/80 bg-zinc-800 text-lime-400 shadow-sm'
-                            : 'border border-transparent text-zinc-400 hover:text-zinc-200'
-                    "
-                    @click="setPeriodMode('yearly')">
-                    Full Year ({{ activeYear }})
-                </button>
-                <button
-                    type="button"
-                    class="cursor-pointer rounded-xs px-3 py-1.5 font-semibold transition"
-                    :class="
                         !isYearly
                             ? 'border border-zinc-700/80 bg-zinc-800 text-lime-400 shadow-sm'
                             : 'border border-transparent text-zinc-400 hover:text-zinc-200'
@@ -134,56 +110,42 @@ function handleNavigate(targetRouteName: string): void {
                     @click="setPeriodMode('monthly')">
                     Monthly
                 </button>
+                <button
+                    type="button"
+                    class="cursor-pointer rounded-xs px-3 py-1.5 font-semibold transition"
+                    :class="
+                        isYearly
+                            ? 'border border-zinc-700/80 bg-zinc-800 text-lime-400 shadow-sm'
+                            : 'border border-transparent text-zinc-400 hover:text-zinc-200'
+                    "
+                    @click="setPeriodMode('yearly')">
+                    Year ({{ activeYear }})
+                </button>
             </div>
             <MonthSelector />
         </div>
 
         <div class="-mt-2 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Total Net Worth
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedTotalHouseholdNetWorth) }}
-                </p>
-                <p class="text-xs text-zinc-500">Current Savings + SBN + Gold</p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Consolidated Cash Flow
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    <span
-                        v-if="totalUnifiedCashFlow < 0"
-                        class="-mr-1 text-rose-400">
-                        -
-                    </span>
-                    <span>{{ formatIDR(animatedCashFlow) }}</span>
-                </p>
-                <p class="text-xs text-zinc-500">{{ periodLabel }} net (incl. villa net profit)</p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Owner Draws
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedOwnerDraws) }}
-                </p>
-                <p class="text-xs text-zinc-500">Transferred to Personal • {{ periodLabel }}</p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Cash Reserves
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedCashReserves) }}
-                </p>
-                <p class="text-xs text-zinc-500">Available in BCA, Jago &amp; Blu deposits</p>
-            </div>
+            <MetricCard
+                label="Total Net Worth"
+                :value="formatIDR(totalHouseholdNetWorth)"
+                subtitle="Current Savings + SBN + Gold" />
+
+            <MetricCard
+                label="Consolidated Cash Flow"
+                :value="formatIDR(Math.abs(totalUnifiedCashFlow))"
+                :negative="totalUnifiedCashFlow < 0"
+                :subtitle="`${periodLabel} net (incl. villa net profit)`" />
+
+            <MetricCard
+                label="Owner Draws"
+                :value="formatIDR(activeOwnerDraws)"
+                :subtitle="`Transferred to Personal &bull; ${periodLabel}`" />
+
+            <MetricCard
+                label="Cash Reserves"
+                :value="formatIDR(dynamicTotalSavings)"
+                subtitle="Available in account deposits" />
         </div>
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">

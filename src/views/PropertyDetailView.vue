@@ -13,7 +13,6 @@ import {
     Plus,
     RulerDimensionLine,
 } from '@lucide/vue';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { usePropertyDetails } from '@/composables/usePropertyDetails';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -28,6 +27,7 @@ import AppButton from '@/components/ui/AppButton.vue';
 import CardTitle from '@/components/CardTitle.vue';
 import PageTitle from '@/components/PageTitle.vue';
 import GrowthBadge from '@/components/GrowthBadge.vue';
+import MetricCard from '@/components/MetricCard.vue';
 import OccupiedTag from '@/components/OccupiedTag.vue';
 import UpcomingBookings from '@/features/bookings/UpcomingBookings.vue';
 import CurrentWeekView from '@/features/bookings/CurrentWeekView.vue';
@@ -90,10 +90,6 @@ function handleEditBooking(booking: Booking): void {
 function handleEditProperty(): void {
     modalStore.openPropertyModal({ property: selectedProperty.value });
 }
-
-const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
-    cacheKey: 'revenue',
-});
 </script>
 
 <template>
@@ -118,57 +114,36 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
 
         <!-- Metric Stats -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Monthly Revenue
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedTotalPayout) }}
-                </p>
-                <p class="flex items-center gap-1 text-xs">
+            <MetricCard
+                label="Monthly Revenue"
+                :value="formatIDR(totalPayout)">
+                <template #subtitle>
                     <GrowthBadge :value="revenueGrowthPercent" />
                     <span class="text-zinc-500"> vs last month </span>
-                </p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Average Daily Rate
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">{{ formatIDR(adr) }}</p>
-                <p class="text-xs text-zinc-500">Per booked night</p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Monthly Occupancy
-                </h3>
-                <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
-                    <span>
-                        {{ occupancyPercentage }}
-                    </span>
-                    <span>%</span>
-                </p>
-                <p class="text-xs text-zinc-500">
-                    {{ occupiedNights }} / {{ totalCapacityNights }} nights booked
-                </p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Annual Revenue
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(totalYearRevenue) }}
-                </p>
-                <p class="flex items-center gap-1 text-xs">
+                </template>
+            </MetricCard>
+
+            <MetricCard
+                label="Average Daily Rate"
+                :value="formatIDR(adr)"
+                subtitle="Per booked night" />
+
+            <MetricCard
+                label="Monthly Occupancy"
+                :value="`${occupancyPercentage} %`"
+                value-class="text-lime-400"
+                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`" />
+
+            <MetricCard
+                label="Annual Revenue"
+                :value="formatIDR(totalYearRevenue)">
+                <template #subtitle>
                     <GrowthBadge
                         is-revenue
                         :value="totalPayout" />
                     <span class="text-zinc-500">this month</span>
-                </p>
-            </div>
+                </template>
+            </MetricCard>
         </div>
 
         <div class="mt-8">

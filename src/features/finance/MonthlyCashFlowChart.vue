@@ -225,7 +225,7 @@ function formatSignedIDR(value: number): string {
                             : 'text-zinc-400 hover:text-zinc-200'
                     "
                     @click="setActiveView('YTD')">
-                    Full Year
+                    Year
                 </button>
             </div>
         </div>

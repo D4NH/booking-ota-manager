@@ -3,7 +3,6 @@ import { ref, computed, watchEffect } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useWindowSize } from '@vueuse/core';
 import { ArrowDown, ArrowUp, ChevronDown, Houses } from '@lucide/vue';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useDailyOperations } from '@/composables/useDailyOperations';
 import { useMonthlyMetrics } from '@/composables/useMonthlyMetrics';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -17,6 +16,7 @@ import { getCurrentMonth, formatDate } from '@/utils/date';
 import CardTitle from '@/components/CardTitle.vue';
 import PageTitle from '@/components/PageTitle.vue';
 import GrowthBadge from '@/components/GrowthBadge.vue';
+import MetricCard from '@/components/MetricCard.vue';
 import PropertyCard from '@/features/properties/PropertyCard.vue';
 import RevenuePerformance from '@/features/dashboard/RevenuePerformance.vue';
 import UpcomingBookings from '@/features/bookings/UpcomingBookings.vue';
@@ -52,10 +52,6 @@ watchEffect(() => {
 function handleEditBooking(booking: Booking): void {
     modalStore.openBookingModal({ booking });
 }
-
-const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
-    cacheKey: 'revenue',
-});
 </script>
 
 <template>
@@ -72,63 +68,45 @@ const animatedTotalPayout = useAnimatedNumber(() => totalPayout.value, {
 
         <!-- Monthly Summary -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Monthly Revenue
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedTotalPayout) }}
-                </p>
-                <p class="flex items-center gap-1 text-xs">
+            <MetricCard
+                label="Monthly Revenue"
+                :value="formatIDR(totalPayout)">
+                <template #subtitle>
                     <GrowthBadge :value="revenueGrowthPercent" />
-                    <span class="text-zinc-500">vs last month</span>
-                </p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Occupancy Rate
-                </h3>
-                <p class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
-                    <span>
-                        {{ occupancyPercentage }}
-                    </span>
-                    <span>%</span>
-                </p>
-                <p class="text-xs text-zinc-500">
-                    {{ occupiedNights }} / {{ totalCapacityNights }} nights booked
-                </p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Monthly Bookings
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ totalBookingsCount }}
-                </p>
-                <p class="text-xs text-zinc-500">Active bookings</p>
-            </div>
-            <div
-                class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Today's Turnover
-                </h3>
-                <p class="flex gap-3 text-lg font-extrabold">
-                    <span class="flex items-center gap-1 text-lime-400">
-                        <ArrowDown />
-                        <span class="font-mono">{{ todaysTurnover.in }}</span>
-                        In
-                    </span>
-                    <span class="flex items-center gap-1 text-amber-400">
-                        <ArrowUp />
-                        <span class="font-mono">{{ todaysTurnover.out }}</span>
-                        Out
-                    </span>
-                </p>
-                <p class="text-xs text-zinc-500">Scheduled for today</p>
-            </div>
+                    <span>vs last month</span>
+                </template>
+            </MetricCard>
+
+            <MetricCard
+                label="Occupancy Rate"
+                :value="`${occupancyPercentage} %`"
+                value-class="text-lime-400"
+                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`" />
+
+            <MetricCard
+                label="Monthly Bookings"
+                :value="totalBookingsCount"
+                value-class="text-zinc-200"
+                subtitle="Active bookings" />
+
+            <MetricCard
+                label="Today's Turnover"
+                subtitle="Scheduled for today">
+                <template #value>
+                    <p class="flex gap-3 text-lg font-extrabold">
+                        <span class="flex items-center gap-1 text-lime-400">
+                            <ArrowDown />
+                            <span class="font-mono">{{ todaysTurnover.in }}</span>
+                            In
+                        </span>
+                        <span class="flex items-center gap-1 text-amber-400">
+                            <ArrowUp />
+                            <span class="font-mono">{{ todaysTurnover.out }}</span>
+                            Out
+                        </span>
+                    </p>
+                </template>
+            </MetricCard>
         </div>
 
         <!-- Recent Bookings & Revenue Performance -->

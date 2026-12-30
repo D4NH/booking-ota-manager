@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { PersonalOwner, OwnerFinancialMetrics } from '@/types/finance';
 import { formatIDR } from '@/utils/money';
 
 import GrowthBadge from '@/components/GrowthBadge.vue';
+import MetricCard from '@/components/MetricCard.vue';
 
 interface Props {
     owner?: PersonalOwner | 'Shared';
@@ -26,81 +26,53 @@ function calculateAssets(targetOwner: PersonalOwner | 'Shared'): number {
     const sbn = sbnAccountAllocation.value.find((a) => a.owner === targetOwner);
     const savingAccounts = dynamicSavingsAccounts.value.filter((a) => a.owner === targetOwner);
 
-    const savingsTotal = savingAccounts.reduce((sum, acc) => sum + Number(acc.balance || 0), 0);
+    const savingsTotal = savingAccounts.reduce((sum, acc) => {
+        const balance = Number(acc.balance) || 0;
+        const balanceIdr =
+            acc.currency === 'EUR' ? Math.round(balance * financeStore.eurToIdrRate) : balance;
+        return sum + balanceIdr;
+    }, 0);
+
     const goldValuation = Number(gold?.valuation || 0);
     const sbnPrincipal = Number(sbn?.principalAmount || 0);
 
     return goldValuation + sbnPrincipal + savingsTotal;
 }
-
-const animatedInflow = useAnimatedNumber(() => metrics.value.inflow, {
-    cacheKey: 'revenue',
-});
 </script>
 
 <template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div
-            class="flex justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <div class="flex flex-col justify-center gap-1">
-                <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                    Total Income
-                </h3>
-                <p class="font-mono text-lg font-extrabold text-zinc-200">
-                    {{ formatIDR(animatedInflow) }}
-                </p>
-                <p class="flex items-center gap-1 text-xs">
-                    <GrowthBadge :value="metrics.revenueGrowthPct" />
-                    <span class="text-zinc-500">vs last month</span>
-                </p>
-            </div>
-
-            <div
+        <MetricCard
+            label="Total Income"
+            :value="formatIDR(metrics.inflow)">
+            <template #subtitle>
+                <GrowthBadge :value="metrics.revenueGrowthPct" />
+                <span>vs last month</span>
+            </template>
+            <template
                 v-if="owner !== 'Shared'"
-                class="text-right">
+                #extra>
                 <p class="text-[10px] text-zinc-400">Property Payout</p>
                 <p class="font-mono text-xs font-bold text-zinc-200">
                     {{ formatIDR(metrics.propertyShare15Pct) }}
                 </p>
-            </div>
-        </div>
+            </template>
+        </MetricCard>
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Total Expenses
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(metrics.outflow + metrics.savings) }}
-            </p>
-            <p class="text-xs text-zinc-500">Fixed costs &amp; variable spending</p>
-        </div>
+        <MetricCard
+            label="Total Expenses"
+            :value="formatIDR(metrics.outflow + metrics.savings)"
+            subtitle="Fixed costs &amp; variable spending" />
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Net Position
-            </h3>
-            <div class="flex gap-1 font-mono text-lg font-extrabold">
-                <span
-                    v-if="metrics.net < 0"
-                    class="text-rose-400">
-                    -
-                </span>
-                <span class="text-zinc-200">{{ formatIDR(Math.abs(metrics.net)) }}</span>
-            </div>
-            <p class="text-xs text-zinc-500">Current cycle cash retention</p>
-        </div>
+        <MetricCard
+            label="Net Position"
+            :value="formatIDR(Math.abs(metrics.net))"
+            :negative="metrics.net < 0"
+            subtitle="Current cycle cash retention" />
 
-        <div
-            class="flex flex-col justify-center gap-1 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-            <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Total Assets
-            </h3>
-            <p class="font-mono text-lg font-extrabold text-zinc-200">
-                {{ formatIDR(totalAssets) }}
-            </p>
-            <p class="text-xs text-zinc-500">Reserve deposits</p>
-        </div>
+        <MetricCard
+            label="Total Assets"
+            :value="formatIDR(totalAssets)"
+            subtitle="Reserve deposits" />
     </div>
 </template>
