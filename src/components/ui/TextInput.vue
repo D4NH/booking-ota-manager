@@ -221,7 +221,7 @@ function handlePaste(event: ClipboardEvent): void {
             :max="max"
             :value="displayValue"
             placeholder=" "
-            class="peer flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 pt-0.5 text-[12.5px] text-zinc-200 shadow-md transition-colors duration-150 outline-none hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300 disabled:cursor-not-allowed disabled:bg-zinc-900"
+            class="peer flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 text-[12.5px] text-zinc-200 shadow-md transition-colors duration-150 outline-none hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300 disabled:cursor-not-allowed disabled:bg-zinc-900"
             :class="[
                 slots.icon ? 'pl-8.5' : 'pl-3',
                 slots.suffix ? 'pr-10' : 'pr-3',
@@ -239,7 +239,7 @@ function handlePaste(event: ClipboardEvent): void {
         <label
             v-if="inputLabel.length"
             :for="id"
-            class="pointer-events-none absolute top-0 left-2 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400 transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-placeholder-shown:text-zinc-500 peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-3.5 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400 transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-placeholder-shown:text-zinc-500 peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 slots.icon
                     ? 'peer-placeholder-shown:translate-x-5.5'

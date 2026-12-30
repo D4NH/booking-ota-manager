@@ -216,10 +216,10 @@ function handleSelectMonth(targetMonthStr: string): void {
             </CardTitle>
 
             <div
-                class="flex items-center rounded-lg border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
+                class="flex items-center rounded-md border border-white/10 bg-zinc-950/50 p-0.5 text-xs select-none">
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md px-3 py-1.5 transition"
+                    class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="[
                         activeView === '6M'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'
@@ -230,7 +230,7 @@ function handleSelectMonth(targetMonthStr: string): void {
                 </button>
                 <button
                     type="button"
-                    class="cursor-pointer rounded-md px-3 py-1.5 transition"
+                    class="cursor-pointer rounded-xs px-3 py-1.5 transition"
                     :class="[
                         activeView === 'YTD'
                             ? 'bg-zinc-800 text-lime-400 shadow-sm'

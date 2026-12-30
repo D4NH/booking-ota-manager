@@ -102,7 +102,7 @@ function handleImageError(e: Event): void {
                         <div
                             v-for="b in section.items"
                             :key="b.id || b.bookingId"
-                            class="flex justify-between gap-2">
+                            class="flex items-baseline justify-between gap-2">
                             <div class="flex min-w-0 flex-col items-start space-y-1">
                                 <span class="w-full truncate text-sm font-semibold">
                                     {{ b.guestName }}

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { ChevronDown, House } from '@lucide/vue';
+import { House } from '@lucide/vue';
 import { getPropertyStyle } from '@/config/properties';
 import { formatIDR } from '@/utils/money';
 import type { Booking } from '@/types/booking';
 import type { Property, PropertyId } from '@/types/property';
 
 import CardTitle from '@/components/CardTitle.vue';
+import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 
 interface Props {
     bookings: Booking[];
@@ -104,23 +105,10 @@ watch(yearOptions, (available) => {
                 <template #title>Property Performance</template>
                 <template #subtitle>Revenue contribution & occupancy rate per unit</template>
             </CardTitle>
-            <div class="relative w-18">
-                <select
-                    v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-none">
-                    <option
-                        v-for="year in yearOptions"
-                        :key="year"
-                        :value="year"
-                        class="bg-zinc-900">
-                        {{ year }}
-                    </option>
-                </select>
-                <div
-                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-zinc-400">
-                    <ChevronDown />
-                </div>
-            </div>
+            <SelectDropdown
+                v-model="selectedYear"
+                input-label="Year"
+                :options="yearOptions" />
         </div>
 
         <div

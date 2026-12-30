@@ -434,9 +434,7 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
 
         <div class="overflow-hidden border-t border-white/10 p-3">
             <div class="flex items-center gap-3 px-2.5 py-1 text-xs text-zinc-500">
-                <Copyright
-                    class="shrink-0"
-                    :size="14" />
+                <Copyright class="shrink-0" />
                 <span
                     class="overflow-hidden text-nowrap transition-opacity duration-200 ease-in-out"
                     :class="isSidebarOpen ? 'opacity-100' : 'opacity-0'">

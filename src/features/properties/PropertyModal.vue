@@ -244,8 +244,8 @@ function handleSubmit(): void {
             id="property-form"
             class="space-y-6 pt-6"
             @submit.prevent="handleSubmit">
-            <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-9">
-                <div class="w-full sm:col-span-8">
+            <div class="flex gap-3">
+                <div class="w-full">
                     <TextInput
                         id="name"
                         v-model="form.name"
@@ -259,7 +259,7 @@ function handleSubmit(): void {
                     </TextInput>
                 </div>
                 <label
-                    class="flex cursor-pointer items-center gap-2 sm:flex-col sm:items-center sm:gap-1">
+                    class="-mt-1 flex cursor-pointer items-center gap-2 sm:flex-col sm:items-center sm:gap-1">
                     <span class="text-xs font-semibold text-zinc-400">Available</span>
                     <input
                         v-model="form.available"
@@ -282,23 +282,23 @@ function handleSubmit(): void {
                 </TextInput>
                 <div class="group relative w-full">
                     <div
-                        class="flex h-9 w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-950/50 px-1.5 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-zinc-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-zinc-900 hover:border-white/20 group-focus-within:hover:border-lime-300">
+                        class="flex h-9 w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-950/50 shadow-md transition-all group-focus-within:border-lime-300 group-focus-within:ring-2 group-focus-within:ring-zinc-900 group-focus-within:ring-offset-2 group-focus-within:ring-offset-zinc-900 hover:border-white/20 group-focus-within:hover:border-lime-300">
                         <input
                             v-model="form.color"
                             type="color"
                             aria-label="Pick color"
-                            class="h-7 w-9 shrink-0 cursor-pointer bg-transparent p-0.5 outline-none" />
+                            class="ml-2.5 h-7 w-9 shrink-0 cursor-pointer bg-transparent p-0.5 outline-none" />
                         <input
                             id="color"
                             v-model="form.color"
                             name="color"
                             placeholder="#000000"
-                            class="w-full bg-transparent pr-1 font-mono text-sm text-zinc-200 outline-none placeholder:text-zinc-600" />
+                            class="w-full bg-transparent pr-1 font-mono text-sm text-[12.5px] text-zinc-200 outline-none placeholder:text-zinc-600" />
                     </div>
 
                     <label
                         for="color"
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400 transition-colors duration-150 group-focus-within:text-lime-300">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400 transition-colors duration-150 group-focus-within:text-lime-300">
                         Color
                     </label>
                 </div>
@@ -495,6 +495,7 @@ function handleSubmit(): void {
                         v-model="form.wifi.pwd"
                         input-label="Password"
                         type="text"
+                        class="font-mono"
                         placeholder="P4SsW0rD!" />
                 </div>
             </div>

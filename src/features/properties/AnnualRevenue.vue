@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { ChevronDown } from '@lucide/vue';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { PROPERTY_LIST } from '@/config/properties';
 import type { Booking } from '@/types/booking';
@@ -8,6 +7,7 @@ import type { PropertyId, MonthlyPropertyRevenue } from '@/types/property';
 import { formatIDR } from '@/utils/money';
 
 import CardTitle from '@/components/CardTitle.vue';
+import SelectDropdown from '@/components/ui/SelectDropdown.vue';
 
 interface Props {
     selectedProperty?: PropertyId | 'all';
@@ -156,23 +156,10 @@ function getSegmentHeightPct(value: number): number {
                 <template #title>Annual Revenue</template>
                 <template #subtitle>Monthly gross earnings across properties</template>
             </CardTitle>
-            <div class="relative w-18">
-                <select
-                    v-model.number="selectedYear"
-                    class="w-full cursor-pointer appearance-none rounded-md border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400 transition-colors hover:border-white/20 focus:border-lime-500 focus:outline-none">
-                    <option
-                        v-for="year in yearOptions"
-                        :key="year"
-                        :value="year"
-                        class="bg-zinc-900">
-                        {{ year }}
-                    </option>
-                </select>
-                <div
-                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-zinc-400">
-                    <ChevronDown />
-                </div>
-            </div>
+            <SelectDropdown
+                v-model="selectedYear"
+                input-label="Year"
+                :options="yearOptions" />
         </div>
 
         <div

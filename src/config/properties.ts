@@ -81,7 +81,7 @@ export const PROPERTY_DOT_COLORS: Record<PropertyId, string> = {
     nusadua: 'bg-fuchsia-400',
 };
 export const PROPERTY_BASE_CLASS =
-    'inline-flex items-center gap-1.5 rounded-sm px-1.5 pt-1 pb-1.5 text-[11px] leading-none font-medium text-nowrap capitalize';
+    'rounded-sm px-1.5 pt-1 pb-1.5 text-[11px] leading-none font-medium text-nowrap capitalize';
 
 export const getPropertyStyle = (id: PropertyId | string, isDot?: boolean): string => {
     const statusColors = PROPERTY_THEMES[id as PropertyId] || PROPERTY_THEMES.piyungan;

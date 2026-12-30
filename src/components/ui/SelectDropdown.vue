@@ -116,8 +116,8 @@ function handleClickOutside(event: MouseEvent): void {
     <div class="group relative min-w-0">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-3.5 z-10 flex items-center text-zinc-500 transition-colors duration-150"
-            :class="[isOpen ? 'text-lime-300' : 'group-focus-within:text-lime-300']">
+            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center transition-colors duration-150"
+            :class="[isOpen ? 'text-lime-300' : 'text-zinc-500 group-focus-within:text-lime-300']">
             <slot name="icon" />
         </div>
 
@@ -131,12 +131,11 @@ function handleClickOutside(event: MouseEvent): void {
                     ? 'border-lime-300 hover:border-lime-300'
                     : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
                 hasValue ? 'text-zinc-200' : 'text-zinc-500',
-                { 'h-8 pt-2.5 pb-3': !inputLabel.length },
                 $attrs.class,
             ]"
             @click="toggleDropdown">
             <span
-                class="grid min-w-0 flex-1"
+                class="grid min-w-0 flex-1 items-center"
                 :class="{ 'pl-6': slots.icon }">
                 <span
                     aria-hidden="true"
@@ -161,7 +160,7 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-3.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
                     ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
@@ -178,9 +177,9 @@ function handleClickOutside(event: MouseEvent): void {
             <div
                 v-if="isOpen"
                 ref="dropdownMenuRef"
-                class="teleported-dropdown-menu fixed z-999 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-white/10 bg-zinc-950/50 shadow-lg backdrop-blur-xl"
+                class="teleported-dropdown-menu fixed z-100 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-white/10 bg-zinc-950/75 shadow-md backdrop-blur-md"
                 :style="{
-                    top: `${coords.top + 4}px`,
+                    top: `${coords.top + 6}px`,
                     left: `${coords.left}px`,
                     minWidth: `${coords.width}px`,
                 }">
@@ -188,7 +187,7 @@ function handleClickOutside(event: MouseEvent): void {
                     <li
                         v-for="option in normalizedOptions"
                         :key="String(option.value)"
-                        class="cursor-pointer px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150 hover:bg-lime-400/10 hover:text-lime-400"
+                        class="cursor-pointer px-3 py-2 text-[12.5px] whitespace-nowrap transition-colors duration-150 hover:bg-lime-400/10 hover:text-lime-400"
                         :class="{
                             'font-semibold text-lime-400': modelValue === option.value,
                         }"

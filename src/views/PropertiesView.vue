@@ -64,7 +64,7 @@ function handleAddProperty(): void {
             <div class="flex items-center justify-between">
                 <CardTitle>
                     <template #title>Properties</template>
-                    <template #subtitle> Operational status and unit specifications </template>
+                    <template #subtitle>Operational status and unit specifications</template>
                 </CardTitle>
 
                 <div class="flex items-center gap-2">

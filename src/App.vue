@@ -31,6 +31,8 @@ useHead({
 });
 setLucideProps({
     size: 14,
+    nonScalingStroke: true,
+    strokeWidth: 1.5,
 });
 const { syncAllData } = useAppAutoSync();
 const { saveBookingWithPayoutCheck } = useBookingSync();
