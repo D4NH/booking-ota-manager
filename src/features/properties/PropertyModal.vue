@@ -63,24 +63,27 @@ const emit = defineEmits<{
     close: [];
     save: [payload: Property];
 }>();
+const isOpen = defineModel<boolean>({ default: false });
 
 const propertyStore = usePropertyStore();
 
-const isOpen = ref<boolean>(true);
+const activeProperty = ref<Property | null>(null);
 const isDeleting = ref<boolean>(false);
-const form = ref<PropertyFormState>(createFormData(propertyToEdit));
+const form = ref<PropertyFormState>(createFormData(null));
 
-const isEditing = computed<boolean>(() => Boolean(propertyToEdit?.id));
+const isEditing = computed<boolean>(() => Boolean(activeProperty.value?.id));
 const modalSubtitle = computed<string>(() =>
     isEditing.value ? `ID: ${form.value.id}` : 'Manage listing details, pricing, and access'
 );
 
 watch(
-    () => propertyToEdit,
-    (newVal) => {
-        form.value = createFormData(newVal);
+    () => isOpen.value,
+    (open) => {
+        if (!open) return;
+        activeProperty.value = propertyToEdit;
+        form.value = createFormData(propertyToEdit);
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
 function buildSpreadsheetRows(source?: Partial<Property> | null): SpreadsheetFormRow[] {
@@ -148,13 +151,14 @@ function handleClosed(): void {
     emit('close');
 }
 async function handleDeleteProperty(): Promise<void> {
-    if (!propertyToEdit?.id || isDeleting.value) return;
-    if (!window.confirm(`Delete property ${propertyToEdit.name}?`)) return;
+    if (!activeProperty.value?.id || isDeleting.value) return;
+    if (!window.confirm(`Delete property ${activeProperty.value.name}?`)) return;
 
     isDeleting.value = true;
     try {
-        await propertyStore.deleteProperty(propertyToEdit.id);
+        await propertyStore.deleteProperty(activeProperty.value.id);
         isOpen.value = false;
+        emit('close');
     } finally {
         isDeleting.value = false;
     }

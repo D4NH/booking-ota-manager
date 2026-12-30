@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Coins, Hash, IdCard, Trash } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
@@ -53,6 +53,7 @@ const emit = defineEmits<{
     close: [];
     save: [payload: BookingPayload];
 }>();
+const isOpen = defineModel<boolean>({ default: false });
 
 const propertyStore = usePropertyStore();
 const { sortedProperties } = storeToRefs(propertyStore);
@@ -60,28 +61,20 @@ const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const { deleteBooking } = useBookingSync();
 
-const isOpen = ref<boolean>(true);
+const activeBooking = ref<Booking | null>(null);
 const isDeleting = ref<boolean>(false);
-const form = ref<BookingFormState>({
-    propertyId: resolveInitialProperty(),
-    bookingId: bookingToEdit?.bookingId || '',
-    guestName: bookingToEdit?.guestName || '',
-    checkIn: bookingToEdit?.checkIn || checkInDate || getCurrentDate(),
-    checkOut: bookingToEdit?.checkOut || '',
-    nights: bookingToEdit?.nights || 1,
-    payout: bookingToEdit?.payout || '',
-    listing: bookingToEdit?.listing || '',
-    status: bookingToEdit?.status || 'Booked',
-    notes: bookingToEdit?.notes || '',
-});
+const form = ref<BookingFormState>(createFormState(null));
 
 const isUnavailable = computed<boolean>(() => form.value.listing === 'Unavailable');
 const ownerPayoutDisplay = computed<number>(() =>
     isUnavailable.value ? 0 : calculateOwnerPayout(Number(form.value.payout) || 0)
 );
 const hasExistingPayout = computed<boolean>(() =>
-    bookingToEdit
-        ? hasOwnerPayoutForBooking(financeStore.sheetPropertyFinances, bookingToEdit.bookingId)
+    activeBooking.value
+        ? hasOwnerPayoutForBooking(
+              financeStore.sheetPropertyFinances,
+              activeBooking.value.bookingId
+          )
         : false
 );
 const stayDates = computed<[string, string]>({
@@ -106,7 +99,7 @@ const validationError = computed<string | null>(() => {
         form.value.propertyId,
         form.value.checkIn,
         form.value.checkOut,
-        bookingToEdit?.bookingId
+        activeBooking.value?.bookingId
     );
 
     if (conflictingBooking) {
@@ -115,7 +108,7 @@ const validationError = computed<string | null>(() => {
 
     return null;
 });
-const checkInMinDate = computed<string>(() => (bookingToEdit ? '' : getCurrentDate()));
+const checkInMinDate = computed<string>(() => (activeBooking.value ? '' : getCurrentDate()));
 const propertyOptions = computed<ListingOption[]>(() => {
     const options: ListingOption[] = sortedProperties.value.map((property) => ({
         label: property.name.replace(/^Mai House (?:Jogja|Bali) - /, ''),
@@ -130,22 +123,45 @@ const propertyOptions = computed<ListingOption[]>(() => {
     return options;
 });
 
-function resolveInitialProperty(): PropertyId | '' {
-    if (bookingToEdit?.propertyId) return bookingToEdit.propertyId;
-    if (currentProperty && currentProperty !== 'all') return currentProperty;
-    return '';
+watch(
+    () => isOpen.value,
+    (open) => {
+        if (!open) return;
+        activeBooking.value = bookingToEdit;
+        form.value = createFormState(bookingToEdit);
+    },
+    { immediate: true, flush: 'sync' }
+);
+
+function createFormState(source: Booking | null): BookingFormState {
+    const propertyId =
+        source?.propertyId || (currentProperty && currentProperty !== 'all' ? currentProperty : '');
+
+    return {
+        propertyId,
+        bookingId: source?.bookingId || '',
+        guestName: source?.guestName || '',
+        checkIn: source?.checkIn || checkInDate || getCurrentDate(),
+        checkOut: source?.checkOut || '',
+        nights: source?.nights || 1,
+        payout: source?.payout || '',
+        listing: source?.listing || '',
+        status: source?.status || 'Booked',
+        notes: source?.notes || '',
+    };
 }
 function handleClosed(): void {
     emit('close');
 }
 async function handleDeleteBooking(): Promise<void> {
-    if (!bookingToEdit || isDeleting.value) return;
+    if (!activeBooking.value || isDeleting.value) return;
 
     isDeleting.value = true;
     try {
-        const deleted = await deleteBooking(bookingToEdit);
+        const deleted = await deleteBooking(activeBooking.value);
         if (deleted) {
             isOpen.value = false;
+            emit('close');
         }
     } finally {
         isDeleting.value = false;
@@ -179,7 +195,7 @@ function handleSubmit(): void {
     <AppModal
         v-model="isOpen"
         size="2xl"
-        :title="bookingToEdit ? 'Edit Booking' : 'New Booking'"
+        :title="activeBooking ? 'Edit Booking' : 'New Booking'"
         :busy="isDeleting"
         @closed="handleClosed">
         <form
@@ -206,7 +222,7 @@ function handleSubmit(): void {
                     type="text"
                     placeholder="MHJ-000000"
                     required
-                    :disabled="Boolean(bookingToEdit)">
+                    :disabled="Boolean(activeBooking)">
                     <template #icon>
                         <Hash />
                     </template>
@@ -235,11 +251,11 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-sm font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
-                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
+                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -277,11 +293,10 @@ function handleSubmit(): void {
                         </template>
                     </TextInput>
                     <div
+                        v-if="ownerPayoutDisplay"
                         class="mx-1.5 mt-1 -mb-3 flex items-center justify-between font-mono text-[10px]">
                         <p>Owner payout:</p>
-                        <p
-                            v-if="form.payout !== 0"
-                            class="font-semibold text-lime-400">
+                        <p class="font-semibold text-lime-400">
                             {{ formatIDR(ownerPayoutDisplay) }}
                         </p>
                     </div>
@@ -299,9 +314,9 @@ function handleSubmit(): void {
         <template #footer="{ close }">
             <div
                 class="flex items-center gap-3"
-                :class="bookingToEdit ? 'justify-between' : 'justify-end'">
+                :class="activeBooking ? 'justify-between' : 'justify-end'">
                 <AppButton
-                    v-if="bookingToEdit"
+                    v-if="activeBooking"
                     class="-ml-2"
                     label="Delete booking"
                     variant="text"
@@ -323,7 +338,7 @@ function handleSubmit(): void {
                         form="booking-form"
                         type="submit"
                         :disabled="Boolean(validationError) || isDeleting"
-                        :label="bookingToEdit ? 'Update Booking' : 'Save Booking'" />
+                        :label="activeBooking ? 'Update Booking' : 'Save Booking'" />
                 </div>
             </div>
         </template>

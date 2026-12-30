@@ -68,7 +68,7 @@ function handleBackdropClick(): void {
                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-zinc-950/75 p-3 backdrop-blur-xs sm:p-4"
                 @click.self="handleBackdropClick">
                 <div
-                    class="flex max-h-[90dvh] w-full animate-in flex-col rounded-md border border-white/10 bg-zinc-900 shadow-lg duration-150 zoom-in-95 fade-in"
+                    class="flex max-h-[90dvh] w-full flex-col rounded-md border border-zinc-800 bg-zinc-900 shadow-lg"
                     :class="sizeClass">
                     <div class="flex shrink-0 items-start justify-between gap-3 px-4 pt-6">
                         <div class="min-w-0">
