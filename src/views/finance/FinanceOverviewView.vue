@@ -10,7 +10,7 @@ import { formatIDR } from '@/utils/money';
 import CardTitle from '@/components/CardTitle.vue';
 import MonthSelector from '@/components/MonthSelector.vue';
 import MetricCard from '@/components/MetricCard.vue';
-import MonthlyCashFlowChart from '@/features/finance/MonthlyCashFlowChart.vue';
+import FinanceCashFlowChart from '@/features/finance/FinanceCashFlowChart.vue';
 import IncomeEngineMatrixChart from '@/features/finance/IncomeEngineMatrixChart.vue';
 
 type PeriodMode = 'yearly' | 'monthly';
@@ -374,7 +374,7 @@ function handleNavigate(targetRouteName: string): void {
         </div>
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <MonthlyCashFlowChart />
+            <FinanceCashFlowChart />
             <IncomeEngineMatrixChart />
         </div>
     </div>
