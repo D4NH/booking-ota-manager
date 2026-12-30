@@ -4,14 +4,17 @@ import { storeToRefs } from 'pinia';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { MONTH_NAMES_SHORT } from '@/config/constants';
 import { normalizeDate, formatDate } from '@/utils/date';
-import { formatIDR } from '@/utils/money';
+import { formatChartCurrency, formatIDR } from '@/utils/money';
+
 import CardTitle from '@/components/CardTitle.vue';
 
 interface StreamPoint {
     monthStr: string;
     label: string;
     tooltipLabel: string;
-    villaNet: number;
+    villaNetRaw: number;
+    villaNetBar: number;
+    villaGrossProfit: number;
     passiveYield: number;
     ownerPayout: number;
     totalInflow: number;
@@ -122,13 +125,15 @@ const matrixData = computed<StreamPoint[]>(() => {
         const propMetrics = financeStore.getPropertyFinancialMetrics('all', cycle);
         const ownerMetrics = financeStore.getOwnerFinancialMetrics('All', cycle);
 
-        const villaNet = Math.max(0, propMetrics.netProfitAfterDraws);
+        const villaNetRaw = propMetrics.netProfitAfterDraws;
+        const villaNetBar = Math.max(0, villaNetRaw);
+        const villaGrossProfit = propMetrics.netProfit;
         const passiveYield = yieldMap.get(cycle) ?? 0;
         const ownerPayout = Math.max(0, ownerMetrics.propertyPayoutReceived);
 
-        const totalInflow = villaNet + passiveYield + ownerPayout;
+        const totalInflow = villaNetBar + passiveYield + ownerPayout;
         const freedomRatio =
-            totalInflow > 0 ? Math.round(((villaNet + passiveYield) / totalInflow) * 100) : 0;
+            totalInflow > 0 ? Math.round(((villaNetBar + passiveYield) / totalInflow) * 100) : 0;
 
         const [y, m] = cycle.split('-');
         const monthIdx = Number(m) - 1;
@@ -139,7 +144,9 @@ const matrixData = computed<StreamPoint[]>(() => {
             monthStr: cycle,
             label: isYtd ? shortMonth : tooltipLabel,
             tooltipLabel,
-            villaNet,
+            villaNetRaw,
+            villaNetBar,
+            villaGrossProfit,
             passiveYield,
             ownerPayout,
             totalInflow,
@@ -154,7 +161,9 @@ const currentMonthPoint = computed<StreamPoint>(() => {
             monthStr: selectedMonth.value,
             label: selectedMonth.value,
             tooltipLabel: selectedMonth.value,
-            villaNet: 0,
+            villaNetRaw: 0,
+            villaNetBar: 0,
+            villaGrossProfit: 0,
             passiveYield: 0,
             ownerPayout: 0,
             totalInflow: 0,
@@ -182,21 +191,9 @@ const yAxisTicks = computed<YAxisTick[]>(() => {
     const mid = max / 2;
 
     return [
-        {
-            value: max,
-            y: PADDING_TOP,
-            label: formatAxisTick(max),
-        },
-        {
-            value: mid,
-            y: PADDING_TOP + chartPlotHeight / 2,
-            label: formatAxisTick(mid),
-        },
-        {
-            value: 0,
-            y: PADDING_TOP + chartPlotHeight,
-            label: '0',
-        },
+        { value: max, y: PADDING_TOP, label: formatChartCurrency(max) },
+        { value: mid, y: PADDING_TOP + chartPlotHeight / 2, label: formatChartCurrency(mid) },
+        { value: 0, y: PADDING_TOP + chartPlotHeight, label: '0' },
     ];
 });
 const barSegments = computed<SvgBarSegment[]>(() => {
@@ -213,7 +210,7 @@ const barSegments = computed<SvgBarSegment[]>(() => {
         const barX = centerX - barWidth / 2;
         const groundY = PADDING_TOP + chartPlotHeight;
 
-        const villaH = max > 0 ? Math.max(0, (d.villaNet / max) * chartPlotHeight) : 0;
+        const villaH = max > 0 ? Math.max(0, (d.villaNetBar / max) * chartPlotHeight) : 0;
         const villaY = groundY - villaH;
 
         const passiveH = max > 0 ? Math.max(0, (d.passiveYield / max) * chartPlotHeight) : 0;
@@ -249,13 +246,6 @@ function toMonthKey(dateStr: string): string {
         return dateStr.slice(0, 7);
     }
     return normalizeDate(dateStr).slice(0, 7);
-}
-function formatAxisTick(value: number): string {
-    if (value <= 0) return '0';
-    if (value >= 1_000_000) {
-        return `${Number((value / 1_000_000).toFixed(1))}jt`;
-    }
-    return `${Math.round(value / 1_000)}rb`;
 }
 function setActiveView(view: '6M' | 'YTD'): void {
     activeView.value = view;
@@ -301,7 +291,7 @@ function setActiveView(view: '6M' | 'YTD'): void {
         </div>
 
         <div
-            class="flex min-h-0 flex-1 flex-col justify-between space-y-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
+            class="flex min-h-0 flex-1 flex-col justify-between gap-3 rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md"
             @mouseleave="hoveredIndex = null">
             <div class="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
                 <div class="flex flex-col gap-0.5">
@@ -335,13 +325,18 @@ function setActiveView(view: '6M' | 'YTD'): void {
             </div>
 
             <div class="flex min-h-0 flex-1 items-stretch">
-                <div
-                    class="flex w-10 shrink-0 flex-col justify-between py-1.5 pr-2 text-right font-mono text-xs text-zinc-500 select-none">
-                    <span
-                        v-for="tick in yAxisTicks"
-                        :key="tick.value">
-                        {{ tick.label }}
-                    </span>
+                <div class="flex w-11 shrink-0 flex-col">
+                    <div
+                        class="relative min-h-0 flex-1 font-mono text-xs text-zinc-500 select-none">
+                        <span
+                            v-for="tick in yAxisTicks"
+                            :key="tick.value"
+                            class="absolute right-2 -translate-y-1/2"
+                            :style="{ top: `${(tick.y / SVG_HEIGHT) * 100}%` }">
+                            {{ tick.label }}
+                        </span>
+                    </div>
+                    <div class="mt-2 h-3.5 shrink-0" />
                 </div>
 
                 <div
@@ -351,24 +346,42 @@ function setActiveView(view: '6M' | 'YTD'): void {
                         :style="{
                             left: `${(barSegments[hoveredIndex]!.centerX / SVG_WIDTH) * 100}%`,
                         }"
-                        :class="[
-                            hoveredIndex === 0
-                                ? 'translate-x-0'
-                                : hoveredIndex === barSegments.length - 1
-                                  ? '-translate-x-full'
-                                  : '-translate-x-1/2',
-                        ]"
-                        class="pointer-events-none absolute -top-3 z-30 space-y-2 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
+                        :class="
+                            hoveredIndex < barSegments.length / 2
+                                ? 'translate-x-4'
+                                : '-translate-x-[calc(100%+1rem)]'
+                        "
+                        class="pointer-events-none absolute top-1 z-30 space-y-2 rounded-md border border-zinc-700 bg-zinc-950/95 px-3 py-2 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-sm transition-all duration-75">
                         <div class="text-zinc-400">
                             {{ barSegments[hoveredIndex]!.tooltipLabel }}
                         </div>
                         <div class="flex justify-between gap-3">
                             <span class="flex items-center gap-1.5 text-zinc-400">
-                                <span class="h-1.5 w-1.5 rounded-full bg-lime-400" />
-                                Villa Net:
+                                <span
+                                    class="h-1.5 w-1.5 rounded-full"
+                                    :class="
+                                        barSegments[hoveredIndex]!.data.villaNetRaw < 0
+                                            ? 'bg-rose-400'
+                                            : 'bg-lime-400'
+                                    " />
+                                Villa Net (70%):
                             </span>
-                            <span class="font-bold">
-                                {{ formatIDR(barSegments[hoveredIndex]!.data.villaNet) }}
+                            <span
+                                class="font-bold"
+                                :class="
+                                    barSegments[hoveredIndex]!.data.villaNetRaw < 0
+                                        ? 'text-rose-400'
+                                        : ''
+                                ">
+                                {{ formatIDR(barSegments[hoveredIndex]!.data.villaNetRaw) }}
+                            </span>
+                        </div>
+                        <div
+                            v-if="barSegments[hoveredIndex]!.data.villaNetRaw < 0"
+                            class="flex justify-between gap-3 text-[11px] text-zinc-400">
+                            <span>Before draws:</span>
+                            <span>
+                                {{ formatIDR(barSegments[hoveredIndex]!.data.villaGrossProfit) }}
                             </span>
                         </div>
                         <div class="flex justify-between gap-3">
@@ -412,7 +425,8 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                     :x2="SVG_WIDTH"
                                     :y2="tick.y"
                                     class="stroke-zinc-800"
-                                    stroke-width="1" />
+                                    stroke-width="1"
+                                    vector-effect="non-scaling-stroke" />
                             </g>
 
                             <g
@@ -426,7 +440,8 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                     :y2="PADDING_TOP + chartPlotHeight"
                                     class="stroke-lime-400/40"
                                     stroke-width="1"
-                                    stroke-dasharray="2 2" />
+                                    stroke-dasharray="2 2"
+                                    vector-effect="non-scaling-stroke" />
 
                                 <rect
                                     :x="seg.villaX"
@@ -482,6 +497,9 @@ function setActiveView(view: '6M' | 'YTD'): void {
                                     hoveredIndex === idx || seg.monthStr === selectedMonth,
                             }">
                             {{ seg.label }}
+                            <span
+                                v-if="seg.data.villaNetRaw < 0"
+                                class="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-rose-400 align-middle" />
                         </span>
                     </div>
                 </div>
