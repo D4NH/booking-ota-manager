@@ -430,13 +430,13 @@ function handleClickOutside(event: MouseEvent): void {
         </label>
 
         <Teleport to="body">
-            <transition
-                enter-active-class="transition-[opacity,scale] ease-out duration-100"
-                enter-from-class="opacity-0 scale-95"
-                enter-to-class="opacity-100 scale-100"
-                leave-active-class="transition-[opacity,scale] ease-in duration-75"
-                leave-from-class="opacity-100 scale-100"
-                leave-to-class="opacity-0 scale-95">
+            <Transition
+                enter-active-class="transition-[opacity] ease-out duration-100"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100 "
+                leave-active-class="transition-[opacity] ease-in duration-75"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0">
                 <div
                     v-if="isOpen"
                     ref="popoverRef"
@@ -599,7 +599,7 @@ function handleClickOutside(event: MouseEvent): void {
                         </div>
                     </div>
                 </div>
-            </transition>
+            </Transition>
         </Teleport>
     </div>
 </template>

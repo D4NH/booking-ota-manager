@@ -174,33 +174,41 @@ function handleClickOutside(event: MouseEvent): void {
         </label>
 
         <Teleport to="body">
-            <div
-                v-if="isOpen"
-                ref="dropdownMenuRef"
-                class="teleported-dropdown-menu fixed z-100 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-white/10 bg-zinc-950/75 shadow-md backdrop-blur-md"
-                :style="{
-                    top: `${coords.top + 6}px`,
-                    left: `${coords.left}px`,
-                    minWidth: `${coords.width}px`,
-                }">
-                <ul class="py-1">
-                    <li
-                        v-for="option in normalizedOptions"
-                        :key="String(option.value)"
-                        class="cursor-pointer px-3 py-2 text-[12.5px] whitespace-nowrap transition-colors duration-150 hover:bg-lime-400/10 hover:text-lime-400"
-                        :class="{
-                            'font-semibold text-lime-400': modelValue === option.value,
-                        }"
-                        @click="selectOption(option)">
-                        {{ option.label }}
-                    </li>
-                    <li
-                        v-if="normalizedOptions.length === 0"
-                        class="px-3 py-2 text-center text-xs text-zinc-500">
-                        No options available
-                    </li>
-                </ul>
-            </div>
+            <Transition
+                enter-active-class="transition-[opacity] ease-out duration-100"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100 "
+                leave-active-class="transition-[opacity] ease-in duration-75"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0">
+                <div
+                    v-if="isOpen"
+                    ref="dropdownMenuRef"
+                    class="teleported-dropdown-menu fixed z-100 max-h-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-md border border-white/10 bg-zinc-950/75 shadow-md backdrop-blur-md"
+                    :style="{
+                        top: `${coords.top + 6}px`,
+                        left: `${coords.left}px`,
+                        minWidth: `${coords.width}px`,
+                    }">
+                    <ul class="py-1">
+                        <li
+                            v-for="option in normalizedOptions"
+                            :key="String(option.value)"
+                            class="cursor-pointer px-3 py-2 text-[12.5px] whitespace-nowrap transition-colors duration-150 hover:bg-lime-400/10 hover:text-lime-400"
+                            :class="{
+                                'font-semibold text-lime-400': modelValue === option.value,
+                            }"
+                            @click="selectOption(option)">
+                            {{ option.label }}
+                        </li>
+                        <li
+                            v-if="normalizedOptions.length === 0"
+                            class="px-3 py-2 text-center text-xs text-zinc-500">
+                            No options available
+                        </li>
+                    </ul>
+                </div>
+            </Transition>
         </Teleport>
     </div>
 </template>
