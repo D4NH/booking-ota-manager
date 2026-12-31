@@ -303,7 +303,7 @@ function formatSignedIDR(value: number): string {
                                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                 Inflow:
                             </span>
-                            <span class="font-bold text-emerald-300">
+                            <span class="font-bold">
                                 {{ formatIDR(bars[hoveredIndex]!.inflow) }}
                             </span>
                         </div>
@@ -326,14 +326,18 @@ function formatSignedIDR(value: number): string {
                             </span>
                         </div>
                         <div
-                            class="flex justify-between gap-3 border-t border-white/10 pt-1.5 font-bold">
-                            <span>Net:</span>
-                            <span
-                                :class="
-                                    bars[hoveredIndex]!.net < 0 ? 'text-rose-400' : 'text-lime-400'
-                                ">
-                                {{ formatSignedIDR(bars[hoveredIndex]!.net) }}
-                            </span>
+                            class="flex justify-between gap-3 border-t border-white/10 pt-1 text-zinc-300">
+                            <span class="flex items-center gap-1.5 text-zinc-400">Net:</span>
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    v-if="bars[hoveredIndex]!.net < 0"
+                                    class="font-bold text-rose-400">
+                                    -
+                                </span>
+                                <span class="font-bold">
+                                    {{ formatIDR(Math.abs(bars[hoveredIndex]!.net)) }}
+                                </span>
+                            </div>
                         </div>
                     </div>
 

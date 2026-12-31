@@ -318,17 +318,14 @@ function handleSelectMonth(targetMonthStr: string): void {
                         </div>
                         <div
                             class="flex justify-between gap-3 border-t border-white/10 pt-1 text-zinc-300">
-                            <span class="flex items-center gap-1.5 text-zinc-400">
-                                <span class="h-1.5 w-1.5 rounded-full bg-zinc-300" />
-                                Net:
-                            </span>
-                            <div class="flex items-center gap-1.5">
+                            <span class="flex items-center gap-1.5 text-zinc-400"> Net: </span>
+                            <div class="flex items-center gap-1.5 font-bold">
                                 <span
                                     v-if="barGroups[hoveredIndex]!.netMargin < 0"
-                                    class="font-bold text-rose-400">
+                                    class="text-rose-400">
                                     -
                                 </span>
-                                <span class="font-bold">
+                                <span>
                                     {{ formatIDR(Math.abs(barGroups[hoveredIndex]!.netMargin)) }}
                                 </span>
                             </div>
