@@ -28,33 +28,27 @@ const CONFIG = {
         piyungan: {
             name: 'Mai House Jogja - Piyungan',
             calendarId: PROPS.CALENDAR_ID_PIYUNGAN || '',
-            sheets: [
-                { year: 2026, id: PROPS.SHEET_ID_PIYUNGAN_2026 || '' },
-                { year: 2027, id: PROPS.SHEET_ID_PIYUNGAN_2027 || '' },
-            ],
+            sheets: [{ year: 2027, id: PROPS.SHEET_ID_PIYUNGAN_2027 || '' }],
         },
         wonosari: {
             name: 'Mai House Jogja - Wonosari',
             calendarId: PROPS.CALENDAR_ID_WONOSARI || '',
             sheets: [
-                { year: 2026, id: PROPS.SHEET_ID_WONOSARI_2026 || '' },
-                { year: 2027, id: PROPS.SHEET_ID_WONOSARI_2027 || '' },
+                // { year: 2027, id: PROPS.SHEET_ID_WONOSARI_2027 || '' },
             ],
         },
         banguntapan: {
             name: 'Mai House Jogja - Banguntapan',
             calendarId: PROPS.CALENDAR_ID_BANGUNTAPAN || '',
             sheets: [
-                { year: 2026, id: PROPS.SHEET_ID_BANGUNTAPAN_2026 || '' },
-                { year: 2027, id: PROPS.SHEET_ID_BANGUNTAPAN_2027 || '' },
+                // { year: 2027, id: PROPS.SHEET_ID_BANGUNTAPAN_2027 || '' },
             ],
         },
         nusadua: {
             name: 'Mai House Bali - Nusa Dua',
             calendarId: PROPS.CALENDAR_ID_NUSADUA || '',
             sheets: [
-                { year: 2026, id: PROPS.SHEET_ID_NUSADUA_2026 || '' },
-                { year: 2027, id: PROPS.SHEET_ID_NUSADUA_2027 || '' },
+                // { year: 2027, id: PROPS.SHEET_ID_NUSADUA_2027 || '' },
             ],
         },
     },
@@ -1128,14 +1122,6 @@ function syncManualSheetBookingsToCalendar() {
                     }
                 }
 
-                if (allCalendarEventsGenerated) {
-                    sortPropertySheet(sheet, values);
-                } else {
-                    console.log(
-                        `Skipped sorting "${sheet.getName()}": pending calendarEventId generation.`
-                    );
-                }
-
                 const allCalendarEventsGenerated = values.every(function (r) {
                     const st = String(r[8] || '')
                         .trim()
@@ -1148,7 +1134,7 @@ function syncManualSheetBookingsToCalendar() {
                 });
 
                 if (allCalendarEventsGenerated) {
-                    sortPropertySheet(sheet);
+                    sortPropertySheet(sheet, values);
                 } else {
                     console.log(
                         `Skipped sorting "${sheet.getName()}": pending calendarEventId generation.`
@@ -1546,7 +1532,7 @@ function parseDateToISO(raw, fallbackYear, referenceDate) {
 function parseCurrencyNumber(str) {
     if (!str) return 0;
     let clean = str.replace(/[^\d.,]/g, '').trim();
-    if (/\.\d{2}$/.test(clean)) clean = clean.slice(0, -3);
+    if (/[.,]\d{2}$/.test(clean)) clean = clean.slice(0, -3);
     clean = clean.replace(/[,.]/g, '');
     const num = Number(clean);
     return isNaN(num) ? 0 : num;
