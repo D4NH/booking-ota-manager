@@ -71,8 +71,14 @@ function sortPropertiesList(list: Property[]): Property[] {
 }
 
 export const usePropertyStore = defineStore('property', () => {
-    const { batchFetchSheetRows, updateSheetRowById, appendSheetRow, deleteSheetRowById } =
-        useGoogleSheets();
+    const {
+        batchFetchSheetRows,
+        updateSheetRowById,
+        appendSheetRow,
+        deleteSheetRowById,
+        fetchSheetRows,
+        updateSheetRange,
+    } = useGoogleSheets();
 
     const properties = ref<Property[]>([]);
     const sortedProperties = computed<Property[]>(() => sortPropertiesList(properties.value));
@@ -194,13 +200,23 @@ export const usePropertyStore = defineStore('property', () => {
                     'Properties'
                 );
 
-                const existingYears = new Set(
-                    (existing?.spreadsheets || []).map((entry) => entry.year)
+                const existingByYear = new Map<number, PropertySpreadsheet>(
+                    (existing?.spreadsheets || []).map((entry) => [entry.year, entry])
                 );
-                const newSpreadsheets = (cleanProperty.spreadsheets || []).filter(
-                    (entry) =>
-                        entry.year && entry.spreadsheetId.trim() && !existingYears.has(entry.year)
+                const validSpreadsheets = (cleanProperty.spreadsheets || []).filter(
+                    (entry) => entry.year && entry.spreadsheetId.trim()
                 );
+                const newSpreadsheets = validSpreadsheets.filter(
+                    (entry) => !existingByYear.has(entry.year)
+                );
+                const changedSpreadsheets = validSpreadsheets.filter((entry) => {
+                    const prev = existingByYear.get(entry.year);
+                    return (
+                        prev &&
+                        (prev.active !== entry.active ||
+                            prev.spreadsheetId.trim() !== entry.spreadsheetId.trim())
+                    );
+                });
 
                 for (let i = 0; i < newSpreadsheets.length; i++) {
                     const entry = newSpreadsheets[i];
@@ -215,6 +231,38 @@ export const usePropertyStore = defineStore('property', () => {
                         ],
                         "'Property_Spreadsheets'!A1"
                     );
+                }
+
+                if (changedSpreadsheets.length > 0) {
+                    const sheetRows = await fetchSheetRows(
+                        FINANCE_SPREADSHEET_ID,
+                        "'Property_Spreadsheets'!A2:D"
+                    );
+                    for (let i = 0; i < changedSpreadsheets.length; i++) {
+                        const entry = changedSpreadsheets[i];
+                        if (!entry) continue;
+
+                        const rowIndex = sheetRows.findIndex(
+                            (r) =>
+                                String(r[0] || '').trim() === cleanProperty.id &&
+                                Number(r[1]) === entry.year
+                        );
+                        if (rowIndex === -1) continue;
+
+                        const rowNumber = rowIndex + 2;
+                        await updateSheetRange(
+                            FINANCE_SPREADSHEET_ID,
+                            `'Property_Spreadsheets'!A${rowNumber}:D${rowNumber}`,
+                            [
+                                [
+                                    cleanProperty.id,
+                                    entry.year,
+                                    entry.spreadsheetId.trim(),
+                                    entry.active ? 'TRUE' : 'FALSE',
+                                ],
+                            ]
+                        );
+                    }
                 }
             }
 
