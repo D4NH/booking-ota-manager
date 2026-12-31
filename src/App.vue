@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHead } from '@unhead/vue';
 import { setLucideProps } from '@lucide/vue';
@@ -54,6 +54,8 @@ const {
 const propertyStore = usePropertyStore();
 const stagingStore = useStagingStore();
 
+const isSavingBooking = ref<boolean>(false);
+
 onMounted(async () => {
     await Promise.all([
         propertyStore.loadProperties(),
@@ -68,9 +70,15 @@ onMounted(async () => {
 });
 
 async function handleSaveBooking(payload: Omit<Booking, 'id' | 'createdAt'>): Promise<void> {
-    const outcome = await saveBookingWithPayoutCheck(payload, bookingToEdit.value);
-    if (outcome === 'saved' || outcome === 'transfer_opened') {
-        modalStore.closeBookingModal();
+    if (isSavingBooking.value) return;
+    isSavingBooking.value = true;
+    try {
+        const outcome = await saveBookingWithPayoutCheck(payload, bookingToEdit.value);
+        if (outcome === 'saved' || outcome === 'transfer_opened') {
+            modalStore.closeBookingModal();
+        }
+    } finally {
+        isSavingBooking.value = false;
     }
 }
 async function handleSaveProperty(propertyData: Property): Promise<void> {
@@ -92,6 +100,7 @@ async function handleSaveProperty(propertyData: Property): Promise<void> {
             :booking-to-edit="bookingToEdit"
             :check-in-date="initialCheckInDate"
             :current-property="currentProperty"
+            :saving="isSavingBooking"
             @close="modalStore.closeBookingModal"
             @save="handleSaveBooking" />
         <PropertyModal

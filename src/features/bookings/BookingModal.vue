@@ -28,6 +28,7 @@ interface Props {
     bookingToEdit?: Booking | null;
     currentProperty?: PropertyId | 'all';
     checkInDate?: string;
+    saving?: boolean;
 }
 
 const BOOKING_CHANNELS: readonly BookingChannel[] = [
@@ -48,7 +49,12 @@ const STATUS_OPTIONS: ListingOption[] = BOOKING_STATUS.map((status) => ({
     value: status,
 }));
 
-const { bookingToEdit = null, currentProperty = 'all', checkInDate = '' } = defineProps<Props>();
+const {
+    bookingToEdit = null,
+    currentProperty = 'all',
+    checkInDate = '',
+    saving = false,
+} = defineProps<Props>();
 const emit = defineEmits<{
     close: [];
     save: [payload: BookingPayload];
@@ -122,6 +128,7 @@ const propertyOptions = computed<ListingOption[]>(() => {
 
     return options;
 });
+const isBusy = computed<boolean>(() => isDeleting.value || saving);
 
 watch(
     () => isOpen.value,
@@ -168,7 +175,7 @@ async function handleDeleteBooking(): Promise<void> {
     }
 }
 function handleSubmit(): void {
-    if (validationError.value || isDeleting.value) return;
+    if (validationError.value || isBusy.value) return;
 
     const propertyId = form.value.propertyId;
     if (!propertyId || !form.value.listing) return;
@@ -196,7 +203,7 @@ function handleSubmit(): void {
         v-model="isOpen"
         size="2xl"
         :title="activeBooking ? 'Edit Booking' : 'New Booking'"
-        :busy="isDeleting"
+        :busy="isBusy"
         @closed="handleClosed">
         <form
             id="booking-form"
@@ -321,7 +328,7 @@ function handleSubmit(): void {
                     label="Delete booking"
                     variant="text"
                     color="rose"
-                    :disabled="isDeleting"
+                    :disabled="isBusy"
                     @click="handleDeleteBooking">
                     <template #icon>
                         <Trash />
@@ -332,13 +339,22 @@ function handleSubmit(): void {
                     <AppButton
                         label="Cancel"
                         variant="text"
-                        :disabled="isDeleting"
+                        :disabled="isBusy"
                         @click="close" />
                     <AppButton
                         form="booking-form"
                         type="submit"
-                        :disabled="Boolean(validationError) || isDeleting"
-                        :label="activeBooking ? 'Update Booking' : 'Save Booking'" />
+                        :disabled="Boolean(validationError) || isBusy"
+                        :label="
+                            saving ? 'Saving...' : activeBooking ? 'Update Booking' : 'Save Booking'
+                        ">
+                        <template
+                            v-if="saving"
+                            #icon>
+                            <span
+                                class="mx-1 h-3 w-3 animate-spin rounded-full border-2 border-zinc-900 border-t-transparent" />
+                        </template>
+                    </AppButton>
                 </div>
             </div>
         </template>
