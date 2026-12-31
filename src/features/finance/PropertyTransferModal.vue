@@ -4,12 +4,17 @@ import { storeToRefs } from 'pinia';
 import { Coins } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useFinanceSync } from '@/composables/useFinanceSync';
+import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { Booking } from '@/types/booking';
 import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
-import { calculateOwnerPayout, calculateTotalOwnerPayout } from '@/utils/finance';
+import {
+    calculateOwnerPayout,
+    calculateTotalOwnerPayout,
+    extractBookingIdFromNotes,
+} from '@/utils/finance';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -44,6 +49,7 @@ const emit = defineEmits<{
 }>();
 const isOpen = defineModel<boolean>({ default: false });
 
+const bookingStore = useBookingStore();
 const financeStore = useFinanceStore();
 const propertyStore = usePropertyStore();
 const { isLoading } = storeToRefs(financeStore);
@@ -140,8 +146,21 @@ async function handleTransfer(): Promise<void> {
         });
 
         if (success) {
-            if (bookingToComplete && bookingToComplete.status !== 'Completed') {
-                await markBookingComplete(bookingToComplete);
+            const memoBookingId = extractBookingIdFromNotes(notes.value) || notes.value.trim();
+            const targetBooking =
+                bookingToComplete ??
+                (memoBookingId
+                    ? bookingStore.bookings.find(
+                          (b) =>
+                              b.bookingId === memoBookingId &&
+                              b.propertyId === sourcePropertyId.value &&
+                              b.listing !== 'Unavailable' &&
+                              b.status !== 'Completed'
+                      )
+                    : undefined);
+
+            if (targetBooking && targetBooking.status !== 'Completed') {
+                await markBookingComplete(targetBooking);
             }
             financeStore.selectedMonth = targetDate.slice(0, 7);
             amount.value = null;
