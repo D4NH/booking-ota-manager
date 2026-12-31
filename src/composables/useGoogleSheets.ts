@@ -38,11 +38,14 @@ const TOKEN_KEY = 'gdrive_token';
 const EXPIRY_KEY = 'gdrive_token_expires_at';
 const MAX_CONCURRENT_REQUESTS = 3;
 const NON_RETRYABLE_AUTH_ERRORS = new Set([
+    'cancelled',
     'popup_closed',
     'popup_failed_to_open',
     'sdk_unavailable',
 ]);
 const SYNTHETIC_ID_REGEX = /^(?:UNAVAILABLE|DIRECT)-(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/;
+const SHEETS_API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
+const CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars';
 
 const sheetIdCache = new Map<string, number>();
 const inFlightRequests = new Map<string, Promise<unknown>>();
@@ -128,6 +131,14 @@ function buildLookupRange(sheetName: string, needsExtendedColumns: boolean): str
     const cols = needsExtendedColumns ? 'A2:L' : 'A2:A';
     return sheetName ? `'${sheetName}'!${cols}` : cols;
 }
+async function throwGoogleApiError(res: Response, label: string): Promise<never> {
+    const errorBody = (await res.json().catch(() => null)) as {
+        error?: { message?: string };
+    } | null;
+    const detail = errorBody?.error?.message || res.statusText || `HTTP ${res.status}`;
+    throw new Error(`${label} (${res.status}): ${detail}`);
+}
+
 export function useGoogleSheets() {
     function clearAuthState(): void {
         accessToken.value = null;
@@ -138,6 +149,10 @@ export function useGoogleSheets() {
 
     function logout(): void {
         clearAuthState();
+        const reject = pendingAuthReject;
+        pendingAuthResolve = null;
+        pendingAuthReject = null;
+        reject?.(new GoogleAuthError('Signed out during authentication.', 'cancelled'));
         activeAuthPromise = null;
         inFlightRequests.clear();
         sheetIdCache.clear();
@@ -280,14 +295,13 @@ export function useGoogleSheets() {
         try {
             let token = await ensureAuth();
             let hasRetriedAuth = false;
+            const headers = new Headers(options.headers);
 
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                headers.set('Authorization', `Bearer ${token}`);
                 const res = await fetch(url, {
                     ...options,
-                    headers: {
-                        ...options.headers,
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers,
                 });
 
                 if (res.status === 401 && !hasRetriedAuth) {
@@ -328,14 +342,10 @@ export function useGoogleSheets() {
             return sheetIdCache.get(cacheKey)!;
         }
 
-        const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title,index)`;
+        const url = `${SHEETS_API_BASE}/${spreadsheetId}?fields=sheets.properties(sheetId,title,index)`;
         const res = await fetchWithAuth(url);
 
-        if (!res.ok) {
-            throw new Error(
-                `Failed to fetch spreadsheet metadata (${res.status}): ${res.statusText}`
-            );
-        }
+        if (!res.ok) await throwGoogleApiError(res, 'Google Sheets API Error');
 
         const data = (await res.json()) as SheetPropertiesResponse;
         const sheetsList = data.sheets || [];
@@ -373,7 +383,7 @@ export function useGoogleSheets() {
             throw new Error('Missing Google Calendar ID.');
         }
         const encodedCalId = encodeURIComponent(calendarId.trim());
-        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events`;
+        const url = `${CALENDAR_API_BASE}/${encodedCalId}/events`;
         const res = await fetchWithAuth(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -384,13 +394,8 @@ export function useGoogleSheets() {
                 end: { date: checkOut },
             }),
         });
-        if (!res.ok) {
-            const err = (await res.json().catch(() => null)) as {
-                error?: { message?: string };
-            } | null;
-            const detail = err?.error?.message || res.statusText || `HTTP ${res.status}`;
-            throw new Error(`Failed to create Google Calendar event: ${detail}`);
-        }
+        if (!res.ok) await throwGoogleApiError(res, 'Failed to create Google Calendar event');
+
         const data = (await res.json()) as { id?: string };
         const eventId = cleanGoogleCalendarEventId(data.id || '');
         if (!eventId) {
@@ -410,7 +415,7 @@ export function useGoogleSheets() {
         if (!cleanId || !calendarId) return;
 
         const encodedCalId = encodeURIComponent(calendarId);
-        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events/${cleanId}`;
+        const url = `${CALENDAR_API_BASE}/${encodedCalId}/events/${encodeURIComponent(cleanId)}`;
 
         const payload: Record<string, unknown> = { summary: newSummary };
         if (newDescription !== undefined) payload.description = newDescription;
@@ -436,7 +441,7 @@ export function useGoogleSheets() {
         if (!cleanId || !calendarId) return;
 
         const encodedCalId = encodeURIComponent(calendarId);
-        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events/${cleanId}`;
+        const url = `${CALENDAR_API_BASE}/${encodedCalId}/events/${encodeURIComponent(cleanId)}`;
 
         const res = await fetchWithAuth(url, { method: 'DELETE' });
 
@@ -496,11 +501,9 @@ export function useGoogleSheets() {
 
         if (fallbackCalId) {
             const cleanExpId = cleanGoogleCalendarEventId(fallbackCalId);
-            idx = rows.findIndex((r) => {
-                const valK = cleanGoogleCalendarEventId(String(r[10] || ''));
-                const valL = cleanGoogleCalendarEventId(String(r[11] || ''));
-                return valK === cleanExpId || valL === cleanExpId;
-            });
+            idx = rows.findIndex(
+                (r) => cleanGoogleCalendarEventId(String(r[10] || '')) === cleanExpId
+            );
             if (idx !== -1) return idx;
         }
 
@@ -526,26 +529,8 @@ export function useGoogleSheets() {
         spreadsheetId: string,
         range = 'A2:K'
     ): Promise<(string | number)[][]> {
-        const cacheKey = `${spreadsheetId}_${range}`;
-        const existing = inFlightRequests.get(cacheKey) as
-            Promise<(string | number)[][]> | undefined;
-        if (existing) return existing;
-
-        const requestPromise = (async (): Promise<(string | number)[][]> => {
-            const res = await fetchWithAuth(
-                `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}`
-            );
-            if (!res.ok) {
-                throw new Error(`Google Sheets API Error (${res.status}): ${res.statusText}`);
-            }
-            const data = (await res.json()) as { values?: (string | number)[][] };
-            return data.values || [];
-        })().finally(() => {
-            inFlightRequests.delete(cacheKey);
-        });
-
-        inFlightRequests.set(cacheKey, requestPromise);
-        return requestPromise;
+        const [rows = []] = await batchFetchSheetRows(spreadsheetId, [range]);
+        return rows;
     }
 
     async function batchFetchSheetRows(
@@ -561,16 +546,10 @@ export function useGoogleSheets() {
 
         const requestPromise = (async (): Promise<(string | number)[][][]> => {
             const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
-            const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${query}`;
+            const url = `${SHEETS_API_BASE}/${spreadsheetId}/values:batchGet?${query}`;
             const res = await fetchWithAuth(url);
-            if (!res.ok) {
-                const errorBody = (await res.json().catch(() => null)) as {
-                    error?: { message?: string };
-                } | null;
-                throw new Error(
-                    `Google Sheets Batch API Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
-                );
-            }
+            if (!res.ok) await throwGoogleApiError(res, 'Google Sheets API Error');
+
             const data = (await res.json()) as {
                 valueRanges?: Array<{ values?: (string | number)[][] }>;
             };
@@ -591,7 +570,7 @@ export function useGoogleSheets() {
         if (!rows.length) return;
 
         const encodedRange = encodeURIComponent(range);
-        const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+        const url = `${SHEETS_API_BASE}/${spreadsheetId}/values/${encodedRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
 
         const res = await fetchWithAuth(url, {
             method: 'POST',
@@ -599,14 +578,7 @@ export function useGoogleSheets() {
             body: JSON.stringify({ values: rows }),
         });
 
-        if (!res.ok) {
-            const errorBody = (await res.json().catch(() => null)) as {
-                error?: { message?: string };
-            } | null;
-            throw new Error(
-                `Google Sheets API Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
-            );
-        }
+        if (!res.ok) await throwGoogleApiError(res, 'Google Sheets API Error');
     }
 
     async function appendSheetRow(
@@ -623,25 +595,27 @@ export function useGoogleSheets() {
             existingEventId
         );
 
-        const encodedRange = encodeURIComponent(range);
-        const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
-
-        const res = await fetchWithAuth(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ values: [finalValues] }),
-        });
-
-        if (!res.ok) {
-            const errorBody = (await res.json().catch(() => null)) as {
-                error?: { message?: string };
-            } | null;
-            throw new Error(
-                `Google Sheets API Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
-            );
-        }
-
+        await appendSheetRows(spreadsheetId, [finalValues], range);
         return calEventId;
+    }
+
+    async function updateSheetRange(
+        spreadsheetId: string,
+        range: string,
+        rows: (string | number)[][]
+    ): Promise<void> {
+        if (!rows.length) return;
+
+        const res = await fetchWithAuth(
+            `${SHEETS_API_BASE}/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+            {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ values: rows }),
+            }
+        );
+
+        if (!res.ok) await throwGoogleApiError(res, 'Google Sheets API Error');
     }
 
     async function updateSheetRowById(
@@ -674,22 +648,15 @@ export function useGoogleSheets() {
         const finalValues = [...values];
         await syncCalendarForBookingValues(finalValues, calendarId, existingCalEventId);
 
-        const endColIndex = Math.min(26, finalValues.length);
+        if (!finalValues.length) return;
+
+        const endColIndex = Math.max(1, Math.min(26, finalValues.length));
         const endColLetter = String.fromCharCode(64 + endColIndex);
         const targetRange = sheetName
             ? `'${sheetName}'!A${targetRowNumber}:${endColLetter}${targetRowNumber}`
             : `A${targetRowNumber}:${endColLetter}${targetRowNumber}`;
 
-        const res = await fetchWithAuth(
-            `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(targetRange)}?valueInputOption=USER_ENTERED`,
-            {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ values: [finalValues] }),
-            }
-        );
-
-        if (!res.ok) throw new Error(`Google Sheets API Error (${res.status}): ${res.statusText}`);
+        await updateSheetRange(spreadsheetId, targetRange, [finalValues]);
     }
 
     async function deleteSheetRowById(
@@ -739,12 +706,9 @@ export function useGoogleSheets() {
             if (!calEventId && rows[rowIndex]) {
                 const row = rows[rowIndex];
                 const valK = String(row[10] || '').trim();
-                const valL = String(row[11] || '').trim();
 
                 if (valK && !valK.includes(' ') && !valK.startsWith('+')) {
                     calEventId = cleanGoogleCalendarEventId(valK);
-                } else if (valL && !valL.includes(' ') && !valL.startsWith('+')) {
-                    calEventId = cleanGoogleCalendarEventId(valL);
                 }
             }
 
@@ -774,23 +738,13 @@ export function useGoogleSheets() {
             ],
         };
 
-        const res = await fetchWithAuth(
-            `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(batchUpdatePayload),
-            }
-        );
+        const res = await fetchWithAuth(`${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(batchUpdatePayload),
+        });
 
-        if (!res.ok) {
-            const errorBody = (await res.json().catch(() => null)) as {
-                error?: { message?: string };
-            } | null;
-            throw new Error(
-                `Google Sheets BatchUpdate Error (${res.status}): ${errorBody?.error?.message || res.statusText}`
-            );
-        }
+        if (!res.ok) await throwGoogleApiError(res, 'Google Sheets API Error');
     }
 
     return {
@@ -808,5 +762,6 @@ export function useGoogleSheets() {
         createCalendarEvent,
         updateCalendarEventSummary,
         deleteCalendarEvent,
+        updateSheetRange,
     };
 }
