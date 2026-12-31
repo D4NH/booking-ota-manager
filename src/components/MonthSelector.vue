@@ -51,7 +51,7 @@ function handleResetToCurrentMonth(): void {
                 class="cursor-pointer p-1.5 text-zinc-400 transition hover:text-zinc-100"
                 title="Previous Month"
                 @click="shiftMonth(-1)">
-                <ChevronLeft :size="16" />
+                <ChevronLeft />
             </button>
             <DatePicker
                 v-model="selectedMonth"
@@ -64,7 +64,7 @@ function handleResetToCurrentMonth(): void {
                 class="cursor-pointer p-1.5 text-zinc-400 transition hover:text-zinc-100"
                 title="Next Month"
                 @click="shiftMonth(1)">
-                <ChevronRight :size="16" />
+                <ChevronRight />
             </button>
         </div>
     </div>

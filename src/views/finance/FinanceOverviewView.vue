@@ -119,7 +119,7 @@ function handleNavigate(targetRouteName: string): void {
                             : 'border border-transparent text-zinc-400 hover:text-zinc-200'
                     "
                     @click="setPeriodMode('yearly')">
-                    Year ({{ activeYear }})
+                    Year
                 </button>
             </div>
             <MonthSelector />
@@ -156,23 +156,31 @@ function handleNavigate(targetRouteName: string): void {
                 </CardTitle>
                 <div
                     class="flex flex-1 flex-col justify-between rounded-md border border-white/10 bg-zinc-900 p-4 shadow-md">
-                    <div
-                        class="grid grid-cols-3 gap-2 border-b border-zinc-800 pb-4 font-mono text-xs">
+                    <div class="grid grid-cols-3 gap-2 border-b border-zinc-800 pb-4">
                         <div class="space-y-1">
-                            <h3 class="block text-xs text-zinc-500 uppercase">Gold Value</h3>
-                            <span class="font-semibold text-zinc-200">
+                            <h3
+                                class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                                Gold Value
+                            </h3>
+                            <span class="text-md font-mono font-semibold text-zinc-200">
                                 {{ formatIDR(portfolioSummary.goldCurrentValuation) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-center">
-                            <h3 class="block text-xs text-zinc-500 uppercase">Savings</h3>
-                            <span class="font-semibold text-zinc-200">
+                            <h3
+                                class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                                Savings
+                            </h3>
+                            <span class="text-md font-mono font-semibold text-zinc-200">
                                 {{ formatIDR(dynamicTotalSavings) }}
                             </span>
                         </div>
                         <div class="space-y-1 text-right">
-                            <h3 class="block text-xs text-zinc-500 uppercase">SBN Principal</h3>
-                            <span class="font-semibold text-zinc-200">
+                            <h3
+                                class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                                SBN Principal
+                            </h3>
+                            <span class="text-md font-mono font-semibold text-zinc-200">
                                 {{ formatIDR(portfolioSummary.sbnTotalPrincipal) }}
                             </span>
                         </div>

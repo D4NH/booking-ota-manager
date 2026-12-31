@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { ChevronDown, ChevronRight, ChevronUp, Coins, KeyRound, Trash, X } from '@lucide/vue';
+import {
+    ChevronDown,
+    ChevronRight,
+    ChevronUp,
+    KeyRound,
+    Trash,
+    X,
+    BanknoteCheck,
+} from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { getPropertyStyle } from '@/config/properties';
@@ -582,7 +590,7 @@ async function handleSave(): Promise<void> {
                                     min="0"
                                     placeholder="100.000">
                                     <template #icon>
-                                        <Coins />
+                                        <BanknoteCheck :size="17" />
                                     </template>
                                     <template #suffix>
                                         <span

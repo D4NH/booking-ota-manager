@@ -240,7 +240,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         @click.stop.prevent="isPropertiesOpen = !isPropertiesOpen">
                         <ChevronDown
                             class="transition-transform duration-200 ease-in-out"
-                            :size="16"
                             :class="{ 'rotate-180': isPropertiesOpen }" />
                     </button>
                 </div>
@@ -310,7 +309,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         @click.stop.prevent="isFinanceOpen = !isFinanceOpen">
                         <ChevronDown
                             class="transition-transform duration-200 ease-in-out"
-                            :size="16"
                             :class="{ 'rotate-180': isFinanceOpen }" />
                     </button>
                 </div>
@@ -387,7 +385,6 @@ function handleOpenStaging(stagedItem?: StagedBooking): void {
                         @click.stop.prevent="isSettingsOpen = !isSettingsOpen">
                         <ChevronDown
                             class="transition-transform duration-200 ease-in-out"
-                            :size="16"
                             :class="{ 'rotate-180': isSettingsOpen }" />
                     </button>
                 </div>

@@ -116,7 +116,7 @@ function handleClickOutside(event: MouseEvent): void {
     <div class="group relative min-w-0">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center transition-colors duration-150"
+            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex h-9 items-center transition-colors duration-150"
             :class="[isOpen ? 'text-lime-300' : 'text-zinc-500 group-focus-within:text-lime-300']">
             <slot name="icon" />
         </div>
@@ -160,7 +160,7 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute top-0 left-3.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
                     ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'

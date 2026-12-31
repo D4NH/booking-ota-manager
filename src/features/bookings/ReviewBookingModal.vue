@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
-import { Coins, Hash, House, IdCard, Trash } from '@lucide/vue';
+import { BanknoteCheck, NotebookTabs, House, IdCard, Trash } from '@lucide/vue';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
@@ -404,12 +404,12 @@ async function handleReject(): Promise<void> {
                 <TextInput
                     id="reviewBookingId"
                     v-model.trim="form.bookingId"
-                    input-label="Booking ID / Ref"
+                    input-label="Booking ID"
                     type="text"
                     placeholder="MHJ-000000"
                     required>
                     <template #icon>
-                        <Hash />
+                        <NotebookTabs />
                     </template>
                 </TextInput>
 
@@ -437,11 +437,11 @@ async function handleReject(): Promise<void> {
 
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-2.5 origin-left -translate-y-1/2 bg-zinc-900 px-1.5 text-xs font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
-                        class="flex h-10 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-sm text-zinc-200 shadow-md">
+                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -457,10 +457,16 @@ async function handleReject(): Promise<void> {
                     placeholder="1000000"
                     required>
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
 
+                <div class="mx-1.5 mt-1 -mb-3 flex items-center gap-1 font-mono text-[10px]">
+                    <p>Owner payout:</p>
+                    <p class="font-semibold text-lime-400">
+                        {{ formatIDR(ownerPayoutDisplay) }}
+                    </p>
+                </div>
                 <p
                     v-if="isBookingDotCom && form.payout"
                     class="mt-1 ml-1 font-mono text-[11px] font-semibold text-lime-400">

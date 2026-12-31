@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Hash, IdCard, Trash } from '@lucide/vue';
+import { NotebookTabs, IdCard, Trash, House, PackagePlus, Tag, BanknoteCheck } from '@lucide/vue';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { BOOKING_STATUS } from '@/config/status';
 import { useBookingStore } from '@/stores/useBookingStore';
@@ -219,7 +219,11 @@ function handleSubmit(): void {
                 v-model="form.propertyId"
                 input-label="Property"
                 placeholder="Select property"
-                :options="propertyOptions" />
+                :options="propertyOptions">
+                <template #icon>
+                    <House />
+                </template>
+            </SelectDropdown>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <TextInput
@@ -231,7 +235,7 @@ function handleSubmit(): void {
                     required
                     :disabled="Boolean(activeBooking)">
                     <template #icon>
-                        <Hash />
+                        <NotebookTabs />
                     </template>
                 </TextInput>
                 <TextInput
@@ -262,7 +266,7 @@ function handleSubmit(): void {
                         Nights
                     </span>
                     <div
-                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
+                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -273,12 +277,20 @@ function handleSubmit(): void {
                     v-model="form.listing"
                     input-label="Channel"
                     placeholder="Select channel"
-                    :options="LISTING_OPTIONS" />
+                    :options="LISTING_OPTIONS">
+                    <template #icon>
+                        <PackagePlus />
+                    </template>
+                </SelectDropdown>
                 <SelectDropdown
                     v-model="form.status"
                     input-label="Status"
                     placeholder="Select status"
-                    :options="STATUS_OPTIONS" />
+                    :options="STATUS_OPTIONS">
+                    <template #icon>
+                        <Tag />
+                    </template>
+                </SelectDropdown>
                 <div v-if="!isUnavailable">
                     <TextInput
                         id="payout"
@@ -289,7 +301,7 @@ function handleSubmit(): void {
                         placeholder="100.000"
                         :required="!isUnavailable">
                         <template #icon>
-                            <Coins />
+                            <BanknoteCheck :size="17" />
                         </template>
                         <template #suffix>
                             <span

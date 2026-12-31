@@ -4,7 +4,7 @@ import {
     Bed,
     Calendar,
     Coins,
-    Hash,
+    NotebookTabs,
     House,
     Link,
     MapPinHouse,
@@ -277,7 +277,7 @@ function handleSubmit(): void {
                     placeholder="MHJ"
                     required>
                     <template #icon>
-                        <Hash />
+                        <NotebookTabs />
                     </template>
                 </TextInput>
                 <div class="group relative w-full">

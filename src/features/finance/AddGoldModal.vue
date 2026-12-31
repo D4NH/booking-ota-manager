@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Coins, Hash, IdCard, Trash, Weight } from '@lucide/vue';
+import { Coins, NotebookTabs, IdCard, Trash, Weight } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { getCurrentDate } from '@/utils/date';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
@@ -213,7 +213,7 @@ async function handleDeleteGold(): Promise<void> {
                 type="text"
                 placeholder="CERT-12345">
                 <template #icon>
-                    <Hash />
+                    <NotebookTabs />
                 </template>
             </TextInput>
         </form>

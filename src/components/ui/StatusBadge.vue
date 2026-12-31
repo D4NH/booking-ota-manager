@@ -22,7 +22,7 @@ const displayLabel = computed<string>(() => label || status);
             :is="config.icon"
             class="shrink-0"
             :class="config.iconClass"
-            :size="13" />
+            :size="14" />
         <span>{{ displayLabel }}</span>
     </span>
 </template>
