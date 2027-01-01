@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
 import { DAYS_OF_WEEK, MONTH_NAMES_SHORT } from '@/config/constants';
+import { useFieldShake } from '@/composables/useFieldShake';
+
 import {
     formatDate,
     getCurrentDate,
@@ -27,27 +29,33 @@ interface Coordinates {
     width: number;
 }
 
+const VIEWPORT_PADDING = 12;
+const MIN_CALENDAR_WIDTH = 260;
+
 interface Props {
     inputLabel?: string;
     mode?: DatePickerMode;
     selectTodayByDefault?: boolean;
+    required?: boolean;
+    error?: string | boolean;
     minDate?: Date | string | null;
     maxDate?: Date | string | null;
     width?: number | null;
     placeholder?: string;
+    shakeKey?: number;
 }
-
-const VIEWPORT_PADDING = 12;
-const MIN_CALENDAR_WIDTH = 260;
 
 const {
     inputLabel = 'Date',
     mode = 'single',
     selectTodayByDefault = false,
+    required = false,
+    error = false,
     minDate = null,
     maxDate = null,
     width = null,
     placeholder = '',
+    shakeKey = 0,
 } = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -115,6 +123,18 @@ const calendarGrid = computed<CalendarCell[]>(() => {
     return cells;
 });
 const effectiveRangeEnd = computed<string>(() => rangeEnd.value || hoverDate.value);
+const isIncompleteRange = computed<boolean>(
+    () => mode === 'range' && Boolean(rangeStart.value) && !rangeEnd.value
+);
+const rangeStartDisplay = computed<string>(() =>
+    rangeStart.value
+        ? formatDate(rangeStart.value, {
+              shortWeekday: true,
+              shortMonth: true,
+              includeYear: true,
+          })
+        : ''
+);
 const displayValue = computed<string>(() => {
     if (mode === 'month') {
         if (!singleDate.value) return placeholder || 'Select month';
@@ -123,20 +143,15 @@ const displayValue = computed<string>(() => {
 
     if (mode === 'range') {
         if (rangeStart.value && rangeEnd.value) {
-            const startTxt = formatDate(rangeStart.value, {
-                shortWeekday: true,
-                shortMonth: true,
-                includeYear: true,
-            });
             const endTxt = formatDate(rangeEnd.value, {
                 shortWeekday: true,
                 shortMonth: true,
                 includeYear: true,
             });
-            return `${startTxt} → ${endTxt}`;
+            return `${rangeStartDisplay.value} → ${endTxt}`;
         }
         if (rangeStart.value) {
-            return `${formatDate(rangeStart.value, { shortWeekday: true, shortMonth: true, includeYear: true })} → Select checkout`;
+            return `${rangeStartDisplay.value} → Select checkout`;
         }
         return placeholder || 'Select stay dates';
     }
@@ -154,6 +169,9 @@ const hasValue = computed<boolean>(() =>
     mode === 'range' ? Boolean(rangeStart.value) : Boolean(singleDate.value)
 );
 const isFloating = computed<boolean>(() => isOpen.value || hasValue.value);
+const hasError = computed<boolean>(() => Boolean(error));
+const errorMessage = computed<string>(() => (typeof error === 'string' ? error : ''));
+const { isShaking, onShakeEnd } = useFieldShake(hasError, () => shakeKey);
 
 watch(
     () => modelValue.value,
@@ -389,33 +407,81 @@ function handleClickOutside(event: MouseEvent): void {
 </script>
 
 <template>
-    <div class="group relative w-full">
+    <div
+        class="group relative w-full"
+        :class="{ 'animate-field-shake': isShaking, 'mb-2': hasError }"
+        @animationend.self="onShakeEnd">
         <button
             ref="triggerButtonRef"
             type="button"
-            class="peer flex h-9 w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 pt-0.5 text-left font-mono text-[12.5px] transition-colors duration-150 outline-none"
+            :aria-required="required || undefined"
+            :aria-invalid="hasError || undefined"
+            class="peer flex h-9 w-full cursor-pointer items-center rounded-md bg-zinc-950/50 px-3 text-left font-mono text-[12.5px] leading-none transition-colors duration-150 outline-none"
             :class="[
                 mode === 'month'
                     ? 'justify-center text-zinc-200 hover:text-lime-400 focus:text-lime-300'
                     : [
                           'justify-between border shadow-md',
-                          isOpen
-                              ? 'border-lime-300 hover:border-lime-300'
-                              : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
-                          hasValue ? 'text-zinc-200' : 'text-zinc-500',
+                          hasError
+                              ? 'border-rose-400/80 hover:border-rose-400 focus:border-rose-400 focus:hover:border-rose-400'
+                              : isOpen
+                                ? 'border-lime-300 hover:border-lime-300'
+                                : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
+                          hasError && !isIncompleteRange
+                              ? 'text-rose-400'
+                              : hasValue
+                                ? 'text-zinc-200'
+                                : 'text-zinc-500',
                       ],
             ]"
             @click="toggleDatepicker">
             <span class="truncate pr-2">
-                {{ hasValue ? displayValue : mode === 'month' ? displayValue : '' }}
+                <template v-if="isIncompleteRange">
+                    <span class="text-zinc-200">{{ rangeStartDisplay }}</span>
+                    <span
+                        class="ml-1.5"
+                        :class="hasError ? 'text-rose-400' : 'text-zinc-500'">
+                        → Select checkout
+                    </span>
+                </template>
+                <template v-else>
+                    {{ hasValue ? displayValue : mode === 'month' ? displayValue : '' }}
+                </template>
             </span>
             <CalendarDays
                 v-if="mode !== 'month'"
-                class="-mr-1 shrink-0 transition-colors duration-150"
+                class="-mr-1 block shrink-0 transition-colors duration-150"
                 :class="[
-                    isOpen ? 'text-lime-300' : 'text-zinc-500 group-focus-within:text-lime-300',
+                    hasError
+                        ? 'text-rose-400'
+                        : isOpen
+                          ? 'text-lime-300'
+                          : 'text-zinc-500 group-focus-within:text-lime-300',
                 ]" />
         </button>
+
+        <label
+            v-if="inputLabel.length && mode !== 'month'"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
+            :class="[
+                isFloating
+                    ? '-translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
+                    : 'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal',
+                hasError
+                    ? 'text-rose-400 peer-focus:text-rose-400'
+                    : [
+                          'peer-focus:text-lime-300',
+                          isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : 'text-zinc-500',
+                      ],
+            ]">
+            {{ inputLabel }}
+        </label>
+
+        <p
+            v-if="errorMessage && mode !== 'month'"
+            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            {{ errorMessage }}
+        </p>
 
         <label
             v-if="inputLabel.length && mode !== 'month'"

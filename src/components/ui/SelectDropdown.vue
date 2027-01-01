@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends DropdownValue = DropdownValue">
 import { ref, computed, onMounted, onUnmounted, nextTick, useSlots } from 'vue';
 import { ChevronDown } from '@lucide/vue';
+import { useFieldShake } from '@/composables/useFieldShake';
 
 export type DropdownValue = string | number | boolean | null;
 
@@ -21,8 +22,11 @@ interface DropdownCoordinates {
 interface Props {
     inputLabel?: string;
     disabled?: boolean;
+    required?: boolean;
+    error?: string | boolean;
     options?: readonly DropdownItem<T>[];
     placeholder?: string;
+    shakeKey?: number;
 }
 
 const {
@@ -30,6 +34,9 @@ const {
     options = [],
     placeholder = '--',
     disabled = false,
+    required = false,
+    error = false,
+    shakeKey = 0,
 } = defineProps<Props>();
 const modelValue = defineModel<T | DropdownValue | undefined>();
 defineOptions({
@@ -42,6 +49,10 @@ const isOpen = ref<boolean>(false);
 const triggerButtonRef = ref<HTMLButtonElement | null>(null);
 const dropdownMenuRef = ref<HTMLDivElement | null>(null);
 const coords = ref<DropdownCoordinates>({ top: 0, left: 0, width: 0 });
+
+const hasError = computed<boolean>(() => Boolean(error));
+const errorMessage = computed<string>(() => (typeof error === 'string' ? error : ''));
+const { isShaking, onShakeEnd } = useFieldShake(hasError, () => shakeKey);
 
 const normalizedOptions = computed<DropdownOption<T | DropdownValue>[]>(() => {
     return options.map((item) => {
@@ -113,11 +124,20 @@ function handleClickOutside(event: MouseEvent): void {
 </script>
 
 <template>
-    <div class="group relative min-w-0">
+    <div
+        class="group relative min-w-0"
+        :class="{ 'animate-field-shake': isShaking, 'mb-8': hasError }"
+        @animationend.self="onShakeEnd">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex h-9 items-center transition-colors duration-150"
-            :class="[isOpen ? 'text-lime-300' : 'text-zinc-500 group-focus-within:text-lime-300']">
+            class="pointer-events-none absolute top-0 left-3 z-10 flex h-9 items-center justify-center leading-none transition-colors duration-150 [&>svg]:block"
+            :class="[
+                hasError
+                    ? 'text-rose-400'
+                    : isOpen
+                      ? 'text-lime-300'
+                      : 'text-zinc-500 group-focus-within:text-lime-300',
+            ]">
             <slot name="icon" />
         </div>
 
@@ -125,11 +145,15 @@ function handleClickOutside(event: MouseEvent): void {
             ref="triggerButtonRef"
             type="button"
             :disabled="disabled"
-            class="peer flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 pt-0.5 text-left text-[12.5px] shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:opacity-50"
+            :aria-required="required || undefined"
+            :aria-invalid="hasError || undefined"
+            class="peer flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border bg-zinc-950/50 px-3 text-left text-[12.5px] leading-none shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:opacity-50"
             :class="[
-                isOpen
-                    ? 'border-lime-300 hover:border-lime-300'
-                    : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
+                hasError
+                    ? 'border-rose-400/80 hover:border-rose-400 focus:border-rose-400 focus:hover:border-rose-400'
+                    : isOpen
+                      ? 'border-lime-300 hover:border-lime-300'
+                      : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
                 hasValue ? 'text-zinc-200' : 'text-zinc-500',
                 $attrs.class,
             ]"
@@ -154,30 +178,47 @@ function handleClickOutside(event: MouseEvent): void {
                 </span>
             </span>
             <ChevronDown
-                class="-mr-1 shrink-0 transition-[transform,color] duration-150 ease-out"
-                :class="[isOpen ? 'rotate-180 text-lime-300' : 'text-zinc-400']" />
+                class="-mr-1 block shrink-0 transition-[transform,color] duration-150 ease-out"
+                :class="[
+                    hasError
+                        ? 'text-rose-400'
+                        : isOpen
+                          ? 'rotate-180 text-lime-300'
+                          : 'text-zinc-400',
+                ]" />
         </button>
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
             :class="[
                 isFloating
                     ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
                     : [
-                          'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
+                          'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal',
                           slots.icon ? 'translate-x-5.5' : 'translate-x-0',
                       ],
-                isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
+                hasError
+                    ? 'text-rose-400 peer-focus:text-rose-400'
+                    : [
+                          'peer-focus:text-lime-300',
+                          isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : 'text-zinc-500',
+                      ],
             ]">
             {{ inputLabel }}
         </label>
+
+        <p
+            v-if="errorMessage"
+            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            {{ errorMessage }}
+        </p>
 
         <Teleport to="body">
             <Transition
                 enter-active-class="transition-[opacity] ease-out duration-100"
                 enter-from-class="opacity-0"
-                enter-to-class="opacity-100 "
+                enter-to-class="opacity-100"
                 leave-active-class="transition-[opacity] ease-in duration-75"
                 leave-from-class="opacity-100"
                 leave-to-class="opacity-0">

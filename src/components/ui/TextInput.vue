@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, useSlots } from 'vue';
+import { useFieldShake } from '@/composables/useFieldShake';
 
 interface Props {
     inputLabel?: string;
     disabled?: boolean;
     required?: boolean;
+    error?: string | boolean;
     type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url';
     id?: string;
     step?: string | number;
@@ -12,6 +14,7 @@ interface Props {
     max?: string | number;
     decimal?: boolean;
     decimalComma?: boolean;
+    shakeKey?: number;
 }
 
 const dotFormatter = new Intl.NumberFormat('id-ID', {
@@ -28,11 +31,13 @@ const {
     id = '',
     disabled = false,
     required = false,
+    error = false,
     step = undefined,
     min = undefined,
     max = undefined,
     decimal = false,
     decimalComma = false,
+    shakeKey = 0,
 } = defineProps<Props>();
 const [modelValue, modifiers] = defineModel<string | number | null>({
     default: '',
@@ -57,6 +62,10 @@ const slots = useSlots();
 
 const isFocused = ref<boolean>(false);
 const rawDraft = ref<string>('');
+
+const hasError = computed<boolean>(() => Boolean(error));
+const errorMessage = computed<string>(() => (typeof error === 'string' ? error : ''));
+const { isShaking, onShakeEnd } = useFieldShake(hasError, () => shakeKey);
 
 const isDecimalNumber = computed<boolean>(() => {
     if (type !== 'number') return false;
@@ -206,10 +215,14 @@ function handlePaste(event: ClipboardEvent): void {
 </script>
 
 <template>
-    <div class="group relative">
+    <div
+        class="group relative"
+        :class="{ 'animate-field-shake': isShaking, 'mb-2': hasError }"
+        @animationend.self="onShakeEnd">
         <div
             v-if="slots.icon"
-            class="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-zinc-500 transition-colors duration-150 group-focus-within:text-lime-300">
+            class="pointer-events-none absolute top-0 left-3 z-10 flex h-9 items-center justify-center leading-none transition-colors duration-150 [&>svg]:block"
+            :class="hasError ? 'text-rose-400' : 'text-zinc-500 group-focus-within:text-lime-300'">
             <slot name="icon" />
         </div>
 
@@ -221,8 +234,11 @@ function handlePaste(event: ClipboardEvent): void {
             :max="max"
             :value="displayValue"
             placeholder=" "
-            class="peer flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-950/50 text-[12.5px] text-zinc-200 shadow-md transition-colors duration-150 outline-none hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300 disabled:cursor-not-allowed disabled:bg-zinc-900"
+            class="peer flex h-9 w-full items-center rounded-md border bg-zinc-950/50 text-[12.5px] leading-none text-zinc-200 shadow-md transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-zinc-900"
             :class="[
+                hasError
+                    ? 'border-rose-400/80 hover:border-rose-400 focus:border-rose-400 focus:hover:border-rose-400'
+                    : 'border-white/10 hover:border-white/20 focus:border-lime-300 focus:hover:border-lime-300',
                 slots.icon ? 'pl-9' : 'pl-3',
                 slots.suffix ? 'pr-10' : 'pr-3',
                 {
@@ -231,6 +247,7 @@ function handlePaste(event: ClipboardEvent): void {
             ]"
             :disabled="disabled"
             :required="required"
+            :aria-invalid="hasError || undefined"
             @input="handleInput"
             @focus="handleFocus"
             @blur="handleBlur"
@@ -239,8 +256,11 @@ function handlePaste(event: ClipboardEvent): void {
         <label
             v-if="inputLabel.length"
             :for="id"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400 transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-placeholder-shown:text-zinc-500 peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
             :class="[
+                hasError
+                    ? 'text-rose-400 peer-placeholder-shown:text-rose-400 peer-focus:text-rose-400'
+                    : 'text-zinc-400 peer-placeholder-shown:text-zinc-500 peer-focus:text-lime-300',
                 slots.icon
                     ? 'peer-placeholder-shown:translate-x-5.5'
                     : 'peer-placeholder-shown:translate-x-0',
@@ -250,8 +270,14 @@ function handlePaste(event: ClipboardEvent): void {
 
         <div
             v-if="slots.suffix"
-            class="pointer-events-none absolute inset-y-0 right-3 z-10 flex items-center">
+            class="pointer-events-none absolute top-0 right-3 z-10 flex h-9 items-center justify-center leading-none">
             <slot name="suffix" />
         </div>
+
+        <p
+            v-if="errorMessage"
+            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            {{ errorMessage }}
+        </p>
     </div>
 </template>
