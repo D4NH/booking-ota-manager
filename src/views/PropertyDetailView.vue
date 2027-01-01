@@ -130,9 +130,17 @@ function handleEditProperty(): void {
 
             <MetricCard
                 label="Monthly Occupancy"
-                :value="`${occupancyPercentage} %`"
-                value-class="text-lime-400"
-                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`" />
+                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`">
+                <template #value>
+                    <p
+                        class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
+                        <span>
+                            {{ occupancyPercentage }}
+                        </span>
+                        <span> %</span>
+                    </p>
+                </template>
+            </MetricCard>
 
             <MetricCard
                 label="Annual Revenue"

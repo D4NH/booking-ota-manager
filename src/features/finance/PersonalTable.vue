@@ -279,95 +279,97 @@ function handleCloseModal(): void {
             class="h-full" />
         <div
             v-else
-            class="flex min-h-0 flex-1 flex-col overflow-auto rounded-md border border-white/10 bg-zinc-900 shadow-md">
-            <PersonalLoanCard
-                v-for="loan in activeLoans"
-                :key="loan.key"
-                :loan="loan"
-                :owner="owner" />
+            class="flex min-h-0 flex-1 flex-col rounded-md border border-white/10 bg-zinc-900 shadow-md">
+            <div class="overflow-auto scroll-mask-b">
+                <PersonalLoanCard
+                    v-for="loan in activeLoans"
+                    :key="loan.key"
+                    :loan="loan"
+                    :owner="owner" />
 
-            <div
-                v-if="currentList.length === 0"
-                class="flex flex-1 flex-col items-center justify-center gap-1 p-8 text-xs text-zinc-400">
-                <ListX :size="24" />
-                <p>No matching ledger entries logged for {{ owner }}.</p>
+                <div
+                    v-if="currentList.length === 0"
+                    class="flex flex-1 flex-col items-center justify-center gap-1 p-8 text-xs text-zinc-400">
+                    <ListX :size="24" />
+                    <p>No matching ledger entries logged for {{ owner }}.</p>
+                </div>
+                <table
+                    v-else
+                    class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-zinc-200">
+                    <thead
+                        class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/60 text-xs font-semibold text-zinc-400 uppercase backdrop-blur-sm">
+                        <tr class="h-12">
+                            <th class="w-28 px-4 py-2.5">Date</th>
+                            <th class="w-40 px-4 py-2.5">Category</th>
+                            <th class="w-auto px-4 py-2.5">Notes</th>
+                            <th class="w-35 px-4 py-2.5 text-right">Amount</th>
+                            <th class="w-24 px-4 py-2.5 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800">
+                        <tr
+                            v-for="item in currentList"
+                            :key="item.id"
+                            class="group hover:bg-zinc-800/50">
+                            <td class="px-4 py-2.5 font-mono text-xs text-zinc-400">
+                                {{
+                                    formatDate(item.date, {
+                                        relativeDay: true,
+                                        shortMonth: true,
+                                        includeYear: true,
+                                    })
+                                }}
+                            </td>
+                            <td class="px-4 py-2.5 font-medium">
+                                {{ item.category }}
+                            </td>
+                            <td class="truncate px-4 py-2.5 text-zinc-400">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <span
+                                        v-if="'goldWeightGrams' in item && item.goldWeightGrams"
+                                        class="mr-1 font-semibold text-amber-400">
+                                        [{{ item.goldWeightGrams }}g]
+                                    </span>
+                                    <TransactionNote :notes="stripBookingIdFromNote(item.notes)" />
+                                </div>
+                            </td>
+                            <td class="px-4 py-2.5 text-right font-mono text-xs font-medium">
+                                <div class="flex items-center justify-end gap-1">
+                                    <span
+                                        :class="
+                                            isPositiveAmount(item)
+                                                ? 'text-emerald-400'
+                                                : 'text-rose-400'
+                                        ">
+                                        {{ isPositiveAmount(item) ? '+' : '-' }}
+                                    </span>
+                                    {{ formatIDR(Math.abs(item.amount)) }}
+                                </div>
+                            </td>
+                            <td class="h-7 px-2 py-2.5">
+                                <div class="flex items-center justify-end">
+                                    <AppButton
+                                        variant="icon"
+                                        @click="openEditModal(item)">
+                                        <template #icon>
+                                            <PenSquare />
+                                        </template>
+                                    </AppButton>
+                                    <span class="text-zinc-700">|</span>
+                                    <AppButton
+                                        variant="icon"
+                                        color="rose"
+                                        @click="handleDelete(item)">
+                                        <template #icon>
+                                            <Trash />
+                                        </template>
+                                    </AppButton>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <table
-                v-else
-                class="w-full min-w-160 table-fixed border-collapse text-left text-sm text-zinc-200">
-                <thead
-                    class="sticky top-0 z-10 border-b border-white/10 bg-zinc-950/60 text-xs font-semibold text-zinc-400 uppercase backdrop-blur-sm">
-                    <tr class="h-12">
-                        <th class="w-28 px-4 py-2.5">Date</th>
-                        <th class="w-40 px-4 py-2.5">Category</th>
-                        <th class="w-auto px-4 py-2.5">Notes</th>
-                        <th class="w-35 px-4 py-2.5 text-right">Amount</th>
-                        <th class="w-24 px-4 py-2.5 text-center">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-800">
-                    <tr
-                        v-for="item in currentList"
-                        :key="item.id"
-                        class="group hover:bg-zinc-800/50">
-                        <td class="px-4 py-2.5 font-mono text-xs text-zinc-400">
-                            {{
-                                formatDate(item.date, {
-                                    relativeDay: true,
-                                    shortMonth: true,
-                                    includeYear: true,
-                                })
-                            }}
-                        </td>
-                        <td class="px-4 py-2.5 font-medium">
-                            {{ item.category }}
-                        </td>
-                        <td class="truncate px-4 py-2.5 text-zinc-400">
-                            <div class="inline-flex items-center gap-1.5">
-                                <span
-                                    v-if="'goldWeightGrams' in item && item.goldWeightGrams"
-                                    class="mr-1 font-semibold text-amber-400">
-                                    [{{ item.goldWeightGrams }}g]
-                                </span>
-                                <TransactionNote :notes="stripBookingIdFromNote(item.notes)" />
-                            </div>
-                        </td>
-                        <td class="px-4 py-2.5 text-right font-mono text-xs font-medium">
-                            <div class="flex items-center justify-end gap-1">
-                                <span
-                                    :class="
-                                        isPositiveAmount(item)
-                                            ? 'text-emerald-400'
-                                            : 'text-rose-400'
-                                    ">
-                                    {{ isPositiveAmount(item) ? '+' : '-' }}
-                                </span>
-                                {{ formatIDR(Math.abs(item.amount)) }}
-                            </div>
-                        </td>
-                        <td class="h-7 px-2 py-2.5">
-                            <div class="flex items-center justify-end">
-                                <AppButton
-                                    variant="icon"
-                                    @click="openEditModal(item)">
-                                    <template #icon>
-                                        <PenSquare />
-                                    </template>
-                                </AppButton>
-                                <span class="text-zinc-700">|</span>
-                                <AppButton
-                                    variant="icon"
-                                    color="rose"
-                                    @click="handleDelete(item)">
-                                    <template #icon>
-                                        <Trash />
-                                    </template>
-                                </AppButton>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
         </div>
 
         <PersonalTransactionModal

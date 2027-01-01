@@ -306,7 +306,7 @@ async function handleSave(): Promise<void> {
     <div
         class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-md lg:flex-row">
         <div
-            class="min-h-0 min-w-0 flex-1 overflow-auto"
+            class="min-h-0 min-w-0 flex-1 overflow-auto scroll-mask-b"
             :class="{ 'hidden lg:block': selectedBooking }">
             <table class="w-full text-left text-sm text-zinc-300">
                 <thead

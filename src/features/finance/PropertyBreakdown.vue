@@ -91,52 +91,54 @@ const categoryExpenses = computed<CategoryBreakdown[]>(() => {
             </template>
         </CardTitle>
 
-        <div
-            class="flex min-h-0 flex-1 flex-col overflow-x-auto rounded-md border border-white/10 p-4 shadow-md">
-            <div class="mb-4 flex flex-none flex-col items-baseline gap-1">
-                <span class="text-md font-mono font-semibold">
-                    {{ formatIDR(Math.abs(scopedExpenses)) }}
-                </span>
-                <div class="flex items-center gap-1 text-xs text-zinc-500">
-                    <span v-if="Array.isArray(categoryExpenses) && categoryExpenses.length === 0">
-                        No operational expense entries recorded for this cycle.
+        <div class="flex min-h-0 flex-1 flex-col rounded-md border border-white/10 shadow-md">
+            <div class="overflow-auto p-4 scroll-mask-b">
+                <div class="mb-4 flex flex-none flex-col items-baseline gap-1">
+                    <span class="text-md font-mono font-semibold">
+                        {{ formatIDR(Math.abs(scopedExpenses)) }}
                     </span>
-                    <span v-else>
-                        Total expenses this month
-                        {{ propertyId !== 'all' ? `(${propertyId})` : '(All Units)' }}
-                    </span>
-                </div>
-            </div>
-
-            <div class="flex flex-col justify-center gap-4">
-                <div
-                    v-for="item in categoryExpenses"
-                    :key="item.category"
-                    class="-mx-2 mb-1.5 rounded-md px-2 pt-0.5 pb-2 text-xs transition hover:bg-zinc-800/40">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1 text-xs text-zinc-500">
                         <span
-                            class="flex items-center gap-2 py-0.5 font-medium text-zinc-200 capitalize">
-                            <span
-                                class="h-2 w-2 rounded-full"
-                                :style="{ backgroundColor: item.color }" />
-                            {{ item.category }}
+                            v-if="Array.isArray(categoryExpenses) && categoryExpenses.length === 0">
+                            No operational expense entries recorded for this cycle.
                         </span>
-                        <div class="flex items-center gap-2 font-mono">
-                            <span class="text-zinc-400">{{ formatIDR(item.amount) }}</span>
-                            <span class="min-w-8 text-right font-semibold text-zinc-200">
-                                {{ item.pct }}%
-                            </span>
-                        </div>
+                        <span v-else>
+                            Total expenses this month
+                            {{ propertyId !== 'all' ? `(${propertyId})` : '(All Units)' }}
+                        </span>
                     </div>
+                </div>
 
+                <div class="flex flex-col justify-center gap-1">
                     <div
-                        class="mt-2 h-1.5 w-full space-y-2 overflow-hidden rounded-full bg-zinc-950/50">
+                        v-for="item in categoryExpenses"
+                        :key="item.category"
+                        class="-mx-2 mb-1.5 rounded-md px-2 pt-0.5 pb-2 text-xs transition hover:bg-zinc-800/40">
+                        <div class="flex items-center justify-between">
+                            <span
+                                class="flex items-center gap-2 py-0.5 font-medium text-zinc-200 capitalize">
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    :style="{ backgroundColor: item.color }" />
+                                {{ item.category }}
+                            </span>
+                            <div class="flex items-center gap-2 font-mono">
+                                <span class="text-zinc-400">{{ formatIDR(item.amount) }}</span>
+                                <span class="min-w-8 text-right font-semibold text-zinc-200">
+                                    {{ item.pct }}%
+                                </span>
+                            </div>
+                        </div>
+
                         <div
-                            class="h-full rounded-full transition-all duration-500"
-                            :style="{
-                                width: `${item.pct}%`,
-                                backgroundColor: item.color,
-                            }" />
+                            class="mt-2 h-1.5 w-full space-y-2 overflow-hidden rounded-full bg-zinc-950/50">
+                            <div
+                                class="h-full rounded-full transition-all duration-500"
+                                :style="{
+                                    width: `${item.pct}%`,
+                                    backgroundColor: item.color,
+                                }" />
+                        </div>
                     </div>
                 </div>
             </div>

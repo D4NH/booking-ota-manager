@@ -79,9 +79,17 @@ function handleEditBooking(booking: Booking): void {
 
             <MetricCard
                 label="Occupancy Rate"
-                :value="`${occupancyPercentage} %`"
-                value-class="text-lime-400"
-                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`" />
+                :subtitle="`${occupiedNights} / ${totalCapacityNights} nights booked`">
+                <template #value>
+                    <p
+                        class="flex items-center gap-1 font-mono text-lg font-extrabold text-lime-400">
+                        <span>
+                            {{ occupancyPercentage }}
+                        </span>
+                        <span> %</span>
+                    </p>
+                </template>
+            </MetricCard>
 
             <MetricCard
                 label="Monthly Bookings"
@@ -95,12 +103,12 @@ function handleEditBooking(booking: Booking): void {
                 <template #value>
                     <p class="flex gap-3 text-lg font-extrabold">
                         <span class="flex items-center gap-1 text-lime-400">
-                            <ArrowDown />
+                            <ArrowDown class="-mr-0.5" />
                             <span class="font-mono">{{ todaysTurnover.in }}</span>
                             In
                         </span>
                         <span class="flex items-center gap-1 text-amber-400">
-                            <ArrowUp />
+                            <ArrowUp class="-mr-0.5" />
                             <span class="font-mono">{{ todaysTurnover.out }}</span>
                             Out
                         </span>
