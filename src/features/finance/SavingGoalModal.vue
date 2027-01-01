@@ -191,7 +191,6 @@ async function handleDeleteGoal(): Promise<void> {
                 v-model.trim="goalName"
                 input-label="Goal Name"
                 type="text"
-                placeholder="Emergency Fund, Education, Vacation"
                 required
                 :error="fieldErrors.name"
                 :shake-key="submitAttemptCount">
@@ -217,7 +216,6 @@ async function handleDeleteGoal(): Promise<void> {
                     input-label="Target Amount"
                     type="number"
                     min="1"
-                    placeholder="10000000"
                     required
                     :error="fieldErrors.target"
                     :shake-key="submitAttemptCount">

@@ -217,7 +217,6 @@ async function handleTransfer(): Promise<void> {
             <SelectDropdown
                 v-model="sourcePropertyId"
                 input-label="Source Entity"
-                placeholder="Select source"
                 required
                 :error="fieldErrors.sourcePropertyId"
                 :shake-key="submitAttemptCount"
@@ -226,7 +225,6 @@ async function handleTransfer(): Promise<void> {
             <SelectDropdown
                 v-model="targetAccount"
                 input-label="Target Account"
-                placeholder="Select account"
                 required
                 :options="TARGET_OPTIONS" />
 
@@ -245,7 +243,6 @@ async function handleTransfer(): Promise<void> {
                     :input-label="amountInputLabel"
                     type="number"
                     min="1"
-                    placeholder="100000"
                     required
                     :error="fieldErrors.amount"
                     :shake-key="submitAttemptCount">

@@ -252,7 +252,6 @@ async function executeSavingsTransfer(): Promise<void> {
                     input-label="Amount"
                     type="number"
                     min="1"
-                    placeholder="100000"
                     required
                     :error="fieldErrors.amount"
                     :shake-key="submitAttemptCount">
@@ -266,8 +265,7 @@ async function executeSavingsTransfer(): Promise<void> {
                 id="transferNotes"
                 v-model.trim="transferForm.notes"
                 input-label="Notes / Reference"
-                type="text"
-                placeholder="Allocation for vacation" />
+                type="text" />
         </form>
 
         <template #footer="{ close }">

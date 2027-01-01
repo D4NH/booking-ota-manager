@@ -150,7 +150,6 @@ async function handleDeleteBooking(booking: Booking): Promise<void> {
                         v-model="searchQuery"
                         input-label="Search"
                         type="text"
-                        placeholder="Search guest, ID, notes..."
                         required>
                         <template #icon>
                             <Search />

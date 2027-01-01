@@ -292,7 +292,6 @@ function handleSubmit(): void {
             <SelectDropdown
                 v-model="form.propertyId"
                 input-label="Property"
-                placeholder="Select property"
                 required
                 :shake-key="submitAttemptCount"
                 :error="fieldErrors.propertyId"
@@ -308,7 +307,6 @@ function handleSubmit(): void {
                     v-model.trim="form.bookingId"
                     input-label="Booking ID"
                     type="text"
-                    placeholder="MHJ-000000"
                     required
                     :shake-key="submitAttemptCount"
                     :error="fieldErrors.bookingId"
@@ -322,7 +320,6 @@ function handleSubmit(): void {
                     v-model="form.guestName"
                     input-label="Guest Name"
                     type="text"
-                    placeholder="Full Name"
                     required
                     :shake-key="submitAttemptCount"
                     :error="fieldErrors.guestName">
@@ -337,8 +334,7 @@ function handleSubmit(): void {
                     <DatePicker
                         v-model="stayDates"
                         mode="range"
-                        input-label="Stay Dates (Check In → Check Out)"
-                        placeholder="Select check-in & check-out dates"
+                        input-label="Select Dates"
                         required
                         :shake-key="submitAttemptCount"
                         :error="Boolean(conflictError) || fieldErrors.stayDates"
@@ -346,7 +342,7 @@ function handleSubmit(): void {
                 </div>
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.85] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
@@ -360,7 +356,6 @@ function handleSubmit(): void {
                 <SelectDropdown
                     v-model="form.listing"
                     input-label="Channel"
-                    placeholder="Select channel"
                     required
                     :shake-key="submitAttemptCount"
                     :error="fieldErrors.listing"
@@ -372,7 +367,6 @@ function handleSubmit(): void {
                 <SelectDropdown
                     v-model="form.status"
                     input-label="Status"
-                    placeholder="Select status"
                     :shake-key="submitAttemptCount"
                     :options="STATUS_OPTIONS">
                     <template #icon>
@@ -386,7 +380,6 @@ function handleSubmit(): void {
                         input-label="Payout"
                         type="number"
                         :min="isUnavailable ? 0 : 1"
-                        placeholder="100.000"
                         :shake-key="submitAttemptCount"
                         :required="!isUnavailable"
                         :error="fieldErrors.payout">
@@ -415,9 +408,8 @@ function handleSubmit(): void {
             <TextInput
                 id="notes"
                 v-model.trim="form.notes"
-                input-label="Notes"
-                type="text"
-                placeholder="Special requests, extra beds..." />
+                input-label="Special requests, arrival notes..."
+                type="text" />
         </form>
 
         <template #footer="{ close }">

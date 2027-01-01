@@ -543,7 +543,6 @@ async function submitRecord(): Promise<void> {
                         :step="isEurSavings ? 'any' : undefined"
                         :decimal-comma="isEurSavings"
                         min="0.01"
-                        :placeholder="isEurSavings ? '100,00' : '100000'"
                         required
                         :error="fieldErrors.amount"
                         :shake-key="submitAttemptCount">
@@ -563,9 +562,8 @@ async function submitRecord(): Promise<void> {
             <TextInput
                 id="personalNotes"
                 v-model.trim="formNotes"
-                input-label="Notes"
-                type="text"
-                placeholder="Description, reference..." />
+                input-label="Description, reference..."
+                type="text" />
         </form>
 
         <template #footer="{ close }">

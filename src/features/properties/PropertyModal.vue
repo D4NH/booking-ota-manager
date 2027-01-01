@@ -4,6 +4,7 @@ import {
     Bed,
     Calendar,
     BanknoteCheck,
+    NotebookTabs,
     House,
     Link,
     MapPinHouse,
@@ -314,7 +315,6 @@ function handleSubmit(): void {
                         v-model="form.name"
                         input-label="Property Name"
                         type="text"
-                        placeholder="Mai House Jogja - Area"
                         required
                         :error="fieldErrors.name"
                         :shake-key="submitAttemptCount">
@@ -339,7 +339,6 @@ function handleSubmit(): void {
                     v-model.trim="form.codePrefix"
                     input-label="Prefix"
                     type="text"
-                    placeholder="MHJ"
                     required
                     :error="fieldErrors.codePrefix"
                     :shake-key="submitAttemptCount">
@@ -375,7 +374,6 @@ function handleSubmit(): void {
                     input-label="Base Price (IDR)"
                     type="number"
                     min="1"
-                    placeholder="1000000"
                     required
                     :error="fieldErrors.price"
                     :shake-key="submitAttemptCount">
@@ -390,7 +388,6 @@ function handleSubmit(): void {
                 v-model="form.address"
                 input-label="Address"
                 type="text"
-                placeholder="Street, subdistrict, city"
                 required
                 :error="fieldErrors.address"
                 :shake-key="submitAttemptCount">
@@ -498,15 +495,13 @@ function handleSubmit(): void {
                         v-model.number="form.coordinates.lat"
                         input-label="Latitude"
                         type="number"
-                        step="any"
-                        placeholder="-7.8512" />
+                        step="any" />
                     <TextInput
                         id="long"
                         v-model.number="form.coordinates.lng"
                         input-label="Longitude"
                         type="number"
-                        step="any"
-                        placeholder="110.395" />
+                        step="any" />
                 </div>
             </div>
 
@@ -516,7 +511,6 @@ function handleSubmit(): void {
                     v-model.number="form.bedrooms"
                     input-label="Bedrooms"
                     type="number"
-                    placeholder="1"
                     min="1"
                     required
                     :error="fieldErrors.bedrooms"
@@ -530,7 +524,6 @@ function handleSubmit(): void {
                     v-model.number="form.bathrooms"
                     input-label="Bathrooms"
                     type="number"
-                    placeholder="1"
                     min="1"
                     required
                     :error="fieldErrors.bathrooms"
@@ -544,8 +537,7 @@ function handleSubmit(): void {
                     v-model.number="form.plotSize"
                     input-label="Plot Size m²"
                     type="number"
-                    placeholder="100"
-                    min="1"
+                    min="10"
                     required
                     :error="fieldErrors.plotSize"
                     :shake-key="submitAttemptCount">
@@ -565,15 +557,13 @@ function handleSubmit(): void {
                         id="wifi-ssid"
                         v-model="form.wifi.ssid"
                         input-label="Network (SSID)"
-                        type="text"
-                        placeholder="SSID" />
+                        type="text" />
                     <TextInput
                         id="wifi-pwd"
                         v-model="form.wifi.pwd"
                         input-label="Password"
                         type="text"
-                        class="font-mono"
-                        placeholder="P4SsW0rD!" />
+                        class="font-mono" />
                 </div>
             </div>
         </form>

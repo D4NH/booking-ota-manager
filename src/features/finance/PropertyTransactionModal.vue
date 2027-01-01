@@ -246,7 +246,6 @@ async function handleDeleteEntry(): Promise<void> {
                     input-label="Amount"
                     type="number"
                     min="1"
-                    placeholder="150000"
                     required
                     :error="fieldErrors.amount"
                     :shake-key="submitAttemptCount">
@@ -260,8 +259,7 @@ async function handleDeleteEntry(): Promise<void> {
                 id="propertyNotes"
                 v-model.trim="formNotes"
                 input-label="Notes / Description"
-                type="text"
-                placeholder="Extra deep cleaning after stay" />
+                type="text" />
         </form>
 
         <template #footer="{ close }">

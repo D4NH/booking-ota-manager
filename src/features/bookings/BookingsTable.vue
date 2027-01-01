@@ -540,7 +540,6 @@ async function handleSave(): Promise<void> {
                             v-model="editForm.guestName"
                             input-label="Guest Name"
                             type="text"
-                            placeholder="Guest Name"
                             required />
 
                         <div class="grid grid-cols-2 gap-3">
@@ -587,8 +586,7 @@ async function handleSave(): Promise<void> {
                                     v-model.number="editForm.payout"
                                     input-label="Payout"
                                     type="number"
-                                    min="0"
-                                    placeholder="100.000">
+                                    min="0">
                                     <template #icon>
                                         <BanknoteCheck :size="17" />
                                     </template>

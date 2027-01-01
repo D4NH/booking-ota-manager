@@ -217,7 +217,7 @@ function handlePaste(event: ClipboardEvent): void {
 <template>
     <div
         class="group relative"
-        :class="{ 'animate-field-shake': isShaking, 'mb-2': hasError }"
+        :class="{ 'animate-field-shake': isShaking }"
         @animationend.self="onShakeEnd">
         <div
             v-if="slots.icon"
@@ -256,7 +256,7 @@ function handlePaste(event: ClipboardEvent): void {
         <label
             v-if="inputLabel.length"
             :for="id"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left -translate-y-1/2 scale-[0.82] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left -translate-y-1/2 scale-[0.85] rounded-sm bg-zinc-900 px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-placeholder-shown:translate-y-[calc(18px-50%)] peer-placeholder-shown:scale-100 peer-placeholder-shown:bg-transparent peer-placeholder-shown:font-normal peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.85] peer-focus:bg-zinc-900 peer-focus:font-medium"
             :class="[
                 hasError
                     ? 'text-rose-400 peer-placeholder-shown:text-rose-400 peer-focus:text-rose-400'
@@ -276,7 +276,7 @@ function handlePaste(event: ClipboardEvent): void {
 
         <p
             v-if="errorMessage"
-            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            class="pointer-events-none absolute right-2 -mt-2 bg-zinc-900 px-1 text-[10px] font-medium text-rose-400">
             {{ errorMessage }}
         </p>
     </div>

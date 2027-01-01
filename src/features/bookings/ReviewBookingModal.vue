@@ -423,7 +423,6 @@ async function handleReject(): Promise<void> {
                 <SelectDropdown
                     v-model="form.propertyId"
                     input-label="Property"
-                    placeholder="Select property"
                     required
                     :error="fieldErrors.propertyId"
                     :shake-key="submitAttemptCount"
@@ -436,7 +435,6 @@ async function handleReject(): Promise<void> {
                 <SelectDropdown
                     v-model="form.listing"
                     input-label="Channel"
-                    placeholder="Select channel"
                     required
                     :error="fieldErrors.listing"
                     :shake-key="submitAttemptCount"
@@ -453,7 +451,6 @@ async function handleReject(): Promise<void> {
                     v-model.trim="form.bookingId"
                     input-label="Booking ID"
                     type="text"
-                    placeholder="MHJ-000000"
                     required
                     :error="fieldErrors.bookingId"
                     :shake-key="submitAttemptCount">
@@ -467,7 +464,6 @@ async function handleReject(): Promise<void> {
                     v-model="form.guestName"
                     input-label="Guest Name"
                     type="text"
-                    placeholder="Full Name"
                     required
                     :error="fieldErrors.guestName"
                     :shake-key="submitAttemptCount">
@@ -491,7 +487,7 @@ async function handleReject(): Promise<void> {
 
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.85] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
                         Nights
                     </span>
                     <div
@@ -509,7 +505,6 @@ async function handleReject(): Promise<void> {
                         :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
                         type="number"
                         :min="isUnavailable ? 0 : 1"
-                        placeholder="1000000"
                         :required="!isUnavailable"
                         :error="fieldErrors.payout"
                         :shake-key="submitAttemptCount">
@@ -528,7 +523,7 @@ async function handleReject(): Promise<void> {
 
                 <div class="relative">
                     <span
-                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.85] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
                         Owner Payout
                     </span>
                     <div
@@ -542,9 +537,8 @@ async function handleReject(): Promise<void> {
             <TextInput
                 id="reviewNotes"
                 v-model.trim="form.notes"
-                input-label="Notes"
-                type="text"
-                placeholder="Special requests, arrival notes..." />
+                input-label="Special requests, arrival notes..."
+                type="text" />
 
             <div
                 v-if="formHasConflict"

@@ -126,7 +126,7 @@ function handleClickOutside(event: MouseEvent): void {
 <template>
     <div
         class="group relative min-w-0"
-        :class="{ 'animate-field-shake': isShaking, 'mb-8': hasError }"
+        :class="{ 'animate-field-shake': isShaking }"
         @animationend.self="onShakeEnd">
         <div
             v-if="slots.icon"
@@ -173,7 +173,7 @@ function handleClickOutside(event: MouseEvent): void {
                     <span class="block">{{ inputLabel || placeholder }}</span>
                 </span>
 
-                <span class="col-start-1 row-start-1 truncate pr-2">
+                <span class="col-start-1 row-start-1 mt-0.5 truncate pr-2">
                     {{ hasValue ? selectedLabel : '' }}
                 </span>
             </span>
@@ -190,10 +190,10 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12.5px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:translate-x-0 peer-focus:-translate-y-1/2 peer-focus:scale-[0.85] peer-focus:bg-zinc-900 peer-focus:font-medium"
             :class="[
                 isFloating
-                    ? 'translate-x-0 -translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
+                    ? 'translate-x-0 -translate-y-1/2 scale-[0.85] bg-zinc-900 font-medium'
                     : [
                           'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal',
                           slots.icon ? 'translate-x-5.5' : 'translate-x-0',
@@ -210,7 +210,7 @@ function handleClickOutside(event: MouseEvent): void {
 
         <p
             v-if="errorMessage"
-            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            class="pointer-events-none absolute right-2 -mt-2 bg-zinc-900 px-1 text-[10px] font-medium text-rose-400">
             {{ errorMessage }}
         </p>
 

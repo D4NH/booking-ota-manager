@@ -409,7 +409,7 @@ function handleClickOutside(event: MouseEvent): void {
 <template>
     <div
         class="group relative w-full"
-        :class="{ 'animate-field-shake': isShaking, 'mb-2': hasError }"
+        :class="{ 'animate-field-shake': isShaking }"
         @animationend.self="onShakeEnd">
         <button
             ref="triggerButtonRef"
@@ -435,12 +435,10 @@ function handleClickOutside(event: MouseEvent): void {
                       ],
             ]"
             @click="toggleDatepicker">
-            <span class="truncate pr-2">
+            <span class="mt-0.5 truncate pr-2">
                 <template v-if="isIncompleteRange">
                     <span class="text-zinc-200">{{ rangeStartDisplay }}</span>
-                    <span
-                        class="ml-1.5"
-                        :class="hasError ? 'text-rose-400' : 'text-zinc-500'">
+                    <span :class="hasError ? 'text-rose-400' : 'text-zinc-500'">
                         → Select checkout
                     </span>
                 </template>
@@ -462,10 +460,10 @@ function handleClickOutside(event: MouseEvent): void {
 
         <label
             v-if="inputLabel.length && mode !== 'month'"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.85] peer-focus:bg-zinc-900 peer-focus:font-medium"
             :class="[
                 isFloating
-                    ? '-translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
+                    ? '-translate-y-1/2 scale-[0.85] bg-zinc-900 font-medium'
                     : 'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal',
                 hasError
                     ? 'text-rose-400 peer-focus:text-rose-400'
@@ -479,16 +477,16 @@ function handleClickOutside(event: MouseEvent): void {
 
         <p
             v-if="errorMessage && mode !== 'month'"
-            class="pointer-events-none absolute top-full left-1.5 mt-1 text-[10px] leading-none font-medium text-rose-400">
+            class="pointer-events-none absolute right-2 -mt-2 bg-zinc-900 px-1 text-[10px] font-medium text-rose-400">
             {{ errorMessage }}
         </p>
 
         <label
             v-if="inputLabel.length && mode !== 'month'"
-            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.82] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
+            class="pointer-events-none absolute top-0 left-2.5 z-10 origin-left rounded-sm px-1 text-[12px] font-medium transition-[translate,scale,color,background-color] duration-150 ease-out peer-focus:-translate-y-1/2 peer-focus:scale-[0.85] peer-focus:bg-zinc-900 peer-focus:font-medium peer-focus:text-lime-300"
             :class="[
                 isFloating
-                    ? '-translate-y-1/2 scale-[0.82] bg-zinc-900 font-medium'
+                    ? '-translate-y-1/2 scale-[0.85] bg-zinc-900 font-medium'
                     : 'translate-y-[calc(18px-50%)] scale-100 bg-transparent font-normal text-zinc-500',
                 isOpen ? 'text-lime-300' : isFloating ? 'text-zinc-400' : '',
             ]">

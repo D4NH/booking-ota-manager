@@ -221,7 +221,6 @@ async function handleDeleteGold(): Promise<void> {
                     type="number"
                     step="any"
                     min="0.01"
-                    placeholder="10"
                     required
                     :error="fieldErrors.grams"
                     :shake-key="submitAttemptCount">
@@ -246,7 +245,6 @@ async function handleDeleteGold(): Promise<void> {
                     input-label="Total Purchase Cost"
                     type="number"
                     min="1"
-                    placeholder="15000000"
                     required
                     :error="fieldErrors.totalCost"
                     :shake-key="submitAttemptCount">
@@ -259,9 +257,8 @@ async function handleDeleteGold(): Promise<void> {
             <TextInput
                 id="goldCert"
                 v-model.trim="goldCert"
-                input-label="Certificate / Serial Number (Optional)"
-                type="text"
-                placeholder="CERT-12345">
+                input-label="Certificate / Serial Number"
+                type="text">
                 <template #icon>
                     <NotebookTabs />
                 </template>
