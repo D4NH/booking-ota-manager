@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Trash } from '@lucide/vue';
+import { BanknoteCheck, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import {
@@ -548,7 +548,7 @@ async function submitRecord(): Promise<void> {
                         :error="fieldErrors.amount"
                         :shake-key="submitAttemptCount">
                         <template #icon>
-                            <Coins />
+                            <BanknoteCheck :size="17" />
                         </template>
                     </TextInput>
                     <p

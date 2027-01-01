@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { Coins, HardDrive, IdCard } from '@lucide/vue';
+import { BanknoteCheck, HardDrive, IdCard } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { AggregatedSavingsAccount, PersonalOwner } from '@/types/finance';
@@ -257,7 +257,7 @@ async function executeSavingsTransfer(): Promise<void> {
                     :error="fieldErrors.amount"
                     :shake-key="submitAttemptCount">
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
             </div>

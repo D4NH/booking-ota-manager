@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Coins, NotebookTabs, IdCard, Trash, Weight } from '@lucide/vue';
+import { BanknoteCheck, NotebookTabs, IdCard, Trash, Weight } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
@@ -251,7 +251,7 @@ async function handleDeleteGold(): Promise<void> {
                     :error="fieldErrors.totalCost"
                     :shake-key="submitAttemptCount">
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
             </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Coins, Trash } from '@lucide/vue';
+import { BanknoteCheck, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { usePropertyStore } from '@/stores/usePropertyStore';
 import type { PropertyFinance, PropertyFinanceType, PropertyCategory } from '@/types/finance';
@@ -251,7 +251,7 @@ async function handleDeleteEntry(): Promise<void> {
                     :error="fieldErrors.amount"
                     :shake-key="submitAttemptCount">
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
             </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Coins, Goal, IdCard, Trash } from '@lucide/vue';
+import { BanknoteCheck, Goal, IdCard, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import type { SavingGoal, PersonalOwner } from '@/types/finance';
 
@@ -222,7 +222,7 @@ async function handleDeleteGoal(): Promise<void> {
                     :error="fieldErrors.target"
                     :shake-key="submitAttemptCount">
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
 
