@@ -47,3 +47,32 @@ input[type='date']::-webkit-calendar-picker-indicator {
     display: none;
     -webkit-appearance: none;
 }
+
+@keyframes field-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20% {
+        transform: translateX(-4px);
+    }
+    40% {
+        transform: translateX(4px);
+    }
+    60% {
+        transform: translateX(-2.5px);
+    }
+    80% {
+        transform: translateX(2.5px);
+    }
+}
+
+.animate-field-shake {
+    animation: field-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-field-shake {
+        animation: none;
+    }
+}
