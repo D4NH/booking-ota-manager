@@ -3,6 +3,7 @@ allowBuilds:
   vue-demi: true
 
 overrides:
+  'vue:peer': '*'
   'vue': 'rc'
   '@vue/compiler-core': 'rc'
   '@vue/compiler-dom': 'rc'
@@ -16,7 +17,3 @@ overrides:
   '@vue/server-renderer': 'rc'
   '@vue/shared': 'rc'
   '@vue/compat': 'rc'
-
-peerDependencyRules:
-  allowAny:
-    - 'vue'
