@@ -24,6 +24,15 @@ interface ListingOption {
     value: string;
 }
 
+interface BookingFieldErrors {
+    propertyId: string;
+    bookingId: string;
+    guestName: string;
+    stayDates: string;
+    listing: string;
+    payout: string;
+}
+
 interface Props {
     bookingToEdit?: Booking | null;
     currentProperty?: PropertyId | 'all';
@@ -69,6 +78,8 @@ const { deleteBooking } = useBookingSync();
 
 const activeBooking = ref<Booking | null>(null);
 const isDeleting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 const form = ref<BookingFormState>(createFormState(null));
 
 const isUnavailable = computed<boolean>(() => form.value.listing === 'Unavailable');
@@ -93,12 +104,14 @@ const stayDates = computed<[string, string]>({
         }
     },
 });
-const validationError = computed<string | null>(() => {
-    if (!form.value.checkIn || !form.value.checkOut) return null;
-    if (!form.value.propertyId) return 'Please select a property.';
-    if (!form.value.listing) return 'Please select a channel.';
-    if (form.value.checkIn >= form.value.checkOut) {
-        return 'Check-out date must be after check-in date.';
+const conflictError = computed<string | null>(() => {
+    if (
+        !form.value.propertyId ||
+        !form.value.checkIn ||
+        !form.value.checkOut ||
+        form.value.checkIn >= form.value.checkOut
+    ) {
+        return null;
     }
 
     const conflictingBooking = bookingStore.hasDateConflict(
@@ -114,6 +127,35 @@ const validationError = computed<string | null>(() => {
 
     return null;
 });
+const fieldErrors = computed<BookingFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    let stayDatesError = '';
+
+    if (form.value.checkIn && form.value.checkOut && form.value.checkIn >= form.value.checkOut) {
+        stayDatesError = 'Check-out must be after check-in';
+    } else if (show && !form.value.checkIn && !form.value.checkOut) {
+        stayDatesError = 'Select check-in & check-out dates';
+    } else if (show && !form.value.checkIn) {
+        stayDatesError = 'Select check-in date';
+    } else if (show && !form.value.checkOut) {
+        stayDatesError = 'Select check-out date';
+    }
+
+    return {
+        propertyId: show && !form.value.propertyId ? 'Select a property' : '',
+        bookingId: show && !form.value.bookingId.trim() ? 'Booking ID is required' : '',
+        guestName: show && !form.value.guestName.trim() ? 'Guest name is required' : '',
+        stayDates: stayDatesError,
+        listing: show && !form.value.listing ? 'Select a channel' : '',
+        payout:
+            show && !isUnavailable.value && !(Number(form.value.payout) > 0)
+                ? 'Enter a valid payout'
+                : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(
+    () => Boolean(conflictError.value) || Object.values(fieldErrors.value).some(Boolean)
+);
 const checkInMinDate = computed<string>(() => (activeBooking.value ? '' : getCurrentDate()));
 const propertyOptions = computed<ListingOption[]>(() => {
     const options: ListingOption[] = sortedProperties.value.map((property) => ({
@@ -129,11 +171,30 @@ const propertyOptions = computed<ListingOption[]>(() => {
     return options;
 });
 const isBusy = computed<boolean>(() => isDeleting.value || saving);
+const isDirty = computed<boolean>(() => {
+    const prev = activeBooking.value;
+    if (!prev) return true;
+
+    const currentPayout = isUnavailable.value ? 0 : Number(form.value.payout) || 0;
+    return (
+        form.value.propertyId !== prev.propertyId ||
+        form.value.bookingId.trim() !== prev.bookingId ||
+        form.value.guestName.trim() !== prev.guestName ||
+        form.value.checkIn !== prev.checkIn ||
+        form.value.checkOut !== prev.checkOut ||
+        currentPayout !== (Number(prev.payout) || 0) ||
+        form.value.listing !== prev.listing ||
+        form.value.status !== prev.status ||
+        form.value.notes.trim() !== (prev.notes || '')
+    );
+});
 
 watch(
     () => isOpen.value,
     (open) => {
         if (!open) return;
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
         activeBooking.value = bookingToEdit;
         form.value = createFormState(bookingToEdit);
     },
@@ -175,7 +236,19 @@ async function handleDeleteBooking(): Promise<void> {
     }
 }
 function handleSubmit(): void {
-    if (validationError.value || isBusy.value) return;
+    if (isBusy.value) return;
+
+    if (activeBooking.value && !isDirty.value) {
+        isOpen.value = false;
+        emit('close');
+        return;
+    }
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     const propertyId = form.value.propertyId;
     if (!propertyId || !form.value.listing) return;
@@ -208,17 +281,21 @@ function handleSubmit(): void {
         <form
             id="booking-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleSubmit">
             <div
-                v-if="validationError"
+                v-if="conflictError"
                 class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-300">
-                {{ validationError }}
+                {{ conflictError }}
             </div>
 
             <SelectDropdown
                 v-model="form.propertyId"
                 input-label="Property"
                 placeholder="Select property"
+                required
+                :shake-key="submitAttemptCount"
+                :error="fieldErrors.propertyId"
                 :options="propertyOptions">
                 <template #icon>
                     <House />
@@ -233,6 +310,8 @@ function handleSubmit(): void {
                     type="text"
                     placeholder="MHJ-000000"
                     required
+                    :shake-key="submitAttemptCount"
+                    :error="fieldErrors.bookingId"
                     :disabled="Boolean(activeBooking)">
                     <template #icon>
                         <NotebookTabs />
@@ -244,7 +323,9 @@ function handleSubmit(): void {
                     input-label="Guest Name"
                     type="text"
                     placeholder="Full Name"
-                    required>
+                    required
+                    :shake-key="submitAttemptCount"
+                    :error="fieldErrors.guestName">
                     <template #icon>
                         <IdCard />
                     </template>
@@ -258,6 +339,9 @@ function handleSubmit(): void {
                         mode="range"
                         input-label="Stay Dates (Check In → Check Out)"
                         placeholder="Select check-in & check-out dates"
+                        required
+                        :shake-key="submitAttemptCount"
+                        :error="Boolean(conflictError) || fieldErrors.stayDates"
                         :min-date="checkInMinDate" />
                 </div>
                 <div class="relative">
@@ -266,7 +350,7 @@ function handleSubmit(): void {
                         Nights
                     </span>
                     <div
-                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-2.5 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
+                        class="flex h-9 w-full items-center rounded-md border border-white/10 bg-zinc-900 px-3 pt-0.5 font-mono text-[12.5px] text-zinc-200 shadow-md">
                         {{ form.nights }}
                     </div>
                 </div>
@@ -277,6 +361,9 @@ function handleSubmit(): void {
                     v-model="form.listing"
                     input-label="Channel"
                     placeholder="Select channel"
+                    required
+                    :shake-key="submitAttemptCount"
+                    :error="fieldErrors.listing"
                     :options="LISTING_OPTIONS">
                     <template #icon>
                         <PackagePlus />
@@ -286,6 +373,7 @@ function handleSubmit(): void {
                     v-model="form.status"
                     input-label="Status"
                     placeholder="Select status"
+                    :shake-key="submitAttemptCount"
                     :options="STATUS_OPTIONS">
                     <template #icon>
                         <Tag />
@@ -299,7 +387,9 @@ function handleSubmit(): void {
                         type="number"
                         :min="isUnavailable ? 0 : 1"
                         placeholder="100.000"
-                        :required="!isUnavailable">
+                        :shake-key="submitAttemptCount"
+                        :required="!isUnavailable"
+                        :error="fieldErrors.payout">
                         <template #icon>
                             <BanknoteCheck :size="17" />
                         </template>
@@ -356,7 +446,7 @@ function handleSubmit(): void {
                     <AppButton
                         form="booking-form"
                         type="submit"
-                        :disabled="Boolean(validationError) || isBusy"
+                        :disabled="isBusy"
                         :label="
                             saving ? 'Saving...' : activeBooking ? 'Update Booking' : 'Save Booking'
                         ">

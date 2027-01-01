@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-toastflow';
-import { BanknoteCheck, NotebookTabs, House, IdCard, Trash } from '@lucide/vue';
+import { BanknoteCheck, NotebookTabs, House, IdCard, Trash, PackagePlus } from '@lucide/vue';
 import { useAppAutoSync } from '@/composables/useAppAutoSync';
 import { useBookingSync } from '@/composables/useBookingSync';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
@@ -39,6 +39,15 @@ interface FormState {
     payout: number | '';
     listing: BookingChannel;
     notes: string;
+}
+
+interface ReviewFieldErrors {
+    propertyId: string;
+    bookingId: string;
+    guestName: string;
+    stayDates: string;
+    listing: string;
+    payout: string;
 }
 
 interface Props {
@@ -92,6 +101,8 @@ const { saveBooking } = useBookingSync();
 const { deleteSheetRowById } = useGoogleSheets();
 
 const isProcessing = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 const form = ref<FormState>({
     propertyId: 'piyungan',
     bookingId: '',
@@ -118,16 +129,15 @@ const propertyOptions = computed<OptionItem[]>(() => {
 
     const currentId = form.value.propertyId;
     if (currentId && !options.some((opt) => opt.value === currentId)) {
-        options.unshift({
-            label: currentId,
-            value: currentId,
-        });
+        options.unshift({ label: currentId, value: currentId });
     }
 
     return options;
 });
 const isBookingDotCom = computed<boolean>(() => form.value.listing === 'Booking.com');
+const isUnavailable = computed<boolean>(() => form.value.listing === 'Unavailable');
 const effectivePayout = computed<number>(() => {
+    if (isUnavailable.value) return 0;
     const raw = Number(form.value.payout) || 0;
     if (isBookingDotCom.value && raw > 0) {
         return Math.round(raw * (1 - BOOKING_COM_COMMISSION_RATE));
@@ -156,15 +166,43 @@ const formHasConflict = computed<boolean>(() => {
         )
     );
 });
+const fieldErrors = computed<ReviewFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    let stayDatesError = '';
+
+    if (form.value.checkIn && form.value.checkOut && form.value.checkIn >= form.value.checkOut) {
+        stayDatesError = 'Check-out must be after check-in';
+    } else if (show && !form.value.checkIn && !form.value.checkOut) {
+        stayDatesError = 'Select check-in & check-out dates';
+    } else if (show && !form.value.checkIn) {
+        stayDatesError = 'Select check-in date';
+    } else if (show && !form.value.checkOut) {
+        stayDatesError = 'Select check-out date';
+    }
+
+    return {
+        propertyId: show && !form.value.propertyId ? 'Select a property' : '',
+        bookingId: show && !form.value.bookingId.trim() ? 'Booking ID is required' : '',
+        guestName: show && !form.value.guestName.trim() ? 'Guest name is required' : '',
+        stayDates: stayDatesError,
+        listing: show && !form.value.listing ? 'Select a channel' : '',
+        payout:
+            show && !isUnavailable.value && !(Number(form.value.payout) > 0)
+                ? 'Enter a valid payout'
+                : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 
 watch(
-    () => booking,
-    (item) => {
-        if (item) {
-            form.value = createFormState(item);
-        }
+    () => [isOpen.value, booking] as const,
+    ([open, item]) => {
+        if (!open || !item) return;
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
+        form.value = createFormState(item);
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
 function createFormState(item: StagedBooking): FormState {
@@ -263,11 +301,9 @@ async function runStagedAction(config: StagedActionConfig): Promise<void> {
 async function handleApprove(): Promise<void> {
     if (isProcessing.value || !booking) return;
 
-    if (!form.value.checkIn || !form.value.checkOut || !form.value.guestName.trim()) {
-        toast.error({
-            title: 'Missing Information',
-            description: 'Please fill out required dates and guest details.',
-        });
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
         return;
     }
 
@@ -381,12 +417,16 @@ async function handleReject(): Promise<void> {
         <form
             id="review-booking-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleApprove">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectDropdown
                     v-model="form.propertyId"
                     input-label="Property"
                     placeholder="Select property"
+                    required
+                    :error="fieldErrors.propertyId"
+                    :shake-key="submitAttemptCount"
                     :options="propertyOptions">
                     <template #icon>
                         <House />
@@ -397,7 +437,14 @@ async function handleReject(): Promise<void> {
                     v-model="form.listing"
                     input-label="Channel"
                     placeholder="Select channel"
-                    :options="LISTING_OPTIONS" />
+                    required
+                    :error="fieldErrors.listing"
+                    :shake-key="submitAttemptCount"
+                    :options="LISTING_OPTIONS">
+                    <template #icon>
+                        <PackagePlus />
+                    </template>
+                </SelectDropdown>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -407,7 +454,9 @@ async function handleReject(): Promise<void> {
                     input-label="Booking ID"
                     type="text"
                     placeholder="MHJ-000000"
-                    required>
+                    required
+                    :error="fieldErrors.bookingId"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <NotebookTabs />
                     </template>
@@ -419,7 +468,9 @@ async function handleReject(): Promise<void> {
                     input-label="Guest Name"
                     type="text"
                     placeholder="Full Name"
-                    required>
+                    required
+                    :error="fieldErrors.guestName"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <IdCard />
                     </template>
@@ -432,7 +483,10 @@ async function handleReject(): Promise<void> {
                         v-model="stayDates"
                         mode="range"
                         input-label="Stay Dates (Check In → Check Out)"
-                        placeholder="Select check-in & check-out dates" />
+                        placeholder="Select check-in & check-out dates"
+                        required
+                        :error="formHasConflict || fieldErrors.stayDates"
+                        :shake-key="submitAttemptCount" />
                 </div>
 
                 <div class="relative">
@@ -447,32 +501,42 @@ async function handleReject(): Promise<void> {
                 </div>
             </div>
 
-            <div>
-                <TextInput
-                    id="reviewPayout"
-                    v-model.number="form.payout"
-                    :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
-                    type="number"
-                    min="0"
-                    placeholder="1000000"
-                    required>
-                    <template #icon>
-                        <BanknoteCheck :size="17" />
-                    </template>
-                </TextInput>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <TextInput
+                        id="reviewPayout"
+                        v-model.number="form.payout"
+                        :input-label="isBookingDotCom ? 'Gross Price from Extranet' : 'Payout'"
+                        type="number"
+                        :min="isUnavailable ? 0 : 1"
+                        placeholder="1000000"
+                        :required="!isUnavailable"
+                        :error="fieldErrors.payout"
+                        :shake-key="submitAttemptCount">
+                        <template #icon>
+                            <BanknoteCheck :size="17" />
+                        </template>
+                    </TextInput>
 
-                <div class="mx-1.5 mt-1 -mb-3 flex items-center gap-1 font-mono text-[10px]">
-                    <p>Owner payout:</p>
-                    <p class="font-semibold text-lime-400">
-                        {{ formatIDR(ownerPayoutDisplay) }}
+                    <p
+                        v-if="isBookingDotCom && form.payout"
+                        class="mt-1 font-mono text-[11px] font-semibold text-lime-400">
+                        Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%):
+                        {{ formatIDR(effectivePayout) }}
                     </p>
                 </div>
-                <p
-                    v-if="isBookingDotCom && form.payout"
-                    class="mt-1 ml-1 font-mono text-[11px] font-semibold text-lime-400">
-                    Host Net (-{{ BOOKING_COM_COMMISSION_PCT }}%):
-                    {{ formatIDR(effectivePayout) }}
-                </p>
+
+                <div class="relative">
+                    <span
+                        class="pointer-events-none absolute top-0 left-3.5 origin-left -translate-y-1/2 scale-[0.82] bg-zinc-900 px-1 text-[12px] font-medium text-zinc-400">
+                        Owner Payout
+                    </span>
+                    <div
+                        class="flex h-9 items-center justify-between rounded-md border border-white/10 bg-zinc-900 px-3 font-mono text-xs font-semibold text-zinc-300 shadow-md select-none">
+                        <span>{{ formatIDR(ownerPayoutDisplay) }}</span>
+                        <span class="font-normal text-zinc-400">15% share</span>
+                    </div>
+                </div>
             </div>
 
             <TextInput
@@ -485,8 +549,8 @@ async function handleReject(): Promise<void> {
             <div
                 v-if="formHasConflict"
                 class="rounded-md border border-rose-500/30 bg-rose-950/20 p-2.5 text-xs text-rose-300">
-                <span class="font-bold">Warning:</span> Selected dates overlap with an existing
-                confirmed reservation in local records.
+                <strong>Warning:</strong> Selected dates overlap with an existing confirmed
+                reservation in local records.
             </div>
         </form>
 

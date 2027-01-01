@@ -3,8 +3,8 @@ import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Coins, NotebookTabs, IdCard, Trash, Weight } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
-import { getCurrentDate } from '@/utils/date';
 import type { PersonalOwner, GoldType, GoldAsset } from '@/types/finance';
+import { getCurrentDate } from '@/utils/date';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -20,6 +20,12 @@ interface Props {
 interface SelectOption<T = string> {
     label: string;
     value: T;
+}
+
+interface GoldFieldErrors {
+    grams: string;
+    totalCost: string;
+    date: string;
 }
 
 const OWNER_OPTIONS: readonly SelectOption<PersonalOwner | 'Shared'>[] = [
@@ -50,11 +56,30 @@ const goldTotalCost = ref<number | null>(null);
 const goldDate = ref<string>(getCurrentDate());
 const goldCert = ref<string>('');
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
-const isValid = computed<boolean>(
-    () => Number(goldGrams.value) > 0 && Number(goldTotalCost.value) > 0
-);
+const isDirty = computed<boolean>(() => {
+    if (!itemToEdit) return true;
+    return (
+        goldOwner.value !== itemToEdit.owner ||
+        goldType.value !== itemToEdit.type ||
+        Number(goldGrams.value) !== Number(itemToEdit.weightGrams) ||
+        Number(goldTotalCost.value) !== Number(itemToEdit.buyPriceTotal) ||
+        goldDate.value !== itemToEdit.purchaseDate ||
+        goldCert.value.trim() !== (itemToEdit.certificateNumber || '')
+    );
+});
+const fieldErrors = computed<GoldFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        grams: show && !(Number(goldGrams.value) > 0) ? 'Enter a valid weight' : '',
+        totalCost: show && !(Number(goldTotalCost.value) > 0) ? 'Enter total cost' : '',
+        date: show && !goldDate.value ? 'Select purchase date' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 const goldOptions = computed<SelectOption[]>(() => {
     const options: SelectOption[] = [...BASE_GOLD_OPTIONS];
     if (goldType.value && !options.some((opt) => opt.value === goldType.value)) {
@@ -67,6 +92,9 @@ watch(
     () => [isOpen.value, itemToEdit, owner, route.query.user] as const,
     ([open, item]) => {
         if (!open) return;
+
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
 
         if (item) {
             goldOwner.value = item.owner;
@@ -84,7 +112,7 @@ watch(
             goldCert.value = '';
         }
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
 function resolveDefaultOwner(): PersonalOwner | 'Shared' {
@@ -100,7 +128,19 @@ function handleClosed(): void {
     emit('closed');
 }
 async function handleSaveGold(): Promise<void> {
-    if (isSubmitting.value || !isValid.value) return;
+    if (isSubmitting.value) return;
+
+    if (isEditing.value && itemToEdit && !isDirty.value) {
+        isOpen.value = false;
+        emit('closed');
+        return;
+    }
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSubmitting.value = true;
     try {
@@ -155,20 +195,23 @@ async function handleDeleteGold(): Promise<void> {
         <form
             id="gold-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleSaveGold">
             <SelectDropdown
                 v-model="goldOwner"
                 input-label="Owner"
+                required
                 :options="OWNER_OPTIONS">
                 <template #icon>
                     <IdCard />
                 </template>
             </SelectDropdown>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectDropdown
                     v-model="goldType"
                     input-label="Brand"
+                    required
                     :options="goldOptions" />
 
                 <TextInput
@@ -179,17 +222,22 @@ async function handleDeleteGold(): Promise<void> {
                     step="any"
                     min="0.01"
                     placeholder="10"
-                    required>
+                    required
+                    :error="fieldErrors.grams"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Weight />
                     </template>
                 </TextInput>
             </div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DatePicker
                     v-model="goldDate"
                     input-label="Purchase Date"
+                    required
+                    :error="fieldErrors.date"
+                    :shake-key="submitAttemptCount"
                     :select-today-by-default="true" />
 
                 <TextInput
@@ -199,7 +247,9 @@ async function handleDeleteGold(): Promise<void> {
                     type="number"
                     min="1"
                     placeholder="15000000"
-                    required>
+                    required
+                    :error="fieldErrors.totalCost"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Coins />
                     </template>
@@ -245,7 +295,7 @@ async function handleDeleteGold(): Promise<void> {
                         form="gold-form"
                         color="amber"
                         type="submit"
-                        :disabled="isSubmitting || !isValid"
+                        :disabled="isSubmitting"
                         :label="isSubmitting ? 'Saving...' : isEditing ? 'Edit Gold' : 'Add Gold'">
                         <template
                             v-if="isSubmitting"

@@ -27,13 +27,18 @@ interface DropdownOption<T = string> {
     value: T;
 }
 
+interface TransferFieldErrors {
+    sourcePropertyId: string;
+    date: string;
+    amount: string;
+}
+
 interface Props {
     initialTransfer?: Partial<Omit<OwnerTransfer, 'id'>> | null;
     bookingToComplete?: Booking | null;
 }
 
 const TARGET_OPTIONS: readonly DropdownOption<TransferTargetAccount>[] = [
-    // { label: 'Shared Household', value: 'Shared' },
     { label: 'Citra / Danh', value: 'Split' },
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
@@ -63,6 +68,8 @@ const amount = ref<number | null>(null);
 const date = ref<string>(getCurrentDate());
 const notes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 
 const sourceOptions = computed<DropdownOption[]>(() => {
     const options: DropdownOption[] = sortedProperties.value.map((p) => ({
@@ -79,9 +86,15 @@ const sourceOptions = computed<DropdownOption[]>(() => {
 });
 const isBothMode = computed<boolean>(() => targetAccount.value === 'Split');
 const isBusy = computed<boolean>(() => isLoading.value || isSubmitting.value);
-const isValid = computed<boolean>(
-    () => Boolean(sourcePropertyId.value) && Number(amount.value) > 0 && Boolean(date.value)
-);
+const fieldErrors = computed<TransferFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        sourcePropertyId: show && !sourcePropertyId.value ? 'Select a source entity' : '',
+        date: show && !date.value ? 'Select a date' : '',
+        amount: show && !(Number(amount.value) > 0) ? 'Enter a valid amount' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 const isSingleOwner = computed<boolean>(() => SINGLE_OWNERS.has(targetAccount.value));
 const baseGrossPayout = computed<number | null>(() => {
     const gross = Number(bookingToComplete?.payout) || 0;
@@ -102,13 +115,15 @@ watch(
     ([open, prefill]) => {
         if (!open) return;
 
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
         sourcePropertyId.value = prefill?.sourcePropertyId || 'piyungan';
         targetAccount.value = prefill?.targetAccount || 'Split';
         amount.value = prefill?.amount ?? null;
         date.value = prefill?.date || getCurrentDate();
         notes.value = prefill?.notes || '';
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 watch(targetAccount, (nextTarget, prevTarget) => {
     const gross = baseGrossPayout.value;
@@ -131,7 +146,13 @@ function handleClosed(): void {
     emit('closed');
 }
 async function handleTransfer(): Promise<void> {
-    if (isSubmitting.value || !isValid.value) return;
+    if (isSubmitting.value) return;
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSubmitting.value = true;
     const targetDate = date.value;
@@ -184,10 +205,11 @@ async function handleTransfer(): Promise<void> {
         <form
             id="property-transfer-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleTransfer">
             <p
                 v-if="bookingToComplete"
-                class="mb-8 rounded-md border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-center text-xs text-lime-300">
+                class="mb-2 rounded-md border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-center text-xs text-lime-300">
                 Booking <span class="font-bold">{{ bookingToComplete.guestName }}</span> will be
                 marked <span class="font-bold">Completed</span> once this payout succeeds
             </p>
@@ -196,18 +218,25 @@ async function handleTransfer(): Promise<void> {
                 v-model="sourcePropertyId"
                 input-label="Source Entity"
                 placeholder="Select source"
+                required
+                :error="fieldErrors.sourcePropertyId"
+                :shake-key="submitAttemptCount"
                 :options="sourceOptions" />
 
             <SelectDropdown
                 v-model="targetAccount"
                 input-label="Target Account"
                 placeholder="Select account"
+                required
                 :options="TARGET_OPTIONS" />
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DatePicker
                     v-model="date"
                     input-label="Date"
+                    required
+                    :error="fieldErrors.date"
+                    :shake-key="submitAttemptCount"
                     :select-today-by-default="true" />
 
                 <TextInput
@@ -217,7 +246,9 @@ async function handleTransfer(): Promise<void> {
                     type="number"
                     min="1"
                     placeholder="100000"
-                    required>
+                    required
+                    :error="fieldErrors.amount"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Coins />
                     </template>
@@ -242,7 +273,7 @@ async function handleTransfer(): Promise<void> {
                 <AppButton
                     form="property-transfer-form"
                     type="submit"
-                    :disabled="isBusy || !isValid"
+                    :disabled="isBusy"
                     :label="
                         isSubmitting ? 'Saving...' : isBothMode ? 'Payout Both' : 'Confirm Payout'
                     ">

@@ -4,8 +4,6 @@ import { storeToRefs } from 'pinia';
 import { Coins, Trash } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
-import { getCurrentDate, getPreviousMonthName } from '@/utils/date';
-import { formatIDR } from '@/utils/money';
 import {
     CATEGORIES_PERSONAL,
     CATEGORIES_SHARED,
@@ -19,6 +17,8 @@ import {
     type ActiveLoan,
     type SavingsCurrency,
 } from '@/types/finance';
+import { getCurrentDate, getPreviousMonthName } from '@/utils/date';
+import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -40,6 +40,11 @@ interface Props {
 interface SelectOption<T = string> {
     label: string;
     value: T;
+}
+
+interface PersonalTxFieldErrors {
+    date: string;
+    amount: string;
 }
 
 interface MappedActiveLoan extends ActiveLoan {
@@ -103,16 +108,43 @@ const formAmount = ref<number | null>(null);
 const formDate = ref<string>(getCurrentDate());
 const formNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
 const isBusy = computed<boolean>(() => isLoading.value || isSubmitting.value);
-const isValid = computed<boolean>(() => Number(formAmount.value) > 0 && Boolean(formDate.value));
 const isSavingsCategory = computed<boolean>(
     () => formCategory.value.trim().toLowerCase() === 'savings'
 );
 const isEurSavings = computed<boolean>(
     () => isSavingsCategory.value && formSavingsCurrency.value === 'EUR'
 );
+const isDirty = computed<boolean>(() => {
+    const prev = itemToEdit;
+    if (!prev) return true;
+
+    const baseChanged =
+        formType.value !== prev.type ||
+        (formCategory.value.trim() || defaultCategory.value) !== prev.category ||
+        Number(formAmount.value) !== Number(prev.amount) ||
+        formDate.value !== prev.date ||
+        formNotes.value.trim() !== (prev.notes || '');
+
+    if (baseChanged || owner === 'Shared') return baseChanged;
+    if (!isSavingsCategory.value) return false;
+
+    const prevInst = 'savingsInstitution' in prev ? prev.savingsInstitution || 'BCA' : 'BCA';
+    const prevCurrency = resolveCurrencyForInstitution(owner, prevInst);
+    return formSavingsInstitution.value !== prevInst || formSavingsCurrency.value !== prevCurrency;
+});
+const fieldErrors = computed<PersonalTxFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        date: show && !formDate.value ? 'Select a date' : '',
+        amount: show && !(Number(formAmount.value) > 0) ? 'Enter a valid amount' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 const eurPreviewIdr = computed<number>(() => {
     if (!isEurSavings.value || !formAmount.value || formAmount.value <= 0) return 0;
     return Math.round(Number(formAmount.value) * eurToIdrRate.value);
@@ -199,6 +231,9 @@ watch(
     ([open, item, currentOwner, preset]) => {
         if (!open) return;
 
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
+
         if (item) {
             const inst =
                 'savingsInstitution' in item && item.savingsInstitution
@@ -236,7 +271,7 @@ watch(
             formNotes.value = '';
         }
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 watch(formSavingsInstitution, (newInst) => {
     if (isSavingsCategory.value) {
@@ -321,7 +356,19 @@ function handleClosed(): void {
     emit('closed');
 }
 async function submitRecord(): Promise<void> {
-    if (isSubmitting.value || !isValid.value) return;
+    if (isSubmitting.value) return;
+
+    if (isEditing.value && itemToEdit && !isDirty.value) {
+        isOpen.value = false;
+        emit('closed');
+        return;
+    }
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSubmitting.value = true;
     const resolvedCategory = formCategory.value.trim() || defaultCategory.value;
@@ -416,8 +463,9 @@ async function submitRecord(): Promise<void> {
         <form
             id="personal-transaction-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="submitRecord">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectDropdown
                     v-model="formType"
                     input-label="Transaction Type"
@@ -426,6 +474,7 @@ async function submitRecord(): Promise<void> {
                 <SelectDropdown
                     v-model="formCategory"
                     input-label="Category"
+                    required
                     :options="availableCategories" />
             </div>
 
@@ -441,9 +490,9 @@ async function submitRecord(): Promise<void> {
                     </div>
 
                     <div class="relative z-10 shrink-0">
-                        <span class="mb-1 block text-xs font-medium text-zinc-400"> Currency </span>
+                        <span class="mb-1 block text-xs font-medium text-zinc-400">Currency</span>
                         <div
-                            class="flex h-8.5 items-center rounded-md border border-white/10 bg-zinc-900 p-0.5 select-none">
+                            class="flex h-9 items-center rounded-md border border-white/10 bg-zinc-900 p-0.5 select-none">
                             <button
                                 v-for="curr in CURRENCY_OPTIONS"
                                 :key="curr"
@@ -477,10 +526,13 @@ async function submitRecord(): Promise<void> {
                 :active-loans="mappedActiveLoans"
                 :counterparties="loanCounterpartyList" />
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DatePicker
                     v-model="formDate"
                     select-today-by-default
+                    required
+                    :error="fieldErrors.date"
+                    :shake-key="submitAttemptCount"
                     input-label="Date" />
                 <div>
                     <TextInput
@@ -492,16 +544,18 @@ async function submitRecord(): Promise<void> {
                         :decimal-comma="isEurSavings"
                         min="0.01"
                         :placeholder="isEurSavings ? '100,00' : '100000'"
-                        required>
+                        required
+                        :error="fieldErrors.amount"
+                        :shake-key="submitAttemptCount">
                         <template #icon>
                             <Coins />
                         </template>
                     </TextInput>
                     <p
-                        v-if="isEurSavings && eurPreviewIdr > 0"
+                        v-if="isEurSavings && eurPreviewIdr > 0 && !fieldErrors.amount"
                         class="mt-1 font-mono text-[11px] text-blue-400">
                         ≈ {{ formatIDR(eurPreviewIdr) }}
-                        <span class="text-zinc-500"> ({{ formatIDR(eurToIdrRate) }}/EUR) </span>
+                        <span class="text-zinc-500">({{ formatIDR(eurToIdrRate) }}/EUR)</span>
                     </p>
                 </div>
             </div>
@@ -540,7 +594,7 @@ async function submitRecord(): Promise<void> {
                     <AppButton
                         form="personal-transaction-form"
                         type="submit"
-                        :disabled="isBusy || !isValid"
+                        :disabled="isBusy"
                         :label="submitButtonLabel">
                         <template
                             v-if="isSubmitting"

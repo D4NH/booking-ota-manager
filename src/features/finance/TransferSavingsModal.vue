@@ -2,7 +2,6 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { toast } from 'vue-toastflow';
 import { Coins, HardDrive, IdCard } from '@lucide/vue';
 import { useFinanceSync } from '@/composables/useFinanceSync';
 import { useFinanceStore } from '@/stores/useFinanceStore';
@@ -24,6 +23,12 @@ interface Props {
 interface SelectOption<T = string> {
     label: string;
     value: T;
+}
+
+interface TransferSavingsFieldErrors {
+    sourceKey: string;
+    date: string;
+    amount: string;
 }
 
 interface TransferFormState {
@@ -52,6 +57,8 @@ const { dynamicSavingsAccounts } = storeToRefs(financeStore);
 const { addPersonalTransaction, addSharedTransaction } = useFinanceSync();
 
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 const transferForm = ref<TransferFormState>({
     sourceKey: '',
     targetOwner: resolveActiveOwner(),
@@ -68,21 +75,40 @@ const scopedSourceAccounts = computed<AggregatedSavingsAccount[]>(() => {
 });
 const accountOptions = computed<SelectOption[]>(() =>
     scopedSourceAccounts.value.map((account) => ({
-        label: `${account.owner} (${account.institution}) - ${account.currency === 'IDR' ? formatIDR(account.balance) : formatEUR(account.balance)}`,
+        label: `${account.owner} (${account.institution}) - ${formatBalance(account)}`,
         value: account.key,
     }))
 );
 const selectedSourceAccount = computed<AggregatedSavingsAccount | undefined>(() =>
     dynamicSavingsAccounts.value.find((acc) => acc.key === transferForm.value.sourceKey)
 );
-const isValid = computed<boolean>(
-    () => Boolean(selectedSourceAccount.value) && Number(transferForm.value.amount) > 0
-);
+const fieldErrors = computed<TransferSavingsFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    const source = selectedSourceAccount.value;
+    const amountNum = Number(transferForm.value.amount);
+
+    let amountError = '';
+    if (show && !(amountNum > 0)) {
+        amountError = 'Enter a valid amount';
+    } else if (show && source && amountNum > source.balance) {
+        amountError = `Exceeds balance (${formatBalance(source)})`;
+    }
+
+    return {
+        sourceKey: show && !source ? 'Select a savings account' : '',
+        date: show && !transferForm.value.date ? 'Select a date' : '',
+        amount: amountError,
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 
 watch(
     () => [isOpen.value, preselectedKey, owner, route.query.user] as const,
     ([open]) => {
         if (!open) return;
+
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
 
         const targetOwner = resolveActiveOwner();
         const defaultSource = preselectedKey || scopedSourceAccounts.value[0]?.key || '';
@@ -95,9 +121,12 @@ watch(
             notes: '',
         };
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
+function formatBalance(account: AggregatedSavingsAccount): string {
+    return account.currency === 'EUR' ? formatEUR(account.balance) : formatIDR(account.balance);
+}
 function resolveActiveOwner(): PersonalOwner | 'Shared' {
     if (owner) return owner;
 
@@ -112,27 +141,14 @@ function handleClosed(): void {
 async function executeSavingsTransfer(): Promise<void> {
     if (isSubmitting.value) return;
 
+    hasAttemptedSubmit.value = true;
     const source = selectedSourceAccount.value;
+    if (hasValidationErrors.value || !source) {
+        submitAttemptCount.value += 1;
+        return;
+    }
+
     const amountNum = Number(transferForm.value.amount);
-
-    if (!source || !amountNum || amountNum <= 0) {
-        toast.warning({
-            title: 'Invalid Amount',
-            description: 'Please enter a valid transfer amount greater than 0.',
-        });
-        return;
-    }
-
-    if (amountNum > source.balance) {
-        const formattedBalance =
-            source.currency === 'IDR' ? formatIDR(source.balance) : formatEUR(source.balance);
-        toast.error({
-            title: 'Insufficient Balance',
-            description: `Transfer amount exceeds available balance (${formattedBalance}).`,
-        });
-        return;
-    }
-
     isSubmitting.value = true;
     try {
         const cleanDate = transferForm.value.date || getCurrentDate();
@@ -198,10 +214,14 @@ async function executeSavingsTransfer(): Promise<void> {
         <form
             id="transfer-savings-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="executeSavingsTransfer">
             <SelectDropdown
                 v-model="transferForm.sourceKey"
                 input-label="Savings Account"
+                required
+                :error="fieldErrors.sourceKey"
+                :shake-key="submitAttemptCount"
                 :options="accountOptions">
                 <template #icon>
                     <HardDrive />
@@ -211,16 +231,20 @@ async function executeSavingsTransfer(): Promise<void> {
             <SelectDropdown
                 v-model="transferForm.targetOwner"
                 input-label="Target Owner"
+                required
                 :options="TARGET_OPTIONS">
                 <template #icon>
                     <IdCard />
                 </template>
             </SelectDropdown>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DatePicker
                     v-model="transferForm.date"
                     input-label="Date"
+                    required
+                    :error="fieldErrors.date"
+                    :shake-key="submitAttemptCount"
                     :select-today-by-default="true" />
                 <TextInput
                     id="transferAmount"
@@ -229,7 +253,9 @@ async function executeSavingsTransfer(): Promise<void> {
                     type="number"
                     min="1"
                     placeholder="100000"
-                    required>
+                    required
+                    :error="fieldErrors.amount"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Coins />
                     </template>
@@ -255,7 +281,7 @@ async function executeSavingsTransfer(): Promise<void> {
                     form="transfer-savings-form"
                     color="blue"
                     type="submit"
-                    :disabled="isSubmitting || !isValid"
+                    :disabled="isSubmitting"
                     :label="isSubmitting ? 'Processing...' : 'Transfer'">
                     <template
                         v-if="isSubmitting"

@@ -19,6 +19,12 @@ interface DropdownOption<T = string> {
     value: T;
 }
 
+interface PropertyTxFieldErrors {
+    propertyId: string;
+    date: string;
+    amount: string;
+}
+
 interface Props {
     itemToEdit?: PropertyFinance | null;
     defaultPropertyId?: PropertyId | 'all' | '';
@@ -62,11 +68,30 @@ const formAmount = ref<number | null>(null);
 const formDate = ref<string>(getCurrentDate());
 const formNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
-const isValid = computed<boolean>(
-    () => Boolean(formPropertyId.value) && Number(formAmount.value) > 0 && Boolean(formDate.value)
-);
+const isDirty = computed<boolean>(() => {
+    if (!itemToEdit) return true;
+    return (
+        formPropertyId.value !== itemToEdit.propertyId ||
+        formType.value !== itemToEdit.type ||
+        formCategory.value !== itemToEdit.category ||
+        Number(formAmount.value) !== Number(itemToEdit.amount) ||
+        formDate.value !== itemToEdit.date ||
+        formNotes.value.trim() !== (itemToEdit.notes || '')
+    );
+});
+const fieldErrors = computed<PropertyTxFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        propertyId: show && !formPropertyId.value ? 'Select a property' : '',
+        date: show && !formDate.value ? 'Select a date' : '',
+        amount: show && !(Number(formAmount.value) > 0) ? 'Enter a valid amount' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 const propertyOptions = computed<DropdownOption<PropertyId | ''>[]>(() => {
     const options: DropdownOption<PropertyId | ''>[] = [
         { label: 'Select Property', value: '' },
@@ -89,6 +114,9 @@ watch(
     ([open, item, fallbackPropertyId]) => {
         if (!open) return;
 
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
+
         if (item) {
             formPropertyId.value = item.propertyId as PropertyId;
             formType.value = item.type;
@@ -105,7 +133,7 @@ watch(
             formNotes.value = '';
         }
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
 function resolveDefaultPropertyId(propId: PropertyId | 'all' | ''): PropertyId | '' {
@@ -115,7 +143,19 @@ function handleClosed(): void {
     emit('closed');
 }
 async function submitTransaction(): Promise<void> {
-    if (isSubmitting.value || !isValid.value || !formPropertyId.value) return;
+    if (isSubmitting.value) return;
+
+    if (isEditing.value && itemToEdit && !isDirty.value) {
+        isOpen.value = false;
+        emit('closed');
+        return;
+    }
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value || !formPropertyId.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSubmitting.value = true;
     try {
@@ -167,28 +207,37 @@ async function handleDeleteEntry(): Promise<void> {
         <form
             id="property-transaction-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="submitTransaction">
             <SelectDropdown
                 v-model="formPropertyId"
                 input-label="Property Unit"
+                required
+                :error="fieldErrors.propertyId"
+                :shake-key="submitAttemptCount"
                 :options="propertyOptions" />
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectDropdown
                     v-model="formType"
                     input-label="Transaction Type"
+                    required
                     :options="TRANSACTION_OPTIONS" />
 
                 <SelectDropdown
                     v-model="formCategory"
                     input-label="Category"
+                    required
                     :options="CATEGORY_OPTIONS" />
             </div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DatePicker
                     v-model="formDate"
                     input-label="Date"
+                    required
+                    :error="fieldErrors.date"
+                    :shake-key="submitAttemptCount"
                     :select-today-by-default="true" />
 
                 <TextInput
@@ -198,7 +247,9 @@ async function handleDeleteEntry(): Promise<void> {
                     type="number"
                     min="1"
                     placeholder="150000"
-                    required>
+                    required
+                    :error="fieldErrors.amount"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Coins />
                     </template>
@@ -239,7 +290,7 @@ async function handleDeleteEntry(): Promise<void> {
                     <AppButton
                         form="property-transaction-form"
                         type="submit"
-                        :disabled="isSubmitting || !isValid"
+                        :disabled="isSubmitting"
                         :label="
                             isSubmitting ? 'Saving...' : isEditing ? 'Update Record' : 'Add Record'
                         ">

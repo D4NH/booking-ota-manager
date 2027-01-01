@@ -3,8 +3,7 @@ import { ref, watch, computed } from 'vue';
 import {
     Bed,
     Calendar,
-    Coins,
-    NotebookTabs,
+    BanknoteCheck,
     House,
     Link,
     MapPinHouse,
@@ -28,6 +27,16 @@ interface SpreadsheetFormRow {
     year: number | '';
     spreadsheetId: string;
     active: boolean;
+}
+
+interface PropertyFieldErrors {
+    name: string;
+    codePrefix: string;
+    price: string;
+    address: string;
+    bedrooms: string;
+    bathrooms: string;
+    plotSize: string;
 }
 
 interface PropertyFormState extends Omit<
@@ -69,23 +78,67 @@ const propertyStore = usePropertyStore();
 
 const activeProperty = ref<Property | null>(null);
 const isDeleting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 const form = ref<PropertyFormState>(createFormData(null));
 
 const isEditing = computed<boolean>(() => Boolean(activeProperty.value?.id));
 const modalSubtitle = computed<string>(() =>
     isEditing.value ? `ID: ${form.value.id}` : 'Manage listing details, pricing, and access'
 );
+const fieldErrors = computed<PropertyFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        name: show && !form.value.name.trim() ? 'Property name is required' : '',
+        codePrefix: show && !form.value.codePrefix.trim() ? 'Prefix is required' : '',
+        price: show && !(Number(form.value.price) > 0) ? 'Enter a base price' : '',
+        address: show && !form.value.address.trim() ? 'Address is required' : '',
+        bedrooms: show && !(Number(form.value.bedrooms) > 0) ? 'Required' : '',
+        bathrooms: show && !(Number(form.value.bathrooms) > 0) ? 'Required' : '',
+        plotSize: show && !(Number(form.value.plotSize) > 0) ? 'Required' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 
 watch(
     () => isOpen.value,
     (open) => {
         if (!open) return;
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
         activeProperty.value = propertyToEdit;
         form.value = createFormData(propertyToEdit);
     },
     { immediate: true, flush: 'sync' }
 );
 
+function serializePropertyForCompare(p: Property): string {
+    return JSON.stringify({
+        id: p.id,
+        name: p.name.trim(),
+        address: p.address.trim(),
+        color: p.color,
+        codePrefix: p.codePrefix.trim(),
+        price: Number(p.price) || 0,
+        bedrooms: Number(p.bedrooms) || 0,
+        bathrooms: Number(p.bathrooms) || 0,
+        plotSize: Number(p.plotSize) || 0,
+        lat: p.coordinates?.lat ?? null,
+        lng: p.coordinates?.lng ?? null,
+        wifiSsid: p.wifi?.ssid?.trim() || '',
+        wifiPwd: p.wifi?.pwd?.trim() || '',
+        available: Boolean(p.available),
+        calendarId: p.calendarId?.trim() || '',
+        calendarUrl: p.calendarUrl?.trim() || '',
+        spreadsheets: (p.spreadsheets || [])
+            .map((s) => ({
+                year: Number(s.year),
+                spreadsheetId: s.spreadsheetId.trim(),
+                active: Boolean(s.active),
+            }))
+            .sort((a, b) => a.year - b.year),
+    });
+}
 function buildSpreadsheetRows(source?: Partial<Property> | null): SpreadsheetFormRow[] {
     if (source?.spreadsheets?.length) {
         return source.spreadsheets.map((s) => ({
@@ -130,6 +183,61 @@ function createFormData(source?: Partial<Property> | null): PropertyFormState {
         spreadsheets: buildSpreadsheetRows(source),
     };
 }
+function buildPayload(): Property {
+    const generatedId = (form.value.id ||
+        form.value.name
+            .toLowerCase()
+            .split('-')[1]
+            ?.replace(/[^a-z0-9]/g, '') ||
+        form.value.name.toLowerCase().replace(/[^a-z0-9]/g, '')) as PropertyId;
+
+    const latVal = form.value.coordinates.lat;
+    const lngVal = form.value.coordinates.lng;
+    const hasCoordinates =
+        latVal !== '' &&
+        lngVal !== '' &&
+        !Number.isNaN(Number(latVal)) &&
+        !Number.isNaN(Number(lngVal));
+
+    const wifiSsid = form.value.wifi.ssid.trim();
+    const wifiPwd = form.value.wifi.pwd.trim();
+
+    const spreadsheets: PropertySpreadsheet[] = form.value.spreadsheets
+        .filter((s) => Number(s.year) > 0 && s.spreadsheetId.trim())
+        .map((s) => ({
+            year: Number(s.year),
+            spreadsheetId: s.spreadsheetId.trim(),
+            active: s.active,
+        }))
+        .sort((a, b) => a.year - b.year);
+
+    const spreadsheetIds: Record<number, string> = {};
+    for (let i = 0; i < spreadsheets.length; i++) {
+        const entry = spreadsheets[i];
+        if (entry) {
+            spreadsheetIds[entry.year] = entry.spreadsheetId;
+        }
+    }
+
+    return {
+        id: generatedId,
+        name: form.value.name.trim(),
+        address: form.value.address.trim(),
+        color: form.value.color,
+        codePrefix: form.value.codePrefix.trim(),
+        price: Number(form.value.price) || 0,
+        bedrooms: Number(form.value.bedrooms) || 0,
+        bathrooms: Number(form.value.bathrooms) || 0,
+        plotSize: Number(form.value.plotSize) || 0,
+        coordinates: hasCoordinates ? { lat: Number(latVal), lng: Number(lngVal) } : undefined,
+        wifi: wifiSsid || wifiPwd ? { ssid: wifiSsid, pwd: wifiPwd } : undefined,
+        available: form.value.available,
+        calendarId: form.value.calendarId.trim() || undefined,
+        calendarUrl: form.value.calendarUrl.trim() || undefined,
+        spreadsheets,
+        spreadsheetIds,
+    };
+}
 function addSpreadsheetRow(): void {
     const existingYears = form.value.spreadsheets
         .map((s) => Number(s.year))
@@ -164,69 +272,23 @@ async function handleDeleteProperty(): Promise<void> {
     }
 }
 function handleSubmit(): void {
-    if (isDeleting.value || !form.value.name || !form.value.codePrefix) return;
+    if (isDeleting.value) return;
 
-    const generatedId = (form.value.id ||
-        form.value.name
-            .toLowerCase()
-            .split('-')[1]
-            ?.replace(/[^a-z0-9]/g, '') ||
-        form.value.name.toLowerCase().replace(/[^a-z0-9]/g, '')) as PropertyId;
-
-    const latVal = form.value.coordinates.lat;
-    const lngVal = form.value.coordinates.lng;
-
-    const hasCoordinates =
-        latVal !== '' &&
-        lngVal !== '' &&
-        !Number.isNaN(Number(latVal)) &&
-        !Number.isNaN(Number(lngVal));
-
-    const coordinates = hasCoordinates
-        ? {
-              lat: Number(latVal),
-              lng: Number(lngVal),
-          }
-        : undefined;
-
-    const wifiSsid = form.value.wifi.ssid.trim();
-    const wifiPwd = form.value.wifi.pwd.trim();
-
-    const spreadsheets: PropertySpreadsheet[] = form.value.spreadsheets
-        .filter((s) => Number(s.year) > 0 && s.spreadsheetId.trim())
-        .map((s) => ({
-            year: Number(s.year),
-            spreadsheetId: s.spreadsheetId.trim(),
-            active: s.active,
-        }))
-        .sort((a, b) => a.year - b.year);
-
-    const spreadsheetIds: Record<number, string> = {};
-    for (let i = 0; i < spreadsheets.length; i++) {
-        const entry = spreadsheets[i];
-        if (entry) {
-            spreadsheetIds[entry.year] = entry.spreadsheetId;
-        }
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
     }
 
-    const payload: Property = {
-        id: generatedId,
-        name: form.value.name.trim(),
-        address: form.value.address.trim(),
-        color: form.value.color,
-        codePrefix: form.value.codePrefix.trim(),
-        price: Number(form.value.price) || 0,
-        bedrooms: Number(form.value.bedrooms) || 0,
-        bathrooms: Number(form.value.bathrooms) || 0,
-        plotSize: Number(form.value.plotSize) || 0,
-        coordinates,
-        wifi: wifiSsid || wifiPwd ? { ssid: wifiSsid, pwd: wifiPwd } : undefined,
-        available: form.value.available,
-        calendarId: form.value.calendarId.trim() || undefined,
-        calendarUrl: form.value.calendarUrl.trim() || undefined,
-        spreadsheets,
-        spreadsheetIds,
-    };
+    const payload = buildPayload();
+    if (
+        activeProperty.value &&
+        serializePropertyForCompare(payload) === serializePropertyForCompare(activeProperty.value)
+    ) {
+        isOpen.value = false;
+        emit('close');
+        return;
+    }
 
     emit('save', payload);
 }
@@ -243,6 +305,7 @@ function handleSubmit(): void {
         <form
             id="property-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleSubmit">
             <div class="flex gap-3">
                 <div class="w-full">
@@ -252,7 +315,9 @@ function handleSubmit(): void {
                         input-label="Property Name"
                         type="text"
                         placeholder="Mai House Jogja - Area"
-                        required>
+                        required
+                        :error="fieldErrors.name"
+                        :shake-key="submitAttemptCount">
                         <template #icon>
                             <House />
                         </template>
@@ -275,7 +340,9 @@ function handleSubmit(): void {
                     input-label="Prefix"
                     type="text"
                     placeholder="MHJ"
-                    required>
+                    required
+                    :error="fieldErrors.codePrefix"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <NotebookTabs />
                     </template>
@@ -293,7 +360,7 @@ function handleSubmit(): void {
                             v-model="form.color"
                             name="color"
                             placeholder="#000000"
-                            class="w-full bg-transparent pr-1 font-mono text-sm text-[12.5px] text-zinc-200 outline-none placeholder:text-zinc-600" />
+                            class="w-full bg-transparent pr-1 font-mono text-[12.5px] text-zinc-200 outline-none placeholder:text-zinc-600" />
                     </div>
 
                     <label
@@ -309,9 +376,11 @@ function handleSubmit(): void {
                     type="number"
                     min="1"
                     placeholder="1000000"
-                    required>
+                    required
+                    :error="fieldErrors.price"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
-                        <Coins />
+                        <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
             </div>
@@ -322,7 +391,9 @@ function handleSubmit(): void {
                 input-label="Address"
                 type="text"
                 placeholder="Street, subdistrict, city"
-                required>
+                required
+                :error="fieldErrors.address"
+                :shake-key="submitAttemptCount">
                 <template #icon>
                     <MapPinHouse />
                 </template>
@@ -447,7 +518,9 @@ function handleSubmit(): void {
                     type="number"
                     placeholder="1"
                     min="1"
-                    required>
+                    required
+                    :error="fieldErrors.bedrooms"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Bed />
                     </template>
@@ -459,7 +532,9 @@ function handleSubmit(): void {
                     type="number"
                     placeholder="1"
                     min="1"
-                    required>
+                    required
+                    :error="fieldErrors.bathrooms"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <ShowerHead :size="16" />
                     </template>
@@ -471,7 +546,9 @@ function handleSubmit(): void {
                     type="number"
                     placeholder="100"
                     min="1"
-                    required>
+                    required
+                    :error="fieldErrors.plotSize"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <RulerDimensionLine />
                     </template>

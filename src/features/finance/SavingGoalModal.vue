@@ -21,6 +21,11 @@ interface SelectOption<T = string> {
     value: T;
 }
 
+interface GoalFieldErrors {
+    name: string;
+    target: string;
+}
+
 const OWNER_OPTIONS: readonly SelectOption<PersonalOwner | 'Shared'>[] = [
     { label: 'Danh Nguyen', value: 'Danh Nguyen' },
     { label: 'Citra Ayu Wardani', value: 'Citra Ayu Wardani' },
@@ -43,16 +48,37 @@ const goalPriority = ref<number>(1);
 const goalDeadline = ref<string>('');
 const goalNotes = ref<string>('');
 const isSubmitting = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 
 const isEditing = computed<boolean>(() => Boolean(itemToEdit));
-const isValid = computed<boolean>(
-    () => Boolean(goalName.value.trim()) && Number(goalTarget.value) > 0
-);
+const isDirty = computed<boolean>(() => {
+    if (!itemToEdit) return true;
+    return (
+        goalName.value.trim() !== itemToEdit.name ||
+        goalOwner.value !== itemToEdit.owner ||
+        Number(goalTarget.value) !== Number(itemToEdit.targetAmount) ||
+        (Number(goalPriority.value) || 1) !== (itemToEdit.priority ?? 1) ||
+        (goalDeadline.value || '') !== (itemToEdit.deadline || '') ||
+        goalNotes.value.trim() !== (itemToEdit.notes || '')
+    );
+});
+const fieldErrors = computed<GoalFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    return {
+        name: show && !goalName.value.trim() ? 'Goal name is required' : '',
+        target: show && !(Number(goalTarget.value) > 0) ? 'Enter a target amount' : '',
+    };
+});
+const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
 
 watch(
     () => [isOpen.value, itemToEdit, owner, route.query.user] as const,
     ([open, item]) => {
         if (!open) return;
+
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
 
         if (item) {
             goalName.value = item.name;
@@ -70,7 +96,7 @@ watch(
             goalNotes.value = '';
         }
     },
-    { immediate: true }
+    { immediate: true, flush: 'sync' }
 );
 
 function resolveDefaultOwner(): PersonalOwner | 'Shared' {
@@ -95,7 +121,19 @@ function handleClosed(): void {
     emit('closed');
 }
 async function handleSaveGoal(): Promise<void> {
-    if (isSubmitting.value || !isValid.value) return;
+    if (isSubmitting.value) return;
+
+    if (isEditing.value && itemToEdit && !isDirty.value) {
+        isOpen.value = false;
+        emit('closed');
+        return;
+    }
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSubmitting.value = true;
     try {
@@ -146,6 +184,7 @@ async function handleDeleteGoal(): Promise<void> {
         <form
             id="saving-goal-form"
             class="space-y-6 pt-6"
+            novalidate
             @submit.prevent="handleSaveGoal">
             <TextInput
                 id="goalName"
@@ -153,7 +192,9 @@ async function handleDeleteGoal(): Promise<void> {
                 input-label="Goal Name"
                 type="text"
                 placeholder="Emergency Fund, Education, Vacation"
-                required>
+                required
+                :error="fieldErrors.name"
+                :shake-key="submitAttemptCount">
                 <template #icon>
                     <Goal />
                 </template>
@@ -162,13 +203,14 @@ async function handleDeleteGoal(): Promise<void> {
             <SelectDropdown
                 v-model="goalOwner"
                 input-label="Owner"
+                required
                 :options="OWNER_OPTIONS">
                 <template #icon>
                     <IdCard />
                 </template>
             </SelectDropdown>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <TextInput
                     id="goalTarget"
                     v-model.number="goalTarget"
@@ -176,7 +218,9 @@ async function handleDeleteGoal(): Promise<void> {
                     type="number"
                     min="1"
                     placeholder="10000000"
-                    required>
+                    required
+                    :error="fieldErrors.target"
+                    :shake-key="submitAttemptCount">
                     <template #icon>
                         <Coins />
                     </template>
@@ -222,7 +266,7 @@ async function handleDeleteGoal(): Promise<void> {
                         form="saving-goal-form"
                         color="blue"
                         type="submit"
-                        :disabled="isSubmitting || !isValid"
+                        :disabled="isSubmitting"
                         :label="
                             isSubmitting ? 'Saving...' : isEditing ? 'Update Goal' : 'Create Goal'
                         ">
