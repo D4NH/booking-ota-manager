@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useWindowSize } from '@vueuse/core';
 import {
     ArrowRightLeft,
     ChevronLeft,
@@ -48,7 +47,6 @@ const CATEGORY_OPTIONS: readonly string[] = [
     'Taxes, Permits & Insurance',
 ];
 const PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 20, 50];
-const TALL_VIEWPORT_HEIGHT_PX = 1031;
 
 const { propertyId = 'piyungan' } = defineProps<Props>();
 
@@ -57,7 +55,6 @@ const financeStore = useFinanceStore();
 const modalStore = useModalStore();
 const { removePropertyTransaction } = useFinanceSync();
 const { filteredPropertyFinances, sheetPropertyFinances } = storeToRefs(financeStore);
-const { height } = useWindowSize();
 
 const isModalOpen = ref<boolean>(false);
 const filterCategory = ref<string>('All categories');
@@ -66,7 +63,6 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(10);
 const hasCustomPageSize = ref<boolean>(false);
 
-const defaultPageSize = computed<number>(() => (height.value > TALL_VIEWPORT_HEIGHT_PX ? 20 : 10));
 const scopedPropertyFinances = computed<PropertyFinance[]>(() => {
     const list = filteredPropertyFinances.value || [];
     if (propertyId === 'all') return list;
@@ -90,15 +86,6 @@ const endItemIndex = computed<number>(() =>
     Math.min(currentPage.value * pageSize.value, totalItems.value)
 );
 
-watch(
-    defaultPageSize,
-    (newDefault) => {
-        if (!hasCustomPageSize.value) {
-            pageSize.value = newDefault;
-        }
-    },
-    { immediate: true }
-);
 watch(
     [filterCategory, pageSize, () => scopedPropertyFinances.value.length, () => propertyId],
     () => {

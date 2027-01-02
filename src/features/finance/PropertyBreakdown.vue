@@ -20,11 +20,13 @@ interface CategoryBreakdown {
 }
 
 const PALETTE: readonly string[] = [
-    '#F43F5E', // Rose (Electricity)
-    '#38BDF8', // Sky (Biznet / Wi-Fi)
-    '#F59E0B', // Amber (Maintenance)
-    '#A855F7', // Purple (Cleaning)
-    '#64748B', // Slate (General / Overhead)
+    '#F43F5E',
+    '#38BDF8',
+    '#F59E0B',
+    '#A855F7',
+    '#00D492',
+    '#2B7FFF',
+    '#64748B',
 ] as const;
 
 const { propertyId = 'piyungan' } = defineProps<Props>();

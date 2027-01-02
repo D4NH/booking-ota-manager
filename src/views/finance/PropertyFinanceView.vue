@@ -49,7 +49,7 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
             class="-mt-2 shrink-0"
             :property-id="selectedProperty" />
 
-        <div class="grid grid-cols-1 gap-4 xl:h-105 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 xl:h-90 xl:grid-cols-3">
             <FinancePropertyBreakdown
                 :key="`breakdown-${selectedProperty}`"
                 :property-id="selectedProperty" />
