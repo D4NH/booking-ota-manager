@@ -65,6 +65,11 @@ interface DetailEditForm {
     notes: string;
 }
 
+interface DetailFieldErrors {
+    guestName: string;
+    stayDates: string;
+}
+
 const BOOKING_CHANNELS: readonly BookingChannel[] = [
     'Agoda.com',
     'Airbnb',
@@ -105,6 +110,8 @@ useEscapeKey(clearSelection, {
 
 const selectedBookingKey = ref<string | null>(null);
 const isSaving = ref<boolean>(false);
+const hasAttemptedSubmit = ref<boolean>(false);
+const submitAttemptCount = ref<number>(0);
 const editForm = ref<DetailEditForm>(createEmptyForm());
 
 const collapsedSet = computed<Set<string>>(() => new Set(collapsedMonths.value));
@@ -172,15 +179,15 @@ const isDirty = computed<boolean>(() => {
         editForm.value.notes.trim() !== (b.notes || '')
     );
 });
-const validationError = computed<string | null>(() => {
+const conflictError = computed<string | null>(() => {
     const b = selectedBooking.value;
-    if (!b) return null;
-    if (!editForm.value.guestName.trim()) return 'Guest name is required.';
-    if (!editForm.value.checkIn || !editForm.value.checkOut) {
-        return 'Check-in and check-out dates are required.';
-    }
-    if (editForm.value.checkIn >= editForm.value.checkOut) {
-        return 'Check-out date must be after check-in date.';
+    if (
+        !b ||
+        !editForm.value.checkIn ||
+        !editForm.value.checkOut ||
+        editForm.value.checkIn >= editForm.value.checkOut
+    ) {
+        return null;
     }
 
     const conflict = bookingStore.hasDateConflict(
@@ -195,17 +202,47 @@ const validationError = computed<string | null>(() => {
 
     return null;
 });
+const fieldErrors = computed<DetailFieldErrors>(() => {
+    const show = hasAttemptedSubmit.value;
+    let stayDatesError = '';
+
+    if (
+        editForm.value.checkIn &&
+        editForm.value.checkOut &&
+        editForm.value.checkIn >= editForm.value.checkOut
+    ) {
+        stayDatesError = 'Check-out must be after check-in';
+    } else if (show && !editForm.value.checkIn && !editForm.value.checkOut) {
+        stayDatesError = 'Select check-in & check-out dates';
+    } else if (show && !editForm.value.checkIn) {
+        stayDatesError = 'Select check-in date';
+    } else if (show && !editForm.value.checkOut) {
+        stayDatesError = 'Select check-out date';
+    }
+
+    return {
+        guestName: show && !editForm.value.guestName.trim() ? 'Guest name is required' : '',
+        stayDates: stayDatesError,
+    };
+});
+const hasValidationErrors = computed<boolean>(
+    () => Boolean(conflictError.value) || Object.values(fieldErrors.value).some(Boolean)
+);
 
 watch(
     selectedBooking,
     (booking, prevBooking) => {
         if (!booking) {
+            hasAttemptedSubmit.value = false;
+            submitAttemptCount.value = 0;
             editForm.value = createEmptyForm();
             return;
         }
         const switchedBooking =
             !prevBooking || getBookingKey(booking) !== getBookingKey(prevBooking);
         if (switchedBooking || (!isSaving.value && !isDirty.value)) {
+            hasAttemptedSubmit.value = false;
+            submitAttemptCount.value = 0;
             editForm.value = createFormFromBooking(booking);
         }
     },
@@ -274,12 +311,20 @@ function stepSelection(offset: -1 | 1): void {
 }
 function resetForm(): void {
     if (selectedBooking.value) {
+        hasAttemptedSubmit.value = false;
+        submitAttemptCount.value = 0;
         editForm.value = createFormFromBooking(selectedBooking.value);
     }
 }
 async function handleSave(): Promise<void> {
     const target = selectedBooking.value;
-    if (!target || isSaving.value || !isDirty.value || validationError.value) return;
+    if (!target || isSaving.value || !isDirty.value) return;
+
+    hasAttemptedSubmit.value = true;
+    if (hasValidationErrors.value) {
+        submitAttemptCount.value += 1;
+        return;
+    }
 
     isSaving.value = true;
     try {
@@ -302,11 +347,13 @@ async function handleSave(): Promise<void> {
 
         const outcome = await saveBookingWithPayoutCheck(payload, target);
         if (outcome === 'saved') {
+            hasAttemptedSubmit.value = false;
             editForm.value = createFormFromBooking({
                 ...target,
                 ...payload,
             });
         } else if (outcome === 'transfer_opened') {
+            hasAttemptedSubmit.value = false;
             const latest = bookingStore.bookings.find(
                 (b) => b.id === target.id || b.bookingId === target.bookingId
             );
@@ -572,12 +619,13 @@ async function handleSave(): Promise<void> {
 
                 <form
                     class="flex min-h-0 flex-1 flex-col"
+                    novalidate
                     @submit.prevent="handleSave">
                     <div class="min-h-0 flex-1 space-y-6 p-4 text-xs">
                         <div
-                            v-if="validationError"
+                            v-if="conflictError"
                             class="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-                            {{ validationError }}
+                            {{ conflictError }}
                         </div>
 
                         <TextInput
@@ -585,24 +633,31 @@ async function handleSave(): Promise<void> {
                             v-model="editForm.guestName"
                             input-label="Guest Name"
                             type="text"
-                            required />
+                            required
+                            :error="fieldErrors.guestName"
+                            :shake-key="submitAttemptCount" />
 
                         <div class="grid grid-cols-2 gap-3">
                             <SelectDropdown
                                 v-model="editForm.status"
                                 input-label="Status"
+                                required
                                 :options="STATUS_OPTIONS" />
 
                             <SelectDropdown
                                 v-model="editForm.listing"
                                 input-label="Channel"
+                                required
                                 :options="LISTING_OPTIONS" />
                         </div>
 
                         <DatePicker
                             v-model="stayDates"
                             mode="range"
-                            :input-label="`Stay Dates &bull; ${pluralize(editForm.nights, 'night')}`"
+                            required
+                            :error="Boolean(conflictError) || fieldErrors.stayDates"
+                            :shake-key="submitAttemptCount"
+                            :input-label="`Stay Dates • ${pluralize(editForm.nights, 'night')}`"
                             placeholder="Select check-in & check-out dates" />
 
                         <div
@@ -718,7 +773,7 @@ async function handleSave(): Promise<void> {
                                 @click="resetForm" />
                             <AppButton
                                 type="submit"
-                                :disabled="!isDirty || isSaving || Boolean(validationError)"
+                                :disabled="!isDirty || isSaving"
                                 :label="isSaving ? 'Saving...' : 'Save Changes'">
                                 <template
                                     v-if="isSaving"
