@@ -212,20 +212,20 @@ function clearHighlight(): void {
                     </svg>
 
                     <div
-                        class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
-                        <span class="font-mono text-xl font-bold">
-                            {{
-                                hoveredIndex !== null && channelStats.entries[hoveredIndex]
-                                    ? channelStats.entries[hoveredIndex]?.count
-                                    : channelStats.totalCount
-                            }}
-                        </span>
+                        class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
                         <span
-                            class="mt-0.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+                            class="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
                             {{
                                 hoveredIndex !== null && channelStats.entries[hoveredIndex]
                                     ? channelStats.entries[hoveredIndex]?.name
                                     : 'Total Bookings'
+                            }}
+                        </span>
+                        <span class="mt-0.5 font-mono text-sm font-bold">
+                            {{
+                                hoveredIndex !== null && channelStats.entries[hoveredIndex]
+                                    ? channelStats.entries[hoveredIndex]?.count
+                                    : channelStats.totalCount
                             }}
                         </span>
                     </div>
