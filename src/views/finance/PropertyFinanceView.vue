@@ -11,6 +11,7 @@ import FinancePropertyMetrics from '@/features/finance/PropertyMetrics.vue';
 import FinancePropertyTable from '@/features/finance/PropertyTable.vue';
 import FinancePropertyBreakdown from '@/features/finance/PropertyBreakdown.vue';
 import PropertyCashFlow from '@/features/finance/PropertyCashFlow.vue';
+import PropertyPayoutSplitChart from '@/features/finance/PropertyPayoutSplitChart.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -48,9 +49,12 @@ function handlePropertyChange(propId: PropertyId | 'all'): void {
             class="-mt-2 shrink-0"
             :property-id="selectedProperty" />
 
-        <div class="grid grid-cols-1 gap-4 xl:h-105 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 xl:h-105 xl:grid-cols-3">
             <FinancePropertyBreakdown
                 :key="`breakdown-${selectedProperty}`"
+                :property-id="selectedProperty" />
+            <PropertyPayoutSplitChart
+                :key="`payout-split-${selectedProperty}`"
                 :property-id="selectedProperty" />
             <PropertyCashFlow
                 :key="`cashflow-${selectedProperty}`"

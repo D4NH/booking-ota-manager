@@ -92,14 +92,72 @@ export function calculateGrowthPct(curr: number, prev: number): number | null {
 export const OWNER_PAYOUT_RATE = 0.15;
 export const OWNER_PAYOUT_RECIPIENT_COUNT = 2;
 
-export function calculateOwnerPayout(grossPayout: number | string | null | undefined): number {
-    const num = Number(grossPayout);
-    if (isNaN(num) || num <= 0) return 0;
-    return Math.round(num * OWNER_PAYOUT_RATE);
+export interface PropertyPayoutSplit {
+    danhPct: number;
+    citraPct: number;
+    sharedPct: number;
 }
 
-export function calculateTotalOwnerPayout(grossPayout: number | string | null | undefined): number {
-    return calculateOwnerPayout(grossPayout) * OWNER_PAYOUT_RECIPIENT_COUNT;
+export interface PropertyPayoutAmounts {
+    danh: number;
+    citra: number;
+    shared: number;
+    totalOwnerDraw: number;
+}
+
+export const DEFAULT_PAYOUT_SPLIT: PropertyPayoutSplit = {
+    danhPct: 15,
+    citraPct: 15,
+    sharedPct: 70,
+};
+
+export const PROPERTY_PAYOUT_SPLITS: Record<string, PropertyPayoutSplit> = {
+    piyungan: { danhPct: 15, citraPct: 15, sharedPct: 70 },
+    wonosari: { danhPct: 15, citraPct: 15, sharedPct: 70 },
+    banguntapan: { danhPct: 45, citraPct: 15, sharedPct: 40 },
+    nusadua: { danhPct: 15, citraPct: 15, sharedPct: 70 },
+};
+
+export function getPropertyPayoutSplit(propertyId?: string): PropertyPayoutSplit {
+    const key = String(propertyId || '')
+        .trim()
+        .toLowerCase();
+    return PROPERTY_PAYOUT_SPLITS[key] ?? DEFAULT_PAYOUT_SPLIT;
+}
+
+export function calculatePropertyPayoutAmounts(
+    grossPayout: number | string | null | undefined,
+    propertyId?: string
+): PropertyPayoutAmounts {
+    const num = Number(grossPayout);
+    if (isNaN(num) || num <= 0) {
+        return { danh: 0, citra: 0, shared: 0, totalOwnerDraw: 0 };
+    }
+
+    const split = getPropertyPayoutSplit(propertyId);
+    const danh = Math.round(num * (split.danhPct / 100));
+    const citra = Math.round(num * (split.citraPct / 100));
+    const totalOwnerDraw = danh + citra;
+    const shared = Math.max(0, Math.round(num) - totalOwnerDraw);
+
+    return { danh, citra, shared, totalOwnerDraw };
+}
+
+export function calculateOwnerPayout(
+    grossPayout: number | string | null | undefined,
+    propertyId?: string
+): number {
+    const num = Number(grossPayout);
+    if (isNaN(num) || num <= 0) return 0;
+    const split = getPropertyPayoutSplit(propertyId);
+    return Math.round(num * (split.citraPct / 100));
+}
+
+export function calculateTotalOwnerPayout(
+    grossPayout: number | string | null | undefined,
+    propertyId?: string
+): number {
+    return calculatePropertyPayoutAmounts(grossPayout, propertyId).totalOwnerDraw;
 }
 
 export interface SbnMaturityInfo {

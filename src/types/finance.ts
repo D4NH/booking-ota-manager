@@ -308,8 +308,11 @@ export interface PropertyFinancialMetrics {
     ownerDraws: number;
     prevRevenue: number;
     prevExpenses: number;
+    prevRevenueAfterDraws: number;
     revenueAfterDraws: number;
     netProfitAfterDraws: number;
+    danhShare: number;
+    citraShare: number;
     revenueGrowthPct: number | null;
     revenueAfterDrawsGrowthPct: number | null;
     expenseGrowthPct: number | null;

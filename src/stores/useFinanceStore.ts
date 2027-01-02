@@ -634,7 +634,9 @@ export const useFinanceStore = defineStore('finance', () => {
         };
     });
 
-    async function recordOwnerTransfer(payload: Omit<OwnerTransfer, 'id'>): Promise<void> {
+    async function recordOwnerTransfer(
+        payload: Omit<OwnerTransfer, 'id'> & { splitAmounts?: { danh: number; citra: number } }
+    ): Promise<void> {
         const cleanDate = normalizeDate(payload.date);
         const sourceProperty = capitalize(payload.sourcePropertyId);
         const amount = Number(payload.amount);
@@ -650,6 +652,13 @@ export const useFinanceStore = defineStore('finance', () => {
             const newPersonalEntries: PersonalFinance[] = [];
 
             for (const owner of owners) {
+                const ownerAmount = payload.splitAmounts
+                    ? owner === 'Danh Nguyen'
+                        ? Number(payload.splitAmounts.danh)
+                        : Number(payload.splitAmounts.citra)
+                    : amount;
+                if (!(ownerAmount > 0)) continue;
+
                 const outflowId = crypto.randomUUID();
                 const entryId = crypto.randomUUID();
                 const noteText = [`Payout to ${owner}`, trimmedNotes].filter(Boolean).join(' - ');
@@ -660,7 +669,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     bookingId: extractBookingIdFromNotes(noteText),
                     type: 'expense',
                     category: 'Owner Payout Outflow',
-                    amount,
+                    amount: ownerAmount,
                     date: cleanDate,
                     notes: noteText,
                     targetAccount: owner,
@@ -671,7 +680,7 @@ export const useFinanceStore = defineStore('finance', () => {
                     owner,
                     type: 'income',
                     category: 'Owner Payout',
-                    amount,
+                    amount: ownerAmount,
                     date: cleanDate,
                     notes: targetNote,
                     savingsInstitution: '',
@@ -686,7 +695,7 @@ export const useFinanceStore = defineStore('finance', () => {
                             payload.sourcePropertyId,
                             'expense',
                             'Owner Payout Outflow',
-                            amount,
+                            ownerAmount,
                             cleanDate,
                             noteText,
                             owner,
@@ -700,7 +709,7 @@ export const useFinanceStore = defineStore('finance', () => {
                             owner,
                             'income',
                             'Owner Payout',
-                            amount,
+                            ownerAmount,
                             cleanDate,
                             targetNote,
                             '',

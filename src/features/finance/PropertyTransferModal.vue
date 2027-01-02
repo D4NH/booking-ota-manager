@@ -11,10 +11,13 @@ import type { Booking } from '@/types/booking';
 import type { OwnerTransfer, TransferTargetAccount } from '@/types/finance';
 import { getCurrentDate } from '@/utils/date';
 import {
-    calculateOwnerPayout,
-    calculateTotalOwnerPayout,
+    calculatePropertyPayoutAmounts,
     extractBookingIdFromNotes,
+    getPropertyPayoutSplit,
+    type PropertyPayoutAmounts,
+    type PropertyPayoutSplit,
 } from '@/utils/finance';
+import { formatIDR } from '@/utils/money';
 
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -85,7 +88,62 @@ const sourceOptions = computed<DropdownOption[]>(() => {
     return options;
 });
 const isBothMode = computed<boolean>(() => targetAccount.value === 'Split');
+const isSingleOwner = computed<boolean>(() => SINGLE_OWNERS.has(targetAccount.value));
 const isBusy = computed<boolean>(() => isLoading.value || isSubmitting.value);
+const activeSplit = computed<PropertyPayoutSplit>(() =>
+    getPropertyPayoutSplit(sourcePropertyId.value)
+);
+const isAsymmetricSplit = computed<boolean>(
+    () => activeSplit.value.danhPct !== activeSplit.value.citraPct
+);
+const totalOwnerPct = computed<number>(
+    () => activeSplit.value.danhPct + activeSplit.value.citraPct
+);
+const matchedBooking = computed<Booking | null>(() => {
+    if (bookingToComplete) return bookingToComplete;
+    const memoBookingId = extractBookingIdFromNotes(notes.value) || notes.value.trim();
+    if (!memoBookingId) return null;
+    return (
+        bookingStore.bookings.find(
+            (b) =>
+                b.bookingId === memoBookingId &&
+                b.propertyId === sourcePropertyId.value &&
+                b.listing !== 'Unavailable'
+        ) ?? null
+    );
+});
+const baseGrossPayout = computed<number | null>(() => {
+    const gross = Number(matchedBooking.value?.payout) || 0;
+    return gross > 0 ? gross : null;
+});
+const splitBreakdown = computed<PropertyPayoutAmounts | null>(() => {
+    if (baseGrossPayout.value === null) return null;
+    return calculatePropertyPayoutAmounts(baseGrossPayout.value, sourcePropertyId.value);
+});
+const activeSplitAmounts = computed<{ danh: number; citra: number } | undefined>(() => {
+    if (!isBothMode.value || !isAsymmetricSplit.value || !splitBreakdown.value) return undefined;
+    if (Number(amount.value) !== splitBreakdown.value.totalOwnerDraw) return undefined;
+    return {
+        danh: splitBreakdown.value.danh,
+        citra: splitBreakdown.value.citra,
+    };
+});
+const amountInputLabel = computed<string>(() => {
+    if (isBothMode.value) {
+        if (isAsymmetricSplit.value) {
+            return baseGrossPayout.value !== null
+                ? `Total Split Payout (${totalOwnerPct.value}%)`
+                : 'Total Split Payout';
+        }
+        return baseGrossPayout.value !== null
+            ? `Payout Amount (${activeSplit.value.citraPct}% Each)`
+            : 'Payout Amount (Each)';
+    }
+    if (isSingleOwner.value && baseGrossPayout.value !== null) {
+        return `Payout Amount (${totalOwnerPct.value}% Total)`;
+    }
+    return 'Amount';
+});
 const fieldErrors = computed<TransferFieldErrors>(() => {
     const show = hasAttemptedSubmit.value;
     return {
@@ -95,20 +153,6 @@ const fieldErrors = computed<TransferFieldErrors>(() => {
     };
 });
 const hasValidationErrors = computed<boolean>(() => Object.values(fieldErrors.value).some(Boolean));
-const isSingleOwner = computed<boolean>(() => SINGLE_OWNERS.has(targetAccount.value));
-const baseGrossPayout = computed<number | null>(() => {
-    const gross = Number(bookingToComplete?.payout) || 0;
-    return gross > 0 ? gross : null;
-});
-const amountInputLabel = computed<string>(() => {
-    if (isBothMode.value) {
-        return baseGrossPayout.value !== null ? 'Payout Amount (15% Each)' : 'Payout Amount (Each)';
-    }
-    if (isSingleOwner.value && baseGrossPayout.value !== null) {
-        return 'Payout Amount (30% Total)';
-    }
-    return 'Amount';
-});
 
 watch(
     () => [isOpen.value, initialTransfer] as const,
@@ -117,11 +161,20 @@ watch(
 
         hasAttemptedSubmit.value = false;
         submitAttemptCount.value = 0;
-        sourcePropertyId.value = prefill?.sourcePropertyId || 'piyungan';
-        targetAccount.value = prefill?.targetAccount || 'Split';
-        amount.value = prefill?.amount ?? null;
+
+        const propId = prefill?.sourcePropertyId || 'piyungan';
+        const target = prefill?.targetAccount || 'Split';
+        sourcePropertyId.value = propId;
+        targetAccount.value = target;
         date.value = prefill?.date || getCurrentDate();
         notes.value = prefill?.notes || '';
+
+        const gross = Number(bookingToComplete?.payout) || 0;
+        if (gross > 0) {
+            amount.value = getSuggestedPayout(gross, target, propId);
+        } else {
+            amount.value = prefill?.amount ?? null;
+        }
     },
     { immediate: true, flush: 'sync' }
 );
@@ -129,17 +182,25 @@ watch(targetAccount, (nextTarget, prevTarget) => {
     const gross = baseGrossPayout.value;
     if (!isOpen.value || gross === null) return;
 
-    const prevExpected = getSuggestedPayout(gross, prevTarget);
-    const nextExpected = getSuggestedPayout(gross, nextTarget);
+    const prevExpected = getSuggestedPayout(gross, prevTarget, sourcePropertyId.value);
+    const nextExpected = getSuggestedPayout(gross, nextTarget, sourcePropertyId.value);
 
     if (prevExpected !== null && nextExpected !== null && Number(amount.value) === prevExpected) {
         amount.value = nextExpected;
     }
 });
 
-function getSuggestedPayout(gross: number, target: TransferTargetAccount): number | null {
-    if (target === 'Split') return calculateOwnerPayout(gross);
-    if (SINGLE_OWNERS.has(target)) return calculateTotalOwnerPayout(gross);
+function getSuggestedPayout(
+    gross: number,
+    target: TransferTargetAccount,
+    propId: string
+): number | null {
+    const split = getPropertyPayoutSplit(propId);
+    const amounts = calculatePropertyPayoutAmounts(gross, propId);
+    if (target === 'Split') {
+        return split.danhPct !== split.citraPct ? amounts.totalOwnerDraw : amounts.citra;
+    }
+    if (SINGLE_OWNERS.has(target)) return amounts.totalOwnerDraw;
     return null;
 }
 function handleClosed(): void {
@@ -164,21 +225,15 @@ async function handleTransfer(): Promise<void> {
             amount: Number(amount.value),
             date: targetDate,
             notes: notes.value.trim(),
+            splitAmounts: activeSplitAmounts.value,
         });
 
         if (success) {
-            const memoBookingId = extractBookingIdFromNotes(notes.value) || notes.value.trim();
             const targetBooking =
                 bookingToComplete ??
-                (memoBookingId
-                    ? bookingStore.bookings.find(
-                          (b) =>
-                              b.bookingId === memoBookingId &&
-                              b.propertyId === sourcePropertyId.value &&
-                              b.listing !== 'Unavailable' &&
-                              b.status !== 'Completed'
-                      )
-                    : undefined);
+                (matchedBooking.value && matchedBooking.value.status !== 'Completed'
+                    ? matchedBooking.value
+                    : null);
 
             if (targetBooking && targetBooking.status !== 'Completed') {
                 await markBookingComplete(targetBooking);
@@ -250,6 +305,25 @@ async function handleTransfer(): Promise<void> {
                         <BanknoteCheck :size="17" />
                     </template>
                 </TextInput>
+            </div>
+
+            <div
+                v-if="activeSplitAmounts"
+                class="space-y-1.5 rounded-md border border-white/10 bg-zinc-950/60 p-3 font-mono text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-zinc-400">Danh Nguyen ({{ activeSplit.danhPct }}%)</span>
+                    <span class="font-semibold text-lime-400">
+                        {{ formatIDR(activeSplitAmounts.danh) }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-zinc-400">
+                        Citra Ayu Wardani ({{ activeSplit.citraPct }}%)
+                    </span>
+                    <span class="font-semibold text-sky-400">
+                        {{ formatIDR(activeSplitAmounts.citra) }}
+                    </span>
+                </div>
             </div>
 
             <TextInput

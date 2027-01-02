@@ -593,10 +593,17 @@ export function useFinanceSync() {
         );
     }
 
-    function executeOwnerTransfer(payload: Omit<OwnerTransfer, 'id'>): Promise<boolean> {
+    function executeOwnerTransfer(
+        payload: Omit<OwnerTransfer, 'id'> & { splitAmounts?: { danh: number; citra: number } }
+    ): Promise<boolean> {
         const isBoth = payload.targetAccount === 'Split';
+        const isUnequalSplit =
+            Boolean(payload.splitAmounts) &&
+            payload.splitAmounts!.danh !== payload.splitAmounts!.citra;
         const summary = isBoth
-            ? `Split payout to Danh & Citra · ${formatIDR(payload.amount)} each`
+            ? isUnequalSplit
+                ? `Split payout · Danh ${formatIDR(payload.splitAmounts!.danh)} & Citra ${formatIDR(payload.splitAmounts!.citra)}`
+                : `Split payout to Danh & Citra · ${formatIDR(payload.splitAmounts?.danh ?? payload.amount)} each`
             : `Payout to ${payload.targetAccount} · ${formatIDR(payload.amount)}`;
         return runLoggedFinanceAction(
             () => financeStore.recordOwnerTransfer(payload),

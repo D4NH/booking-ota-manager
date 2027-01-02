@@ -24,7 +24,14 @@ import type {
     BookingStatus,
 } from '@/types/booking';
 import { calculateNights, formatDate } from '@/utils/date';
-import { calculateOwnerPayout, hasOwnerPayoutForBooking } from '@/utils/finance';
+import {
+    calculateOwnerPayout,
+    calculatePropertyPayoutAmounts,
+    getPropertyPayoutSplit,
+    hasOwnerPayoutForBooking,
+    type PropertyPayoutAmounts,
+    type PropertyPayoutSplit,
+} from '@/utils/finance';
 import { formatIDR } from '@/utils/money';
 import { pluralize } from '@/utils/pluralize';
 
@@ -138,8 +145,17 @@ const stayDates = computed<[string, string]>({
         }
     },
 });
-const ownerPayoutDisplay = computed<number>(() =>
-    calculateOwnerPayout(Number(editForm.value.payout) || 0)
+const activePayoutSplit = computed<PropertyPayoutSplit>(() =>
+    getPropertyPayoutSplit(selectedBooking.value?.propertyId)
+);
+const payoutAmounts = computed<PropertyPayoutAmounts>(() =>
+    calculatePropertyPayoutAmounts(
+        Number(editForm.value.payout) || 0,
+        selectedBooking.value?.propertyId
+    )
+);
+const isAsymmetricSplit = computed<boolean>(
+    () => activePayoutSplit.value.danhPct !== activePayoutSplit.value.citraPct
 );
 const isDirty = computed<boolean>(() => {
     const b = selectedBooking.value;
@@ -277,7 +293,7 @@ async function handleSave(): Promise<void> {
             checkOut: editForm.value.checkOut,
             nights: calculateNights(editForm.value.checkIn, editForm.value.checkOut),
             payout: numericPayout,
-            ownerPayout: calculateOwnerPayout(numericPayout),
+            ownerPayout: calculateOwnerPayout(numericPayout, target.propertyId),
             status: editForm.value.status,
             notes: editForm.value.notes.trim() || undefined,
             calendarEventId: target.calendarEventId,
@@ -449,14 +465,43 @@ async function handleSave(): Promise<void> {
                                         class="pointer-events-none absolute top-1 bottom-full -left-50 z-30 mb-1.5 w-48 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                         <div
                                             class="rounded-md border border-white/10 bg-zinc-900 p-2.5 text-xs shadow-md">
-                                            <div
-                                                class="flex items-center justify-between font-mono">
-                                                <span class="font-medium text-zinc-400">
-                                                    Payout 15%
-                                                </span>
-                                                <span class="font-semibold text-zinc-200">
-                                                    {{ formatIDR(calculateOwnerPayout(b.payout)) }}
-                                                </span>
+                                            <div class="space-y-1 font-mono">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="font-medium text-zinc-400">
+                                                        Danh ({{
+                                                            getPropertyPayoutSplit(b.propertyId)
+                                                                .danhPct
+                                                        }}%)
+                                                    </span>
+                                                    <span class="font-semibold text-zinc-200">
+                                                        {{
+                                                            formatIDR(
+                                                                calculatePropertyPayoutAmounts(
+                                                                    b.payout,
+                                                                    b.propertyId
+                                                                ).danh
+                                                            )
+                                                        }}
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center justify-between">
+                                                    <span class="font-medium text-zinc-400">
+                                                        Citra ({{
+                                                            getPropertyPayoutSplit(b.propertyId)
+                                                                .citraPct
+                                                        }}%)
+                                                    </span>
+                                                    <span class="font-semibold text-zinc-200">
+                                                        {{
+                                                            formatIDR(
+                                                                calculatePropertyPayoutAmounts(
+                                                                    b.payout,
+                                                                    b.propertyId
+                                                                ).citra
+                                                            )
+                                                        }}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -604,12 +649,36 @@ async function handleSave(): Promise<void> {
                                     </template>
                                 </TextInput>
                                 <div
-                                    v-if="ownerPayoutDisplay !== 0"
-                                    class="mx-1.5 mt-1 -mb-3 flex items-center justify-between font-mono text-[10px]">
-                                    <p>Owner payout:</p>
-                                    <p class="font-semibold text-lime-400">
-                                        {{ formatIDR(ownerPayoutDisplay) }}
-                                    </p>
+                                    v-if="payoutAmounts.totalOwnerDraw > 0"
+                                    class="mx-1.5 mt-1 -mb-3 space-y-0.5 font-mono text-[10px]">
+                                    <template v-if="isAsymmetricSplit">
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-zinc-400">
+                                                Danh ({{ activePayoutSplit.danhPct }}%):
+                                            </p>
+                                            <p class="font-semibold text-lime-400">
+                                                {{ formatIDR(payoutAmounts.danh) }}
+                                            </p>
+                                        </div>
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-zinc-400">
+                                                Citra ({{ activePayoutSplit.citraPct }}%):
+                                            </p>
+                                            <p class="font-semibold text-sky-400">
+                                                {{ formatIDR(payoutAmounts.citra) }}
+                                            </p>
+                                        </div>
+                                    </template>
+                                    <div
+                                        v-else
+                                        class="flex items-center justify-between">
+                                        <p class="text-zinc-400">
+                                            Each ({{ activePayoutSplit.citraPct }}%):
+                                        </p>
+                                        <p class="font-semibold text-lime-400">
+                                            {{ formatIDR(payoutAmounts.citra) }}
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -18,8 +18,6 @@ import {
     getPreviousMonthStr,
     sortNewestFirst,
     calculateGrowthPct,
-    calculateOwnerPayout,
-    calculateTotalOwnerPayout,
 } from '@/utils/finance';
 
 interface OwnerLedgerAccumulator {
@@ -183,10 +181,7 @@ function computeOwnerLedgerStats(
         accumulateLedgerItem(sharedAcc, item, currentCycle, prevCycle, currentYear);
     }
 
-    const prevPropertyNetAfterDraws =
-        propMetrics.prevRevenue -
-        calculateTotalOwnerPayout(propMetrics.prevRevenue) -
-        propMetrics.prevExpenses;
+    const prevPropertyNetAfterDraws = propMetrics.prevRevenueAfterDraws - propMetrics.prevExpenses;
 
     sharedAcc.inflow += propMetrics.netProfitAfterDraws;
     sharedAcc.prevInflow += prevPropertyNetAfterDraws;
@@ -342,13 +337,13 @@ export function usePersonalFinance(
     const danhMetrics = computed<OwnerFinancialMetrics>(() =>
         toOwnerFinancialMetrics(
             ownerLedgerStats.value['Danh Nguyen'],
-            calculateOwnerPayout(propertyMetrics.value.revenue)
+            propertyMetrics.value.danhShare
         )
     );
     const citraMetrics = computed<OwnerFinancialMetrics>(() =>
         toOwnerFinancialMetrics(
             ownerLedgerStats.value['Citra Ayu Wardani'],
-            calculateOwnerPayout(propertyMetrics.value.revenue)
+            propertyMetrics.value.citraShare
         )
     );
     const sharedMetrics = computed<OwnerFinancialMetrics>(() =>
@@ -393,7 +388,6 @@ export function usePersonalFinance(
 
         const prevMonth = getPreviousMonthStr(targetMonth);
         const targetPropertyMetrics = getPropertyFinancialMetrics('all', targetMonth);
-        const ownerShare15Pct = calculateOwnerPayout(targetPropertyMetrics.revenue);
         const stats = computeOwnerLedgerStats(
             personalFinances.value,
             sharedFinances.value,
@@ -404,18 +398,21 @@ export function usePersonalFinance(
         );
 
         if (owner === 'Danh Nguyen') {
-            return toOwnerFinancialMetrics(stats['Danh Nguyen'], ownerShare15Pct);
+            return toOwnerFinancialMetrics(stats['Danh Nguyen'], targetPropertyMetrics.danhShare);
         }
         if (owner === 'Citra Ayu Wardani') {
-            return toOwnerFinancialMetrics(stats['Citra Ayu Wardani'], ownerShare15Pct);
+            return toOwnerFinancialMetrics(
+                stats['Citra Ayu Wardani'],
+                targetPropertyMetrics.citraShare
+            );
         }
         if (owner === 'Shared') {
             return toOwnerFinancialMetrics(stats.Shared, 0);
         }
 
         return combineAllHouseholdMetrics(
-            toOwnerFinancialMetrics(stats['Danh Nguyen'], ownerShare15Pct),
-            toOwnerFinancialMetrics(stats['Citra Ayu Wardani'], ownerShare15Pct),
+            toOwnerFinancialMetrics(stats['Danh Nguyen'], targetPropertyMetrics.danhShare),
+            toOwnerFinancialMetrics(stats['Citra Ayu Wardani'], targetPropertyMetrics.citraShare),
             toOwnerFinancialMetrics(stats.Shared, 0)
         );
     }

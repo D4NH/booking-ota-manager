@@ -8,6 +8,7 @@ import {
     getPreviousMonthStr,
     sortNewestFirst,
     calculateGrowthPct,
+    calculatePropertyPayoutAmounts,
     calculateTotalOwnerPayout,
 } from '@/utils/finance';
 import type { Booking } from '@/types/booking';
@@ -18,6 +19,9 @@ interface MonthlyPropertyBucket {
     revenue: number;
     expenses: number;
     ownerDraws: number;
+    ownerDrawEstimate: number;
+    danhShareEstimate: number;
+    citraShareEstimate: number;
 }
 
 const SPREADSHEET_ID = import.meta.env.VITE_FINANCE_SPREADSHEET_ID as string;
@@ -25,6 +29,9 @@ const EMPTY_BUCKET: MonthlyPropertyBucket = {
     revenue: 0,
     expenses: 0,
     ownerDraws: 0,
+    ownerDrawEstimate: 0,
+    danhShareEstimate: 0,
+    citraShareEstimate: 0,
 };
 const EMPTY_PROPERTY_METRICS: PropertyFinancialMetrics = finalizeBucket(
     EMPTY_BUCKET,
@@ -43,6 +50,9 @@ function createEmptyMonthlyBucket(): MonthlyPropertyBucket {
         revenue: 0,
         expenses: 0,
         ownerDraws: 0,
+        ownerDrawEstimate: 0,
+        danhShareEstimate: 0,
+        citraShareEstimate: 0,
     };
 }
 function finalizeBucket(
@@ -50,9 +60,9 @@ function finalizeBucket(
     prev: MonthlyPropertyBucket,
     annual: MonthlyPropertyBucket
 ): PropertyFinancialMetrics {
-    const revenueAfterDraws = curr.revenue - calculateTotalOwnerPayout(curr.revenue);
-    const prevRevenueAfterDraws = prev.revenue - calculateTotalOwnerPayout(prev.revenue);
-    const annualRevenueAfterDraws = annual.revenue - calculateTotalOwnerPayout(annual.revenue);
+    const revenueAfterDraws = curr.revenue - curr.ownerDrawEstimate;
+    const prevRevenueAfterDraws = prev.revenue - prev.ownerDrawEstimate;
+    const annualRevenueAfterDraws = annual.revenue - annual.ownerDrawEstimate;
 
     return {
         revenue: curr.revenue,
@@ -61,8 +71,11 @@ function finalizeBucket(
         ownerDraws: curr.ownerDraws,
         prevRevenue: prev.revenue,
         prevExpenses: prev.expenses,
+        prevRevenueAfterDraws,
         revenueAfterDraws,
         netProfitAfterDraws: revenueAfterDraws - curr.expenses,
+        danhShare: curr.danhShareEstimate,
+        citraShare: curr.citraShareEstimate,
         revenueGrowthPct: calculateGrowthPct(curr.revenue, prev.revenue),
         revenueAfterDrawsGrowthPct: calculateGrowthPct(revenueAfterDraws, prevRevenueAfterDraws),
         expenseGrowthPct: calculateGrowthPct(curr.expenses, prev.expenses),
@@ -89,7 +102,11 @@ function addToMonthlyBucket(
         bucket.ownerDraws += amount;
     } else if (!isDraw) {
         if (item.type === 'income') {
+            const split = calculatePropertyPayoutAmounts(amount, item.propertyId);
             bucket.revenue += amount;
+            bucket.ownerDrawEstimate += split.totalOwnerDraw;
+            bucket.danhShareEstimate += split.danh;
+            bucket.citraShareEstimate += split.citra;
         } else if (item.type === 'expense') {
             bucket.expenses += amount;
         }
@@ -240,6 +257,9 @@ export function usePropertyFinance(
                 annualBucket.revenue += bucket.revenue;
                 annualBucket.expenses += bucket.expenses;
                 annualBucket.ownerDraws += bucket.ownerDraws;
+                annualBucket.ownerDrawEstimate += bucket.ownerDrawEstimate;
+                annualBucket.danhShareEstimate += bucket.danhShareEstimate;
+                annualBucket.citraShareEstimate += bucket.citraShareEstimate;
             });
         });
 
@@ -279,6 +299,7 @@ export function usePropertyFinance(
         const list = unifiedPropertyFinances.value;
         let grossRevenue = 0;
         let expenses = 0;
+        let ownerDrawEstimate = 0;
 
         for (let i = 0; i < list.length; i++) {
             const item = list[i];
@@ -289,12 +310,13 @@ export function usePropertyFinance(
             const amount = Number(item.amount) || 0;
             if (item.type === 'income') {
                 grossRevenue += amount;
+                ownerDrawEstimate += calculateTotalOwnerPayout(amount, item.propertyId);
             } else if (item.type === 'expense') {
                 expenses += amount;
             }
         }
 
-        const revenueAfterDraws = grossRevenue - calculateTotalOwnerPayout(grossRevenue);
+        const revenueAfterDraws = grossRevenue - ownerDrawEstimate;
         return {
             net: grossRevenue - expenses,
             netAfterDraws: revenueAfterDraws - expenses,
