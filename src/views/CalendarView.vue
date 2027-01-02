@@ -209,21 +209,23 @@ function handleBookingClick(booking: Booking, event: Event): void {
                                 @click="handleBookingClick(b, $event)">
                                 <template v-if="isFirstVisibleBlock(b, day.dateStr, dayIndex)">
                                     <div class="flex min-w-0 items-center justify-between gap-1.5">
-                                        <div class="truncate text-xs font-semibold">
-                                            {{ b.guestName }}
+                                        <div>
+                                            <div class="truncate text-xs font-semibold">
+                                                {{ b.guestName }}
+                                            </div>
+                                            <div class="mt-1 truncate text-[10px] text-zinc-400">
+                                                {{ b.listing }}
+                                            </div>
                                         </div>
                                         <div
                                             v-if="
                                                 b.status !== 'Unavailable' &&
                                                 selectedProperty === 'all'
                                             "
-                                            class="h-4 shrink-0"
+                                            class="shrink-0"
                                             :class="getPropertyStyle(b.propertyId)">
                                             {{ b.propertyId }}
                                         </div>
-                                    </div>
-                                    <div class="mt-1 truncate text-[10px] text-zinc-400">
-                                        {{ b.listing }}
                                     </div>
                                 </template>
                                 <div

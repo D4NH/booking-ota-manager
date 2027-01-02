@@ -137,28 +137,25 @@ function handleBookingClick(booking: Booking, event: Event) {
                             <div
                                 v-if="b.checkIn === day.dateStr || dayIndex === 0 || b.nights === 1"
                                 class="flex min-h-9 flex-col gap-1">
-                                <div class="flex items-start justify-between">
-                                    <span class="truncate text-xs font-semibold">
-                                        {{ b.guestName }}
-                                    </span>
-                                    <span
+                                <div class="flex min-w-0 items-center justify-between gap-1.5">
+                                    <div>
+                                        <div class="truncate text-xs font-semibold">
+                                            {{ b.guestName }}
+                                        </div>
+                                        <div
+                                            v-if="b.status !== 'Unavailable'"
+                                            class="mt-1 truncate text-[10px] text-zinc-400">
+                                            {{ b.listing }}
+                                        </div>
+                                    </div>
+                                    <div
                                         v-if="
                                             b.status !== 'Unavailable' && selectedProperty === 'all'
                                         "
-                                        class="h-4"
+                                        class="shrink-0"
                                         :class="getPropertyStyle(b.propertyId)">
                                         {{ b.propertyId }}
-                                    </span>
-                                </div>
-                                <div
-                                    v-if="b.status !== 'Unavailable'"
-                                    class="text-[10px] text-zinc-400">
-                                    {{ b.listing }}
-                                </div>
-                                <div
-                                    v-else
-                                    class="text-[10px] text-zinc-400">
-                                    {{ b.notes }}
+                                    </div>
                                 </div>
                             </div>
                             <!-- Continuation Strip -->

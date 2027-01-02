@@ -442,7 +442,8 @@ async function handleSave(): Promise<void> {
                                         v-if="
                                             showPropertyColumn &&
                                             !b.bookingId.includes('UNAVAILABLE')
-                                        ">
+                                        "
+                                        class="mt-1">
                                         <RouterLink
                                             :to="{
                                                 name: 'property-detail',
