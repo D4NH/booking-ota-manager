@@ -2,10 +2,9 @@ import { computed, type Ref, type ShallowRef } from 'vue';
 import { db } from '@/db';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingStore } from '@/stores/useBookingStore';
-import { normalizeDate } from '@/utils/date';
+import { normalizeDate, getPreviousMonth, getMonthKey } from '@/utils/date';
 import {
     extractBookingIdFromNotes,
-    getPreviousMonthStr,
     sortNewestFirst,
     calculateGrowthPct,
     calculatePropertyPayoutAmounts,
@@ -39,12 +38,6 @@ const EMPTY_PROPERTY_METRICS: PropertyFinancialMetrics = finalizeBucket(
     EMPTY_BUCKET
 );
 
-function getMonthKey(dateStr: string): string {
-    if (dateStr.length >= 7 && dateStr[4] === '-') {
-        return dateStr.slice(0, 7);
-    }
-    return normalizeDate(dateStr).slice(0, 7);
-}
 function createEmptyMonthlyBucket(): MonthlyPropertyBucket {
     return {
         revenue: 0,
@@ -336,7 +329,7 @@ export function usePropertyFinance(
         }
 
         const byMonth = metricsByMonth.value;
-        const prevMonth = getPreviousMonthStr(targetMonth);
+        const prevMonth = getPreviousMonth(targetMonth);
         const currBucket = byMonth.get(targetMonth)?.get(propertyId);
         const prevBucket = byMonth.get(prevMonth)?.get(propertyId);
         const annualBucket = annualBucketsByYear.value

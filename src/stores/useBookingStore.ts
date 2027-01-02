@@ -45,7 +45,7 @@ export const useBookingStore = defineStore('booking', () => {
         b: BookingPayload & { calendarEventId?: string; doorCode?: string }
     ): (string | number)[] => {
         const payout = Number(b.payout) || 0;
-        const ownerPayout = b.ownerPayout ?? calculateOwnerPayout(payout);
+        const ownerPayout = b.ownerPayout ?? calculateOwnerPayout(payout, b.propertyId);
         const status =
             b.status && String(b.status).trim().length > 0 ? String(b.status).trim() : 'Booked';
         const doorCode = b.doorCode ? `'${b.doorCode.replace(/^'+/, '')}` : '';
@@ -195,7 +195,7 @@ export const useBookingStore = defineStore('booking', () => {
             ) => Promise<string>;
         }
     ): Promise<void> {
-        const bookingYear = Number(payload.checkIn?.slice(0, 4)) || new Date().getFullYear();
+        const bookingYear = Number(payload.checkIn?.slice(0, 4)) || Number(getCurrentYear());
         const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
             payload.propertyId,
             bookingYear
@@ -246,7 +246,7 @@ export const useBookingStore = defineStore('booking', () => {
                 (b.bookingId === updated.bookingId && b.propertyId === updated.propertyId)
         );
         const oldYear = existing?.checkIn ? Number(existing.checkIn.slice(0, 4)) : null;
-        const newYear = Number(updated.checkIn?.slice(0, 4)) || new Date().getFullYear();
+        const newYear = Number(updated.checkIn?.slice(0, 4)) || Number(getCurrentYear());
         const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
             updated.propertyId,
             newYear
@@ -297,7 +297,7 @@ export const useBookingStore = defineStore('booking', () => {
             ) => Promise<void>;
         }
     ): Promise<void> {
-        const bookingYear = Number(booking.checkIn?.slice(0, 4)) || new Date().getFullYear();
+        const bookingYear = Number(booking.checkIn?.slice(0, 4)) || Number(getCurrentYear());
         const { targetSheetId, targetCalendarId } = resolvePropertySyncTargets(
             booking.propertyId,
             bookingYear,
@@ -380,7 +380,7 @@ export const useBookingStore = defineStore('booking', () => {
             const nights = calculateNights(checkIn, checkOut);
             const rawPayout = String(row[6] ?? '').replace(/[^0-9]/g, '');
             const payout = isUnavailable ? 0 : Number(rawPayout) || 0;
-            const ownerPayout = isUnavailable ? 0 : calculateOwnerPayout(payout);
+            const ownerPayout = isUnavailable ? 0 : calculateOwnerPayout(payout, propertyId);
             const rawStatus = String(row[8] || '')
                 .trim()
                 .toLowerCase();
@@ -509,7 +509,7 @@ export const useBookingStore = defineStore('booking', () => {
                 ? String(targetYear)
                 : minCheckIn !== '9999-12-31'
                   ? minCheckIn.slice(0, 4)
-                  : new Date().getFullYear().toString();
+                  : getCurrentYear();
 
             // Only purge deleted bookings from the active operational year so historical years remain preserved
             const staleBookings = localDbBookings.filter(

@@ -5,12 +5,11 @@ import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { useBookingStore } from '@/stores/useBookingStore';
 import { usePropertyFinance } from '@/composables/finance/usePropertyFinance';
 import { usePersonalFinance } from '@/composables/finance/usePersonalFinance';
-import { getCurrentMonth, normalizeDate } from '@/utils/date';
+import { getCurrentMonth, normalizeDate, getPreviousMonth } from '@/utils/date';
 import {
     REGEX_MHJ_BOOKING,
     capitalize,
     extractBookingIdFromNotes,
-    getPreviousMonthStr,
     isDateInMonth,
     sortNewestFirst,
 } from '@/utils/finance';
@@ -252,7 +251,7 @@ export const useFinanceStore = defineStore('finance', () => {
     const error = ref<string | null>(null);
     const meterReadings = shallowRef<MeterReading[]>([]);
 
-    const previousMonth = computed<string>(() => getPreviousMonthStr(selectedMonth.value));
+    const previousMonth = computed<string>(() => getPreviousMonth(selectedMonth.value));
 
     const propertyDomain = usePropertyFinance(sheetPropertyFinances, selectedMonth, previousMonth);
     const personalDomain = usePersonalFinance(

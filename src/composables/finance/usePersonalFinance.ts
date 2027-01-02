@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import { useGoogleSheets } from '@/composables/useGoogleSheets';
 import { db } from '@/db';
-import { getCurrentDate, normalizeDate } from '@/utils/date';
+import { getCurrentDate, normalizeDate, getPreviousMonth, getMonthKey } from '@/utils/date';
 import type {
     PersonalFinance,
     PersonalSavings,
@@ -13,12 +13,7 @@ import type {
     LoanAccount,
     SavingsCurrency,
 } from '@/types/finance';
-import {
-    REGEX_SAVINGS_TAG,
-    getPreviousMonthStr,
-    sortNewestFirst,
-    calculateGrowthPct,
-} from '@/utils/finance';
+import { REGEX_SAVINGS_TAG, sortNewestFirst, calculateGrowthPct } from '@/utils/finance';
 
 interface OwnerLedgerAccumulator {
     inflow: number;
@@ -44,12 +39,6 @@ const NOTE_TAG_BY_CATEGORY: Record<string, string> = {
     savings: 'SAVINGS',
 };
 
-function getMonthKey(dateStr: string): string {
-    if (dateStr.length >= 7 && dateStr[4] === '-') {
-        return dateStr.slice(0, 7);
-    }
-    return normalizeDate(dateStr).slice(0, 7);
-}
 function resolveSavingsInstitution(
     tx: Pick<PersonalFinance, 'savingsInstitution' | 'notes'>
 ): string {
@@ -386,7 +375,7 @@ export function usePersonalFinance(
             return sharedMetrics.value;
         }
 
-        const prevMonth = getPreviousMonthStr(targetMonth);
+        const prevMonth = getPreviousMonth(targetMonth);
         const targetPropertyMetrics = getPropertyFinancialMetrics('all', targetMonth);
         const stats = computeOwnerLedgerStats(
             personalFinances.value,

@@ -4,6 +4,7 @@ import type { CalendarDay } from '@/types/calendar';
 import {
     getCurrentDate,
     getCurrentMonth,
+    getCurrentYear,
     getPreviousMonth,
     getDaysInMonth,
     parseISODate,
@@ -59,9 +60,7 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
             });
         }
 
-        const nextMonthIndex = month === 11 ? 0 : month + 1;
-        const nextYear = month === 11 ? year + 1 : year;
-        const nextCycle = `${nextYear}-${String(nextMonthIndex + 1).padStart(2, '0')}`;
+        const nextCycle = getCurrentMonth(new Date(year, month + 1, 1));
 
         const remaining = 42 - days.length;
         for (let d = 1; d <= remaining; d++) {
@@ -93,7 +92,7 @@ export function useCalendarGrid(bookingsSource: MaybeRefOrGetter<Booking[]>) {
         }
 
         if (years.size === 0) {
-            years.add(parseISODate(getCurrentDate()).getFullYear());
+            years.add(Number(getCurrentYear()));
         } else if (!years.has(selectedYear.value)) {
             years.add(selectedYear.value);
         }

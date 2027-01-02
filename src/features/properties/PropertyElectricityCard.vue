@@ -7,7 +7,7 @@ import { useBookingStore } from '@/stores/useBookingStore';
 import { useFinanceStore } from '@/stores/useFinanceStore';
 import type { Booking } from '@/types/booking';
 import type { PropertyId } from '@/types/property';
-import { formatDate, normalizeDate } from '@/utils/date';
+import { formatDate, getCurrentMonth, normalizeDate } from '@/utils/date';
 import { pluralize } from '@/utils/pluralize';
 import { formatIDR } from '@/utils/money';
 
@@ -266,10 +266,7 @@ const monthsToInspect = computed<string[]>(() => {
 
     const list: string[] = [];
     for (let i = 5; i >= 0; i--) {
-        const d = new Date(currentYear, currentMonth - 1 - i, 1);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        list.push(`${y}-${m}`);
+        list.push(getCurrentMonth(new Date(currentYear, currentMonth - 1 - i, 1)));
     }
     return list;
 });

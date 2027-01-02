@@ -33,16 +33,25 @@ export function getCurrentMonth(d: Date = new Date()): string {
  * Previous month formatted to YYYY-MM.
  * Hardened: Sets day to 1 before shifting months to prevent 31st-day rollover.
  */
-export function getPreviousMonth(d: Date = new Date()): string {
-    const date = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    return `${year}-${month}`;
+export function getPreviousMonth(input: Date | string = new Date()): string {
+    const d = typeof input === 'string' ? parseISODate(input) : input;
+    return getCurrentMonth(new Date(d.getFullYear(), d.getMonth() - 1, 1));
 }
 
 export function getPreviousMonthName(date: Date = new Date()): string {
     const previousMonth = new Date(date.getFullYear(), date.getMonth() - 1, 1);
     return previousMonth.toLocaleDateString('en-US', { month: 'long' });
+}
+
+/**
+ * Extracts canonical "YYYY-MM" month key with a fast path for already-normalized ISO strings.
+ */
+export function getMonthKey(dateStr: string): string {
+    if (!dateStr) return '';
+    if (dateStr.length >= 7 && dateStr[4] === '-') {
+        return dateStr.slice(0, 7);
+    }
+    return normalizeDate(dateStr).slice(0, 7);
 }
 
 /**
@@ -248,10 +257,9 @@ export function normalizeDate(raw: unknown): string {
         }
     }
 
-    // Standard JavaScript date string parse
     const parsed = new Date(str);
     if (!Number.isNaN(parsed.getTime())) {
-        return parsed.toISOString().slice(0, 10);
+        return getCurrentDate(parsed);
     }
 
     return str;

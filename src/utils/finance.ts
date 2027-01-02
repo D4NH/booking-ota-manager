@@ -49,17 +49,6 @@ export function capitalize(str: string): string {
     return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
 }
 
-export function getPreviousMonthStr(currentCycle: string): string {
-    const parts = currentCycle.split('-');
-    let year = Number(parts[0]);
-    let month = Number(parts[1]) - 1;
-    if (month === 0) {
-        month = 12;
-        year -= 1;
-    }
-    return `${year}-${String(month).padStart(2, '0')}`;
-}
-
 export function isDateInMonth(dateStr: string, targetMonth: string): boolean {
     return Boolean(dateStr && normalizeDate(dateStr).startsWith(targetMonth));
 }
